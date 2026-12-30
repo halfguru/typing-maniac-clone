@@ -34,13 +34,9 @@ export const MODERN_ASSETS = {
 export type ModernAssetName = keyof typeof MODERN_ASSETS;
 
 export const ORIGINAL_FONTS = {
-  arial: 'fonts/arial.ttf',
-  arial12pt: 'fonts/arial_12pt_st.ttf',
   helveticaRoundedBlack: 'fonts/helvetica-rounded-black.ttf',
-  chaparralPro: 'fonts/chaparral-pro.ttf',
   chaparralProBold: 'fonts/chaparral-pro-bold.ttf',
   myriadPro: 'fonts/myriad-pro.ttf',
-  myriadPro2: 'fonts/myriad-pro-2.ttf',
 } as const;
 
 export type OriginalFontName = keyof typeof ORIGINAL_FONTS;

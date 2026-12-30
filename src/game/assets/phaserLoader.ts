@@ -53,13 +53,9 @@ export function preloadModernAssets(scene: Phaser.Scene): void {
 }
 
 const FONT_FAMILIES: Record<OriginalFontName, string> = {
-  arial: 'Original Arial',
-  arial12pt: 'Original Arial 12pt',
   helveticaRoundedBlack: 'Original Helvetica Rounded Black',
-  chaparralPro: 'Original Chaparral Pro',
   chaparralProBold: 'Original Chaparral Pro Bold',
   myriadPro: 'Original Myriad Pro',
-  myriadPro2: 'Original Myriad Pro 2',
 };
 
 const loadedFonts = new Set<OriginalFontName>();
@@ -85,8 +81,4 @@ export async function loadOriginalFonts(): Promise<void> {
     document.fonts.add(face);
     loadedFonts.add(name);
   }
-}
-
-export function originalFontFamily(name: OriginalFontName): string {
-  return FONT_FAMILIES[name];
 }

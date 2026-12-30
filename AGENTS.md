@@ -61,21 +61,21 @@ Verification before finishing a change:
 src/
   main.ts                     # Entry point
   game/
-    bootstrap.ts              # Phaser config (625×510, FIT scaling)
+    bootstrap.ts              # Phaser config (1250x1020 backing / 625x510 logical, FIT scaling)
     scenes/                   # BootScene, MenuScene, GameScene
     config/                   # constants.ts, levelRules.ts
     core/                     # rng.ts, events.ts, stateMachine.ts, dictionary.ts, records.ts, storage.ts
     words/                    # wordTypes.ts, weightedPicker.ts
-    scoring/                  # streak.ts, levelSummary.ts
-    gameplay/                 # FallingWord, BookTag, BonusFlight, FrameEffect, bookStack, powerRules, geometry
-    audio/                    # audioSettings.ts (music/effects toggles shared by scenes)
-    ui/                       # chrome.ts, Hud.ts, theme.ts, stage.ts, overlays, PauseOverlay, PowerBookShelf, status.ts
+    scoring/                  # streak.ts, levelSummary.ts, wordScore.ts
+    gameplay/                 # FallingWord, wordMotion, BookTag, BonusFlight, FrameEffect, bookStack, powerRules, geometry
+    audio/                    # GameAudio.ts, audioSettings.ts (music priorities/SFX + persisted toggles)
+    ui/                       # CharacterView.ts, chrome.ts, Hud.ts, theme.ts, stage.ts, overlays, PauseOverlay, PowerBookShelf, status.ts
     assets/                   # manifest.ts, phaserLoader.ts, data.ts, generated/
-public/assets/original/       # Curated original sprites, sounds, fonts, data
+public/assets/original/       # Curated original sprites, sounds, fonts, data (used subset only)
 public/assets/modern/         # Generated modern HD vector backgrounds
-scripts/                      # Asset curation/cleaning + modern background generator (dev-only)
+scripts/                      # Asset curation + modern background generator + comparison server (dev-only)
 tests/unit/                   # Vitest pure-logic tests
-tests/game.spec.ts            # Playwright smoke tests
+tests/game.spec.ts            # Playwright e2e tests
 reference/                    # Local-only SWF/decompiled source/raw exports (git-ignored)
 docs/ORIGINAL_SPEC.md         # Source-of-truth game spec
 ```

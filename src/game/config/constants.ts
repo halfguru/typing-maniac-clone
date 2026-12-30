@@ -32,16 +32,9 @@ export const WORLD = {
   typewriterX: -4,
   typewriterY: 104,
   limitSignX: 152,
-  limitSignY: 183,
-  levelLabelX: 300,
-  levelLabelY: -197,
-  scoreLabelX: 300,
-  scoreLabelY: -153,
   redFaceThresholdY: 120,
   countdownX: 0,
   countdownY: -100,
-  lostSignX: -5,
-  lostSignY: -260,
 } as const;
 
 export const ACTIVE_WORD = {
@@ -138,20 +131,3 @@ export const IN_A_ROW_VALUES = [
   10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650,
   700, 750, 800, 850,
 ] as const;
-
-export const AUDIO_DEFAULTS = {
-  musicVolume: 20,
-  effectsVolume: 100,
-  globalVolume: 100,
-} as const;
-
-export const UI_VOLUMES: Record<string, number> = {
-  'principal/click': 50,
-  'principal/over': 20,
-  'secundario/click': 50,
-  'secundario/over': 20,
-  'tab/click': 50,
-  'tab/over': 20,
-  'scroll/click': 50,
-  'scroll/over': 20,
-};

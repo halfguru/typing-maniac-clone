@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve the project! This is a faithful recreation of the original Flash Typing Maniac — please preserve original behavior and presentation unless a change is explicitly about fixing a parity bug.
+Thanks for helping improve the project! This is a hybrid HD recreation of the original Flash Typing Maniac: preserve original gameplay behavior (rules, constants, RNG order, scoring, timings, wording, audio cues), while presentation uses the modern vector/HD layer unless a change is explicitly about parity.
 
 ## Setup
 

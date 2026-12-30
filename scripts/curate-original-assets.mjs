@@ -31,10 +31,49 @@ const MUSIC_EXPORTS = new Set([
   'Typing_maniac_musica_nivel_3',
   'Typing_maniac_musica_ice_slow',
   'Typing_maniac_musica_estas_por_perder',
-  'Musica_pasa_nivel',
-  'Musica_pasa_nivel_b',
   'Musica_perdes',
   'Typing_maniac_musica_para_menu',
+]);
+
+/** Sound cues referenced by the runtime (keeps the curated audio set minimal). */
+const USED_SOUND_CUES = new Set([
+  'a3 2 1 start typing',
+  'acertas power up',
+  'acierta palabra b',
+  'acierta palabra b great',
+  'acierta palabra b perfect',
+  'acierta palabra b fantastic',
+  'activa power up fire b',
+  'activa power up ice b',
+  'activa power up slow b',
+  'activa power up wind b',
+  'baja fila libros',
+  'borra letra',
+  'cae cartel perdes',
+  'cae libro a biblioteca',
+  'carita feliz',
+  'carita triste b',
+  'destello libro antes de abrirse',
+  'enter b',
+  'erra palabra b',
+  'explota palabra congelada a',
+  'in a row c',
+  'musica de interfaz',
+  'musica perdes',
+  'palabra se quema b',
+  'pasa de nivel',
+  'perdes animacion1 el tipo se agacha',
+  'perdes animacion2 el tipo tira papeles',
+  'se acaba ice',
+  'se acaba slow',
+  'sonido miss',
+  'suma puntos a',
+  'tipea letra',
+  'typing maniac musica',
+  'typing maniac musica estas por perder',
+  'typing maniac musica ice_slow',
+  'typing maniac musica nivel 2',
+  'typing maniac musica nivel 3',
 ]);
 
 function rangeFrames(count) {
@@ -56,20 +95,6 @@ function frameRange(from, to) {
  */
 const SPRITE_GROUPS = [
   {
-    group: 'screen',
-    spriteId: 1949,
-    offsetX: -298,
-    offsetY: -256,
-    frames: { background: 1 },
-  },
-  {
-    group: 'screen',
-    spriteId: 1901,
-    offsetX: -733.3,
-    offsetY: -315.1,
-    frames: { menu: 30 },
-  },
-  {
     group: 'world',
     spriteId: 1975,
     offsetX: 0,
@@ -84,72 +109,6 @@ const SPRITE_GROUPS = [
     frames: { typewriter: 1 },
   },
   {
-    group: 'character',
-    spriteId: 430,
-    offsetX: -119.14,
-    offsetY: -77,
-    frames: {
-      normal: 1,
-      lose: 20,
-      celebrate: 162,
-      relaxed: 214,
-      angry: 256,
-      loseAlt: 272,
-      loseAltPart2: 297,
-    },
-  },
-  {
-    group: 'hands',
-    spriteId: 858,
-    offsetX: -45.25,
-    offsetY: -26,
-    frames: {
-      left: 1,
-      right: 8,
-      enter: 15,
-      singleRight: 26,
-      singleLeft: 33,
-      singleEnter: 40,
-      none: 54,
-    },
-  },
-  {
-    group: 'parchment',
-    spriteId: 750,
-    offsetX: -153.3,
-    // The FFDec frame canvas is 181 px tall; the source frame bounds maxY is 91.1.
-    offsetY: -89.9,
-    frames: {
-      normal: 1,
-      typing: 2,
-      correct: 79,
-      burnt: 96,
-      frozen: 118,
-      frozenHighlighted: 119,
-    },
-  },
-  {
-    group: 'ui',
-    spriteId: 1523,
-    offsetX: -320.55,
-    offsetY: -270,
-    frames: { levelComplete: 1 },
-  },
-  {
-    group: 'ui',
-    spriteId: 870,
-    offsetX: -102.5,
-    offsetY: -26.75,
-    frames: { levelLabel: 1 },
-  },
-  {
-    group: 'ui',
-    spriteId: 874,
-    offsetX: -100.29,
-    offsetY: -26.8,
-    frames: { scoreLabel: 1 },
-  },
-  {
     group: 'towerGood',
     spriteId: 845,
     offsetX: -43.45,
@@ -162,20 +121,6 @@ const SPRITE_GROUPS = [
     offsetX: -90,
     offsetY: -132.25,
     frames: rangeFrames(38),
-  },
-  {
-    group: 'arrowGood',
-    spriteId: 833,
-    offsetX: 8.55,
-    offsetY: -145.5,
-    frames: rangeFrames(50),
-  },
-  {
-    group: 'arrowBad',
-    spriteId: 836,
-    offsetX: -72.55,
-    offsetY: -145.5,
-    frames: rangeFrames(50),
   },
   {
     group: 'indicatorGood',
@@ -375,13 +320,9 @@ function copyFonts() {
   ensureDir(fontsOut);
 
   const fonts = [
-    ['fonts/8_Arial.ttf', 'arial.ttf'],
-    ['fonts/22_arial_12pt_st.ttf', 'arial_12pt_st.ttf'],
     ['graficos/fonts/1637_HelveticaRounded LT Std Blk.ttf', 'helvetica-rounded-black.ttf'],
-    ['graficos/fonts/279_Chaparral Pro.ttf', 'chaparral-pro.ttf'],
     ['graficos/fonts/818_Chaparral Pro.ttf', 'chaparral-pro-bold.ttf'],
     ['graficos/fonts/136_Myriad Pro.ttf', 'myriad-pro.ttf'],
-    ['graficos/fonts/941_Myriad Pro.ttf', 'myriad-pro-2.ttf'],
   ];
 
   for (const [source, destination] of fonts) {
@@ -404,21 +345,6 @@ function writeGeneratedSounds() {
     cueToExport.set(cue, match[2]);
   }
 
-  // UI aliases registered in framework/facebook/sonidos/Sonidos.as.
-  const uiAliases = [
-    ['principal/click', 'Click_boton'],
-    ['principal/over', 'Over_boton'],
-    ['secundario/click', 'Click_boton'],
-    ['secundario/over', 'Over_boton'],
-    ['tab/click', 'Click_boton'],
-    ['tab/over', 'Over_boton'],
-    ['scroll/click', 'Click_boton'],
-    ['scroll/over', 'Over_boton'],
-  ];
-  for (const [cue, exportName] of uiAliases) {
-    cueToExport.set(cue, exportName);
-  }
-
   const soundFiles = readdirSync(join(REF, 'sonidos', 'sounds'));
   const exportToFile = new Map();
   for (const fileName of soundFiles) {
@@ -435,30 +361,31 @@ function writeGeneratedSounds() {
 
   const soundsOut = join(OUT, 'sounds');
   ensureDir(soundsOut);
-  for (const fileName of exportToFile.values()) {
+
+  const entries = [];
+  const missing = [];
+  for (const cue of [...USED_SOUND_CUES].sort((a, b) => a.localeCompare(b))) {
+    const exportName = cueToExport.get(cue);
+    if (!exportName) {
+      missing.push({ cue, reason: 'not mapped' });
+      continue;
+    }
+    const fileName = exportToFile.get(exportName);
+    if (!fileName) {
+      missing.push({ cue, exportName, reason: 'no audio file' });
+      continue;
+    }
     const sourceName = soundFiles.find((candidate) => candidate.endsWith(`_${fileName}`));
     if (!sourceName) {
       throw new Error(`Could not resolve source file for sound ${fileName}`);
     }
     copyFileSync(join(REF, 'sonidos', 'sounds', sourceName), join(soundsOut, fileName));
-  }
-
-  const entries = [];
-  const missing = [];
-  for (const [cue, exportName] of [...cueToExport.entries()].sort(([a], [b]) =>
-    a.localeCompare(b),
-  )) {
-    const fileName = exportToFile.get(exportName);
-    if (!fileName) {
-      missing.push({ cue, exportName });
-      continue;
-    }
     const kind = MUSIC_EXPORTS.has(exportName) ? 'music' : 'sfx';
     entries.push({ cue, file: `sounds/${fileName}`, kind });
   }
 
   if (missing.length > 0) {
-    console.warn('Sound cues without exported audio files:', missing);
+    console.warn('Used sound cues without exported audio files:', missing);
   }
 
   const lines = [
@@ -481,7 +408,8 @@ function writeGeneratedSounds() {
   ];
 
   writeFileSync(join(GENERATED, 'originalSounds.generated.ts'), lines.join('\n'));
-  console.log(`Sounds: ${entries.length} cues, ${exportToFile.size} files`);
+  const copiedFiles = new Set(entries.map((entry) => entry.file)).size;
+  console.log(`Sounds: ${entries.length} cues, ${copiedFiles} files`);
 }
 
 function writeGeneratedSprites() {

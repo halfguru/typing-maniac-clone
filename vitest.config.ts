@@ -17,6 +17,7 @@ export default defineConfig({
         'src/game/gameplay/bookStack.ts',
         'src/game/gameplay/geometry.ts',
         'src/game/gameplay/powerRules.ts',
+        'src/game/gameplay/wordMotion.ts',
         'src/game/scoring/**/*.ts',
         'src/game/words/**/*.ts',
       ],

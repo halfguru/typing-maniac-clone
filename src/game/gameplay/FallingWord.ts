@@ -1,9 +1,10 @@
 import type Phaser from 'phaser';
 
-import { GAME_CONFIG, STAGE, WORLD } from '../config/constants';
+import { GAME_CONFIG, STAGE } from '../config/constants';
 import { FONTS, hdTextStyle } from '../ui/theme';
 import type { WordTypeDefinition } from '../words/wordTypes';
 import { type GameRect, wordCollisionRect } from './geometry';
+import { WordMotion } from './wordMotion';
 
 const CARD_HEIGHT = 26;
 const CARD_MIN_WIDTH = 62;
@@ -117,12 +118,9 @@ export class FallingWord {
   readonly word: string;
   readonly definition: WordTypeDefinition;
   readonly x: number;
-  y: number;
   readonly durationSeconds: number;
 
-  remainingSeconds: number;
-  frozen = false;
-  private slowCount = 0;
+  private readonly motion: WordMotion;
   private falling = true;
   private active = true;
   private matched = false;
@@ -141,13 +139,15 @@ export class FallingWord {
     this.word = options.word.toUpperCase();
     this.definition = options.definition;
     this.x = options.x;
-    this.y = options.y;
     this.durationSeconds = options.durationSeconds;
-    this.remainingSeconds = options.durationSeconds;
+    this.motion = new WordMotion(options.y, options.durationSeconds);
     this.scene = options.scene;
     this.onGround = options.onGround;
 
-    this.container = this.scene.add.container(STAGE.holderX + this.x, STAGE.holderY + this.y);
+    this.container = this.scene.add.container(
+      STAGE.holderX + this.x,
+      STAGE.holderY + this.motion.y,
+    );
     this.container.setDepth(10);
 
     this.card = this.scene.add.graphics();
@@ -164,16 +164,28 @@ export class FallingWord {
     this.layoutText(0);
   }
 
+  get y(): number {
+    return this.motion.y;
+  }
+
+  get remainingSeconds(): number {
+    return this.motion.remainingSeconds;
+  }
+
+  get frozen(): boolean {
+    return this.motion.frozen;
+  }
+
   get isAlive(): boolean {
     return this.active && this.falling;
   }
 
   get isFrozen(): boolean {
-    return this.frozen;
+    return this.motion.frozen;
   }
 
   get isAtRedLine(): boolean {
-    return this.y >= WORLD.floorY - WORLD.redFaceThresholdY;
+    return this.motion.isAtRedLine;
   }
 
   get collisionRect(): GameRect {
@@ -182,18 +194,11 @@ export class FallingWord {
 
   /** Update position for a frame. `deltaMs` is the frame duration. */
   update(deltaMs: number): void {
-    if (!this.active || !this.falling || this.frozen) {
+    if (!this.active || !this.falling || this.motion.frozen) {
       return;
     }
 
-    const dt = deltaMs / 1000;
-    const step = Math.min(dt, this.remainingSeconds);
-    const velocity = (WORLD.floorY - this.y) / Math.max(this.remainingSeconds, 1e-6);
-    this.y += velocity * step;
-    this.remainingSeconds -= step;
-
-    if (this.remainingSeconds <= 0 || this.y >= WORLD.floorY) {
-      this.y = WORLD.floorY;
+    if (this.motion.advance(deltaMs)) {
       this.syncPosition();
       this.land();
       return;
@@ -218,45 +223,35 @@ export class FallingWord {
     if (!this.isAlive) {
       return;
     }
-    if (this.y + 1 >= WORLD.floorY) {
+    if (this.motion.applyErrorSpeedUp(factor)) {
       this.land();
-      return;
     }
-    this.remainingSeconds = Math.max(
-      GAME_CONFIG.errorMinRemainingSeconds,
-      this.remainingSeconds / factor,
-    );
   }
 
   slowdown(factor: number = GAME_CONFIG.slowFactor): void {
-    if (!this.isAlive || this.frozen) {
+    if (!this.isAlive || this.motion.frozen) {
       return;
     }
-    this.remainingSeconds *= factor;
-    this.slowCount += 1;
+    this.motion.slowdown(factor);
   }
 
   speedUp(factor: number = GAME_CONFIG.slowFactor): void {
-    if (this.slowCount <= 0) {
-      return;
-    }
-    this.slowCount -= 1;
-    this.remainingSeconds /= factor;
+    this.motion.speedUp(factor);
   }
 
   freeze(): void {
-    if (!this.isAlive || this.frozen) {
+    if (!this.isAlive || this.motion.frozen) {
       return;
     }
-    this.frozen = true;
+    this.motion.freeze();
     this.refreshAppearance();
   }
 
   unfreeze(): void {
-    if (!this.frozen) {
+    if (!this.motion.frozen) {
       return;
     }
-    this.frozen = false;
+    this.motion.unfreeze();
     this.refreshAppearance();
   }
 
@@ -289,7 +284,7 @@ export class FallingWord {
     }
     this.active = false;
     this.falling = false;
-    this.frozen = false;
+    this.motion.unfreeze();
     this.container.destroy();
   }
 
@@ -341,7 +336,7 @@ export class FallingWord {
     if (!this.active) {
       return;
     }
-    this.cardState = this.frozen
+    this.cardState = this.motion.frozen
       ? this.matched
         ? 'frozenMatched'
         : 'frozen'
@@ -373,8 +368,10 @@ export class FallingWord {
     const prefix = this.word.slice(0, prefixLength);
     const suffix = this.word.slice(prefixLength);
 
-    const normalColor = this.frozen ? FROZEN_NORMAL_COLOR : this.definition.normalColor;
-    const highlightColor = this.frozen ? FROZEN_HIGHLIGHT_COLOR : this.definition.highlightColor;
+    const normalColor = this.motion.frozen ? FROZEN_NORMAL_COLOR : this.definition.normalColor;
+    const highlightColor = this.motion.frozen
+      ? FROZEN_HIGHLIGHT_COLOR
+      : this.definition.highlightColor;
     const palette = this.paletteForState();
     const stroke = palette.textStroke;
     const strokeThickness = palette.textStrokeThickness ?? 0;

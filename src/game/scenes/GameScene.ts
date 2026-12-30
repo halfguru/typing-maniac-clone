@@ -1,15 +1,9 @@
 import Phaser from 'phaser';
 
 import type { OriginalTexts } from '../assets/data';
-import {
-  modernAssetKey,
-  ORIGINAL_SPRITE_FRAMES,
-  originalSoundKey,
-  originalSpriteKey,
-  type OriginalSpriteName,
-} from '../assets/manifest';
-import { isEffectsEnabled, isMusicEnabled } from '../audio/audioSettings';
-import { ACTIVE_WORD, GAME_CONFIG, STAGE, WORLD } from '../config/constants';
+import { modernAssetKey, ORIGINAL_SPRITE_FRAMES, originalSpriteKey } from '../assets/manifest';
+import { GameAudio, MUSIC_PRIORITY, musicCueForLevel } from '../audio/GameAudio';
+import { ACTIVE_WORD, STAGE, WORLD } from '../config/constants';
 import { maxWordsOnScreen, Rules, wordsToLevelUp, wordsToLose } from '../config/levelRules';
 import type { WordDictionary } from '../core/dictionary';
 import { loadGameRecords, saveGameRecords, updateGameRecords } from '../core/records';
@@ -30,6 +24,8 @@ import { rectsIntersect, wordCollisionRect } from '../gameplay/geometry';
 import { freezeWindow, slowWindow } from '../gameplay/powerRules';
 import { computeLevelSummary, type LevelSummary } from '../scoring/levelSummary';
 import { type StreakDisplay, StreakModel } from '../scoring/streak';
+import { computeWordScore } from '../scoring/wordScore';
+import { CharacterView } from '../ui/CharacterView';
 import { createStageChrome } from '../ui/chrome';
 import { GameOverOverlay } from '../ui/GameOverOverlay';
 import { OriginalHud } from '../ui/Hud';
@@ -38,62 +34,12 @@ import { PauseOverlay } from '../ui/PauseOverlay';
 import { PowerBookShelf } from '../ui/PowerBookShelf';
 import { configureStageCamera } from '../ui/stage';
 import { publishGameStatus } from '../ui/status';
-import { COLORS, CSS, FONTS, hdTextStyle } from '../ui/theme';
+import { CSS, FONTS, hdTextStyle } from '../ui/theme';
 import { chooseWordKind } from '../words/weightedPicker';
 import { BOOK_LABELS, type BookKind, WORD_TYPES } from '../words/wordTypes';
 import { REGISTRY_DICTIONARY, REGISTRY_TEXTS } from './BootScene';
 
-const ANIMATION_FRAME_MS = 1000 / 30;
-const TYPEWRITER_KEY_CENTER_X = STAGE.holderX + WORLD.activeWordX - 0.5;
-const TYPEWRITER_KEY_BASE_Y = STAGE.holderY + WORLD.activeWordY - 1.3;
-const TYPEWRITER_KEY_RAISED_Y = TYPEWRITER_KEY_BASE_Y - 7;
-const TYPEWRITER_KEY_SPACING = 27;
-const TYPEWRITER_KEY_SIZE = 24;
-const ACTIVE_LETTER_COLOR = '#fff2d4';
-
-type CharacterAnimationState = 'normal' | 'relaxed' | 'angry' | 'celebrate' | 'lose';
-type HandIdleMode = 'left' | 'right' | 'singleRight' | 'singleLeft';
-
-const CHARACTER_ANIMS: Record<
-  Exclude<CharacterAnimationState, 'lose'>,
-  { group: string; from: number; to: number }
-> = {
-  normal: { group: 'characterNormal', from: 1, to: 19 },
-  relaxed: { group: 'characterRelaxed', from: 214, to: 255 },
-  angry: { group: 'characterAngry', from: 256, to: 271 },
-  celebrate: { group: 'characterCelebrate', from: 162, to: 212 },
-};
-
-const HAND_ANIMS: Record<
-  HandIdleMode | 'enter' | 'singleEnter',
-  { group: string; from: number; to: number }
-> = {
-  left: { group: 'handLeft', from: 1, to: 6 },
-  right: { group: 'handRight', from: 8, to: 13 },
-  singleRight: { group: 'handSingleRight', from: 26, to: 31 },
-  singleLeft: { group: 'handSingleLeft', from: 33, to: 38 },
-  enter: { group: 'handEnter', from: 15, to: 24 },
-  singleEnter: { group: 'handSingleEnter', from: 40, to: 53 },
-};
-
 type GameState = 'countdown' | 'playing' | 'paused' | 'levelComplete' | 'gameOver';
-
-interface CharacterFrameStep {
-  readonly group: string;
-  readonly from: number;
-  readonly to: number;
-  readonly onStart?: () => void;
-}
-
-const MUSIC_PRIORITY = {
-  'typing maniac musica': 1,
-  'typing maniac musica nivel 2': 1,
-  'typing maniac musica nivel 3': 1,
-  'typing maniac musica ice_slow': 2,
-  'typing maniac musica estas por perder': 3,
-  'musica pasa nivel': 4,
-  'musica perdes': 5,
-} as const;
 
 export class GameScene extends Phaser.Scene {
   private texts!: OriginalTexts;
@@ -123,21 +69,10 @@ export class GameScene extends Phaser.Scene {
 
   private spawnTimer?: Phaser.Time.TimerEvent;
   private countdownTimers: Phaser.Time.TimerEvent[] = [];
-  private music?: Phaser.Sound.BaseSound;
-  private currentMusicCue: string | null = null;
-  private readonly musicRequests = new Map<string, number>();
-
-  private character!: Phaser.GameObjects.Image;
-  private hands!: Phaser.GameObjects.Image;
-  private activeKeys!: Phaser.GameObjects.Graphics;
-  private activeLetters: Phaser.GameObjects.Text[] = [];
+  private audio!: GameAudio;
+  private characterView!: CharacterView;
   private hud!: OriginalHud;
   private countdownText?: Phaser.GameObjects.Text;
-
-  private characterState: CharacterAnimationState | null = null;
-  private characterTimer?: Phaser.Time.TimerEvent;
-  private handIdle: HandIdleMode = 'left';
-  private handTimer?: Phaser.Time.TimerEvent;
 
   private gameOverOverlay?: GameOverOverlay;
   private levelCompleteOverlay?: LevelCompleteOverlay;
@@ -169,11 +104,6 @@ export class GameScene extends Phaser.Scene {
     this.wordsGeneratedThisLevel = 0;
     this.pendingLevelBonus = 0;
     this.streak = new StreakModel();
-    this.characterState = null;
-    this.characterTimer = undefined;
-    this.handIdle = 'left';
-    this.handTimer = undefined;
-    this.activeLetters = [];
     this.books = [];
     this.pendingBonuses = 0;
     this.freezeActive = false;
@@ -190,12 +120,11 @@ export class GameScene extends Phaser.Scene {
     this.resumeState = null;
     this.time.paused = false;
     this.tweens.resumeAll();
-    this.musicRequests.clear();
-    this.currentMusicCue = null;
     this.rng = new ParkMillerRng(this.readSeed());
 
     configureStageCamera(this);
     this.cameras.main.setBackgroundColor('#071014');
+    this.audio = new GameAudio(this);
     this.createWorld();
     this.powerBookShelf = new PowerBookShelf(this);
     this.hud = new OriginalHud(this, this.texts, {
@@ -204,7 +133,7 @@ export class GameScene extends Phaser.Scene {
     createStageChrome(this, {
       showAbort: true,
       onAbort: () => this.returnToMenu(),
-      onMusicToggle: () => this.refreshMusic(),
+      onMusicToggle: () => this.audio.refreshMusic(),
     });
     this.attachInput();
     this.attachPauseGuards();
@@ -279,138 +208,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setDepth(1);
 
-    const character = ORIGINAL_SPRITE_FRAMES['characterNormal.1'];
-    this.character = this.add
-      .image(
-        STAGE.holderX + WORLD.playerX + character.offsetX,
-        STAGE.holderY + WORLD.playerY + character.offsetY,
-        originalSpriteKey('characterNormal.1'),
-      )
-      .setOrigin(0, 0)
-      .setDepth(2);
-
-    const hands = ORIGINAL_SPRITE_FRAMES['handLeft.1'];
-    this.hands = this.add
-      .image(
-        STAGE.holderX + WORLD.handsX + hands.offsetX,
-        STAGE.holderY + WORLD.handsY + hands.offsetY,
-        originalSpriteKey('handLeft.1'),
-      )
-      .setOrigin(0, 0)
-      .setDepth(3);
-
-    this.activeKeys = this.add.graphics().setDepth(20);
-
-    this.activeLetters = [];
-    for (let index = 0; index < 13; index += 1) {
-      this.activeLetters.push(
-        this.add
-          .text(
-            0,
-            0,
-            '',
-            hdTextStyle({
-              fontFamily: FONTS.ui,
-              fontSize: '14px',
-              fontStyle: 'bold',
-              color: ACTIVE_LETTER_COLOR,
-            }),
-          )
-          .setOrigin(0.5)
-          .setDepth(21)
-          .setVisible(false),
-      );
-    }
-
-    this.setCharacterState('normal');
-    this.setIdleHand('left');
-  }
-
-  private setCharacterState(state: CharacterAnimationState): void {
-    if (this.characterState === state) {
-      return;
-    }
-    this.characterState = state;
-    this.characterTimer?.remove(false);
-    this.characterTimer = undefined;
-    if (state === 'lose') {
-      this.character.setTexture(originalSpriteKey('character.lose'));
-      return;
-    }
-
-    const anim = CHARACTER_ANIMS[state];
-    let frame = anim.from;
-    this.setCharacterFrame(anim.group, frame);
-    this.characterTimer = this.time.addEvent({
-      delay: ANIMATION_FRAME_MS,
-      loop: true,
-      callback: () => {
-        if (!this.character.active) {
-          return;
-        }
-        frame += 1;
-        if (frame > anim.to) {
-          frame = anim.from;
-        }
-        this.setCharacterFrame(anim.group, frame);
-      },
-    });
-  }
-
-  private setCharacterFrame(group: string, frame: number): void {
-    const key = `${group}.${frame}` as OriginalSpriteName;
-    if (this.textures.exists(originalSpriteKey(key))) {
-      this.character.setTexture(originalSpriteKey(key));
-    }
-  }
-
-  private stopHandTimer(): void {
-    this.handTimer?.remove(false);
-    this.handTimer = undefined;
-  }
-
-  private setHandFrame(group: string, frame: number): void {
-    const key = `${group}.${frame}` as OriginalSpriteName;
-    if (this.textures.exists(originalSpriteKey(key))) {
-      this.hands.setTexture(originalSpriteKey(key));
-    }
-  }
-
-  private setIdleHand(mode: HandIdleMode): void {
-    this.stopHandTimer();
-    this.handIdle = mode;
-    const anim = HAND_ANIMS[mode];
-    this.setHandFrame(anim.group, anim.from);
-  }
-
-  private hideHands(): void {
-    this.stopHandTimer();
-    this.hands.setTexture(originalSpriteKey('hands.none'));
-  }
-
-  private playHandAnimation(mode: keyof typeof HAND_ANIMS, idleAfter: HandIdleMode): void {
-    this.stopHandTimer();
-    this.handIdle = idleAfter;
-    const anim = HAND_ANIMS[mode];
-    let frame = anim.from;
-    this.setHandFrame(anim.group, frame);
-    this.handTimer = this.time.addEvent({
-      delay: ANIMATION_FRAME_MS,
-      repeat: Math.max(0, anim.to - anim.from),
-      callback: () => {
-        if (!this.hands.active) {
-          return;
-        }
-        frame += 1;
-        if (frame > anim.to) {
-          const rest = HAND_ANIMS[this.handIdle];
-          this.setHandFrame(rest.group, rest.from);
-          this.stopHandTimer();
-          return;
-        }
-        this.setHandFrame(anim.group, frame);
-      },
-    });
+    this.characterView = new CharacterView(this);
   }
 
   private attachInput(): void {
@@ -484,9 +282,7 @@ export class GameScene extends Phaser.Scene {
       timer.remove(false);
     }
     this.countdownTimers = [];
-    this.characterTimer?.remove(false);
-    this.characterTimer = undefined;
-    this.stopHandTimer();
+    this.characterView?.destroy();
     this.clearPowerEffects();
     this.books = [];
     this.pendingBonuses = 0;
@@ -495,8 +291,7 @@ export class GameScene extends Phaser.Scene {
     this.levelCompleteReady = false;
     this.gameOverOverlay?.destroy();
     this.gameOverOverlay = undefined;
-    this.musicRequests.clear();
-    this.stopMusicInternal();
+    this.audio?.destroy();
   }
 
   private refreshHud(): void {
@@ -533,7 +328,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(100);
 
-    this.playSfx('a3 2 1 start typing', 0.6);
+    this.audio.playSfx('a3 2 1 start typing', 0.6);
     const steps = [
       '3',
       '2',
@@ -560,8 +355,8 @@ export class GameScene extends Phaser.Scene {
 
   private beginPlaying(): void {
     this.state = 'playing';
-    this.clearMusicRequests();
-    this.requestMusic('typing maniac musica', MUSIC_PRIORITY['typing maniac musica']);
+    this.audio.clearRequests();
+    this.audio.requestMusic('typing maniac musica', MUSIC_PRIORITY['typing maniac musica']);
     if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEBUG_HOOKS === 'true') {
       const params = new URLSearchParams(window.location.search);
       const debugBooks = params.get('debugBooks');
@@ -652,11 +447,11 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.isPowerRelaxed()) {
-      this.setCharacterState('relaxed');
+      this.characterView.updateMood(true, false);
       return;
     }
     const close = this.words.some((word) => word.isAlive && word.isAtRedLine);
-    this.setCharacterState(close ? 'angry' : 'normal');
+    this.characterView.updateMood(false, close);
   }
 
   private handleKeyDown(event: KeyboardEvent): void {
@@ -724,19 +519,19 @@ export class GameScene extends Phaser.Scene {
 
   private addLetter(letter: string): void {
     if (this.typedLetters.length >= ACTIVE_WORD.maxLetters) {
-      this.flashActiveError();
+      this.characterView.flashActiveError();
       return;
     }
-    this.playSfx('tipea letra');
+    this.audio.playSfx('tipea letra');
     this.typedLetters.push(letter);
     this.applyPrefix();
-    this.updateActiveDisplay();
+    this.characterView.updateActiveDisplay(this.typedLetters);
     if (this.isPowerRelaxed()) {
-      this.playHandAnimation('singleRight', 'singleRight');
+      this.characterView.playHandAnimation('singleRight', 'singleRight');
     } else if ((ACTIVE_WORD.leftHandKeys as readonly string[]).includes(letter)) {
-      this.playHandAnimation('left', 'left');
+      this.characterView.playHandAnimation('left', 'left');
     } else {
-      this.playHandAnimation('right', 'right');
+      this.characterView.playHandAnimation('right', 'right');
     }
   }
 
@@ -744,14 +539,14 @@ export class GameScene extends Phaser.Scene {
     if (this.typedLetters.length === 0) {
       return;
     }
-    this.playSfx('borra letra', 0.25);
+    this.audio.playSfx('borra letra', 0.25);
     this.typedLetters.pop();
     this.applyPrefix();
-    this.updateActiveDisplay();
+    this.characterView.updateActiveDisplay(this.typedLetters);
     if (this.isPowerRelaxed()) {
-      this.playHandAnimation('singleRight', 'singleRight');
+      this.characterView.playHandAnimation('singleRight', 'singleRight');
     } else {
-      this.playHandAnimation('right', 'right');
+      this.characterView.playHandAnimation('right', 'right');
     }
   }
 
@@ -760,11 +555,11 @@ export class GameScene extends Phaser.Scene {
     if (typed === '') {
       return;
     }
-    this.playSfx('enter b', 0.75);
+    this.audio.playSfx('enter b', 0.75);
     if (this.isPowerRelaxed()) {
-      this.playHandAnimation('singleEnter', 'singleRight');
+      this.characterView.playHandAnimation('singleEnter', 'singleRight');
     } else {
-      this.playHandAnimation('enter', 'right');
+      this.characterView.playHandAnimation('enter', 'right');
     }
 
     const book = this.books.find((candidate) => candidate.word === typed);
@@ -786,7 +581,7 @@ export class GameScene extends Phaser.Scene {
   private clearActiveInput(): void {
     this.typedLetters = [];
     this.applyPrefix();
-    this.updateActiveDisplay();
+    this.characterView.updateActiveDisplay(this.typedLetters);
   }
 
   private applyPrefix(): void {
@@ -801,79 +596,6 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private updateActiveDisplay(): void {
-    const count = Math.min(this.typedLetters.length, 13);
-    this.activeKeys.clear();
-    for (let index = 0; index < count; index += 1) {
-      const centerX = TYPEWRITER_KEY_CENTER_X + (index - (count - 1) / 2) * TYPEWRITER_KEY_SPACING;
-      const raised = index === count - 1;
-      this.drawActiveKey(centerX, raised ? TYPEWRITER_KEY_RAISED_Y : TYPEWRITER_KEY_BASE_Y, raised);
-    }
-
-    for (const [index, letter] of this.activeLetters.entries()) {
-      if (index >= count) {
-        letter.setVisible(false);
-        continue;
-      }
-      const centerX = TYPEWRITER_KEY_CENTER_X + (index - (count - 1) / 2) * TYPEWRITER_KEY_SPACING;
-      const centerY = index === count - 1 ? TYPEWRITER_KEY_RAISED_Y : TYPEWRITER_KEY_BASE_Y;
-      letter
-        .setText(this.typedLetters[index] ?? '')
-        .setPosition(centerX, centerY)
-        .setColor(ACTIVE_LETTER_COLOR)
-        .setVisible(true);
-    }
-  }
-
-  private drawActiveKey(centerX: number, centerY: number, raised: boolean): void {
-    const half = TYPEWRITER_KEY_SIZE / 2;
-    const graphics = this.activeKeys;
-    const top = raised ? 0x3f7d89 : 0x274c57;
-    const bottom = raised ? 0x1a3f4a : 0x10262f;
-    const border = raised ? COLORS.teal : COLORS.brass;
-
-    // Shadow, glass body, gloss, and border for a modern typewriter keycap.
-    graphics.fillStyle(0x000000, 0.34);
-    graphics.fillRoundedRect(
-      centerX - half + 1.5,
-      centerY - half + 2.5,
-      TYPEWRITER_KEY_SIZE,
-      TYPEWRITER_KEY_SIZE,
-      6,
-    );
-    graphics.fillGradientStyle(top, top, bottom, bottom, 1, 1, 1, 1);
-    graphics.fillRoundedRect(
-      centerX - half,
-      centerY - half,
-      TYPEWRITER_KEY_SIZE,
-      TYPEWRITER_KEY_SIZE,
-      6,
-    );
-    graphics.fillStyle(0xffffff, 0.14);
-    graphics.fillRoundedRect(centerX - half + 3, centerY - half + 2, TYPEWRITER_KEY_SIZE - 6, 7, 3);
-    graphics.lineStyle(raised ? 1.6 : 1.2, border, raised ? 0.9 : 0.48);
-    graphics.strokeRoundedRect(
-      centerX - half,
-      centerY - half,
-      TYPEWRITER_KEY_SIZE,
-      TYPEWRITER_KEY_SIZE,
-      6,
-    );
-    graphics.fillStyle(raised ? COLORS.brassBright : COLORS.brass, raised ? 0.65 : 0.25);
-    graphics.fillRoundedRect(centerX - 7, centerY + half - 4, 14, 1.5, 0.75);
-  }
-
-  private flashActiveError(): void {
-    for (const letter of this.activeLetters) {
-      letter.setColor('#ff6b5a');
-    }
-    this.time.delayedCall(170, () => {
-      for (const letter of this.activeLetters) {
-        letter.setColor(ACTIVE_LETTER_COLOR);
-      }
-    });
-  }
-
   private handleCorrectWord(word: FallingWord): void {
     if (!word.isAlive) {
       return;
@@ -883,7 +605,7 @@ export class GameScene extends Phaser.Scene {
     const wasFrozen = word.isFrozen;
     const bookKind = word.definition.bookKind;
     if (wasFrozen) {
-      this.playSfx('explota palabra congelada a', 0.5);
+      this.audio.playSfx('explota palabra congelada a', 0.5);
       playFrameEffect(this, {
         group: 'frostBurst',
         from: 1,
@@ -933,11 +655,9 @@ export class GameScene extends Phaser.Scene {
     this.correctCount += 1;
 
     const streakState = this.streak.notifyCorrectWord();
-    const gained =
-      10 * word.word.length * (GAME_CONFIG.scorePerLetter + streakState.extraPoints) +
-      GAME_CONFIG.extraScorePerWordPerLevel * this.level;
+    const gained = computeWordScore(this.level, word.word.length, streakState.extraPoints);
     this.score += gained;
-    this.playSfx(streakState.sound);
+    this.audio.playSfx(streakState.sound);
     this.showStreakPopup(popupX, popupY, streakState);
     this.refreshHud();
 
@@ -951,7 +671,7 @@ export class GameScene extends Phaser.Scene {
 
   private handleWrongSubmission(typed: string): void {
     this.wrongSubmitCount += 1;
-    this.playSfx('erra palabra b');
+    this.audio.playSfx('erra palabra b');
     const streakState = this.streak.notifyWrongSubmission();
 
     const candidates = this.words.filter((word) => word.isAlive && word.word.startsWith(typed));
@@ -969,7 +689,7 @@ export class GameScene extends Phaser.Scene {
 
     const streakState = this.streak.notifyWordHitGround();
     if (streakState.sound !== '') {
-      this.playSfx(streakState.sound);
+      this.audio.playSfx(streakState.sound);
     }
     this.showStreakPopup(popupX, popupY, streakState);
     this.refreshHud();
@@ -990,7 +710,7 @@ export class GameScene extends Phaser.Scene {
     const book = new BookTag(this, kind, label, BOOK_FLY_TARGET_Y);
     this.books.push(book);
     book.dropTo(stackY, () => {
-      this.playSfx('cae libro a biblioteca');
+      this.audio.playSfx('cae libro a biblioteca');
     });
     if (!this.bookHintDismissed) {
       this.powerBookShelf.showHint();
@@ -1016,7 +736,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    this.playSfx('destello libro antes de abrirse');
+    this.audio.playSfx('destello libro antes de abrirse');
     book.playActivation(() => {
       if (this.state === 'playing') {
         this.activateMagic(book.kind);
@@ -1042,17 +762,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   private activateFire(): void {
-    this.playSfx('palabra se quema b');
+    this.audio.playSfx('palabra se quema b');
     this.clearAllWords();
     this.applyPrefix();
-    this.playSfx('activa power up fire b');
+    this.audio.playSfx('activa power up fire b');
     if (this.state === 'playing' && this.freezeActive && this.words.length === 0) {
       this.endFreeze();
     }
   }
 
   private activateIce(): void {
-    this.playSfx('activa power up ice b');
+    this.audio.playSfx('activa power up ice b');
     if (this.freezeActive) {
       this.cancelFreezeTimers();
     }
@@ -1064,7 +784,7 @@ export class GameScene extends Phaser.Scene {
     const freeze = freezeWindow();
     this.freezeTimers.push(
       this.time.delayedCall(freeze.warningDelayMs, () => {
-        this.playSfx('se acaba ice');
+        this.audio.playSfx('se acaba ice');
       }),
     );
     this.freezeTimers.push(this.time.delayedCall(freeze.endDelayMs, () => this.endFreeze()));
@@ -1087,7 +807,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private activateSlow(): void {
-    this.playSfx('activa power up slow b');
+    this.audio.playSfx('activa power up slow b');
     this.slowUses += 1;
     for (const word of this.words) {
       word.slowdown();
@@ -1095,7 +815,7 @@ export class GameScene extends Phaser.Scene {
     const slow = slowWindow();
     this.slowTimers.push(
       this.time.delayedCall(slow.warningDelayMs, () => {
-        this.playSfx('se acaba slow');
+        this.audio.playSfx('se acaba slow');
       }),
     );
     this.slowTimers.push(this.time.delayedCall(slow.endDelayMs, () => this.endSlowUse()));
@@ -1114,7 +834,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private activateWind(): void {
-    this.playSfx('activa power up wind b');
+    this.audio.playSfx('activa power up wind b');
     playFrameEffect(this, {
       group: 'paperFly',
       from: 1,
@@ -1132,18 +852,18 @@ export class GameScene extends Phaser.Scene {
     const slowCue = 'typing maniac musica ice_slow';
     if (relaxed) {
       if (this.state === 'playing') {
-        this.requestMusic(slowCue, MUSIC_PRIORITY[slowCue]);
+        this.audio.requestMusic(slowCue, MUSIC_PRIORITY[slowCue]);
       }
     } else {
-      this.releaseMusic(slowCue);
+      this.audio.releaseMusic(slowCue);
     }
 
     if (this.state === 'playing') {
       if (relaxed) {
-        this.setCharacterState('relaxed');
-        this.setIdleHand('singleRight');
+        this.characterView.setState('relaxed');
+        this.characterView.setIdleHand('singleRight');
       } else {
-        this.setIdleHand('left');
+        this.characterView.setIdleHand('left');
         this.updateCharacterMood();
       }
     }
@@ -1264,10 +984,10 @@ export class GameScene extends Phaser.Scene {
     this.clearPowerEffects();
     this.clearAllWords();
     this.clearActiveInput();
-    this.setCharacterState('celebrate');
-    this.hideHands();
-    this.clearMusicRequests();
-    this.playSfx('pasa de nivel', 0.4);
+    this.characterView.setState('celebrate');
+    this.characterView.hideHands();
+    this.audio.clearRequests();
+    this.audio.playSfx('pasa de nivel', 0.4);
 
     const goodTarget = Rules.wordsToLevelUp.valueWithoutDeviation(this.level);
     const badTarget = Rules.wordsToLose.valueWithoutDeviation(this.level);
@@ -1322,8 +1042,8 @@ export class GameScene extends Phaser.Scene {
       onReady: () => {
         this.levelCompleteReady = true;
       },
-      onTick: () => this.playSfx('suma puntos a', 0.4),
-      onFace: (happy) => this.playSfx(happy ? 'carita feliz' : 'carita triste b', 0.4),
+      onTick: () => this.audio.playSfx('suma puntos a', 0.4),
+      onFace: (happy) => this.audio.playSfx(happy ? 'carita feliz' : 'carita triste b', 0.4),
     });
   }
 
@@ -1347,26 +1067,15 @@ export class GameScene extends Phaser.Scene {
     this.hud.announceLevel(this.level);
     this.hud.animateScoreTo(this.score, 334);
     this.hud.resetProgressAnimated(800);
-    this.playSfx('baja fila libros', 0.3);
-    this.setCharacterState('normal');
-    this.setIdleHand('left');
+    this.audio.playSfx('baja fila libros', 0.3);
+    this.characterView.setState('normal');
+    this.characterView.setIdleHand('left');
 
     this.state = 'playing';
-    const track = this.musicForLevel(this.level);
-    this.clearMusicRequests();
-    this.requestMusic(track, MUSIC_PRIORITY[track as keyof typeof MUSIC_PRIORITY] ?? 1);
+    const track = musicCueForLevel(this.level);
+    this.audio.clearRequests();
+    this.audio.requestMusic(track, MUSIC_PRIORITY[track as keyof typeof MUSIC_PRIORITY] ?? 1);
     this.scheduleNextSpawn();
-  }
-
-  private musicForLevel(level: number): string {
-    const cycle = level % 7;
-    if (cycle < 3) {
-      return 'typing maniac musica';
-    }
-    if (cycle < 5) {
-      return 'typing maniac musica nivel 2';
-    }
-    return 'typing maniac musica nivel 3';
   }
 
   private gameOver(): void {
@@ -1375,17 +1084,19 @@ export class GameScene extends Phaser.Scene {
     this.clearPowerEffects();
     this.clearAllWords();
     this.clearActiveInput();
-    const lossDelayMs = this.playGameOverCharacterAnimation();
-    this.hideHands();
+    const lossDelayMs = this.characterView.playLossAnimation(this.rng.nextIntRange(0, 1), (cue) =>
+      this.audio.playSfx(cue),
+    );
+    this.characterView.hideHands();
 
     const goodTarget = Rules.wordsToLevelUp.valueWithoutDeviation(this.level);
     const badTarget = Rules.wordsToLose.valueWithoutDeviation(this.level);
     this.hud.setProgress(this.correctCount, goodTarget, badTarget, badTarget);
     this.hud.stopBlinking();
 
-    this.clearMusicRequests();
-    this.requestMusic('musica perdes', MUSIC_PRIORITY['musica perdes']);
-    this.playSfx('cae cartel perdes');
+    this.audio.clearRequests();
+    this.audio.requestMusic('musica perdes', MUSIC_PRIORITY['musica perdes']);
+    this.audio.playSfx('cae cartel perdes');
 
     const previousRecords = loadGameRecords();
     const updated = updateGameRecords(previousRecords, this.score, this.level);
@@ -1404,81 +1115,8 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
-  /**
-   * Plays one of the original two loss animations (`pierde` bend-down or
-   * `pierde2` paper-throw) and returns its duration so the game-over panel
-   * drops in after the character animation has been seen.
-   */
-  private playGameOverCharacterAnimation(): number {
-    const variant = this.rng.nextIntRange(0, 1);
-    if (variant === 0) {
-      this.playCharacterFrameSequence([
-        {
-          group: 'characterLoseBend',
-          from: 20,
-          to: 50,
-          onStart: () => this.playSfx('perdes animacion1 el tipo se agacha'),
-        },
-      ]);
-      return (50 - 20) * ANIMATION_FRAME_MS;
-    }
-    this.playCharacterFrameSequence([
-      { group: 'characterLoseThrow', from: 272, to: 296 },
-      {
-        group: 'characterLoseThrowPapers',
-        from: 297,
-        to: 322,
-        onStart: () => this.playSfx('perdes animacion2 el tipo tira papeles'),
-      },
-    ]);
-    return (296 - 272 + (322 - 297)) * ANIMATION_FRAME_MS;
-  }
-
-  private playCharacterFrameSequence(steps: readonly CharacterFrameStep[]): void {
-    this.characterTimer?.remove(false);
-    this.characterTimer = undefined;
-    let stepIndex = 0;
-
-    const runStep = (): void => {
-      if (!this.character.active) {
-        return;
-      }
-      const step = steps[stepIndex];
-      if (!step) {
-        return;
-      }
-      step.onStart?.();
-      let frame = step.from;
-      this.setCharacterFrame(step.group, frame);
-      if (step.to <= step.from) {
-        stepIndex += 1;
-        runStep();
-        return;
-      }
-      const ticks = step.to - step.from;
-      this.characterTimer = this.time.addEvent({
-        delay: ANIMATION_FRAME_MS,
-        repeat: ticks - 1,
-        callback: () => {
-          if (!this.character.active) {
-            return;
-          }
-          frame += 1;
-          this.setCharacterFrame(step.group, frame);
-          if (frame >= step.to) {
-            stepIndex += 1;
-            if (stepIndex < steps.length) {
-              runStep();
-            }
-          }
-        },
-      });
-    };
-    runStep();
-  }
-
   private returnToMenu(): void {
-    this.clearMusicRequests();
+    this.audio.clearRequests();
     this.scene.start('MenuScene');
   }
 
@@ -1486,72 +1124,10 @@ export class GameScene extends Phaser.Scene {
     const cue = 'typing maniac musica estas por perder';
     if (active) {
       if (this.state === 'playing') {
-        this.requestMusic(cue, MUSIC_PRIORITY[cue]);
+        this.audio.requestMusic(cue, MUSIC_PRIORITY[cue]);
       }
     } else {
-      this.releaseMusic(cue);
+      this.audio.releaseMusic(cue);
     }
-  }
-
-  private requestMusic(cue: string, priority: number): void {
-    this.musicRequests.set(cue, priority);
-    this.refreshMusic();
-  }
-
-  private releaseMusic(cue: string): void {
-    if (this.musicRequests.delete(cue)) {
-      this.refreshMusic();
-    }
-  }
-
-  private clearMusicRequests(): void {
-    this.musicRequests.clear();
-    this.refreshMusic();
-  }
-
-  private refreshMusic(): void {
-    let bestCue: string | null = null;
-    let bestPriority = -1;
-    for (const [cue, priority] of this.musicRequests) {
-      if (priority > bestPriority) {
-        bestCue = cue;
-        bestPriority = priority;
-      }
-    }
-    const activeCue = isMusicEnabled() ? bestCue : null;
-    if (activeCue === this.currentMusicCue) {
-      return;
-    }
-
-    this.stopMusicInternal();
-    this.currentMusicCue = activeCue;
-    if (activeCue === null) {
-      return;
-    }
-    const key = originalSoundKey(activeCue);
-    if (!this.cache.audio.exists(key)) {
-      return;
-    }
-    this.music = this.sound.add(key, { loop: true, volume: 0.2 });
-    this.music.play();
-  }
-
-  private stopMusicInternal(): void {
-    if (this.music) {
-      this.music.stop();
-      this.music.destroy();
-      this.music = undefined;
-    }
-  }
-
-  private playSfx(cue: string, volume = 1): void {
-    if (!isEffectsEnabled()) {
-      return;
-    }
-    const key = originalSoundKey(cue);
-    if (!this.cache.audio.exists(key)) {
-      return;
-    }
-    this.sound.play(key, { volume });
   }
 }

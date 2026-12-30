@@ -428,14 +428,14 @@ All paths relative to `reference/extracted/`:
 
 > The `reference/extracted/graficos/sprites/` frames were exported by FFDec at 1×, each canvas matching the symbol's overall bounds. Registration offsets are not encoded in the PNG, but were reconstructed from the SWF XML symbol bounds (see `scripts/curate-original-assets.mjs`).
 
-### Curated Runtime Assets (Phase 2)
+### Curated Runtime Assets
 
-`scripts/curate-original-assets.mjs` copies a curated, game-ready subset into `public/assets/original/` and generates typed manifests:
+`scripts/curate-original-assets.mjs` copies only the game-ready subset actually used by the runtime into `public/assets/original/` and generates typed manifests:
 
-- `sounds/` — 78 audio files, mapping to 95 runtime cue names in `src/game/assets/generated/originalSounds.generated.ts` (the `"clase "` prefix from `SonidosMindJolt` is stripped as `CargaEmbebida` does, and UI aliases like `principal/click` are included).
-- `sprites/` - curated screen/world/character/hands/parchment/UI/tower/arrow/indicator/bonus/effect frames in `src/game/assets/generated/originalSprites.generated.ts`; each entry carries `width`, `height`, `offsetX`, `offsetY` (world-local top-left of the PNG relative to the symbol origin). Original `typewriterKeys.teclas_*` frames are intentionally excluded because FFDec bakes placeholder `M` glyphs into them; the active-word display uses vector keycaps.
-- `data/` — `dictionary.txt`, `texts-game.json`, `texts-mode.json`.
-- `fonts/` — `arial.ttf`, `arial_12pt_st.ttf`, `helvetica-rounded-black.ttf`, `chaparral-pro.ttf`, `chaparral-pro-bold.ttf`, `myriad-pro.ttf`, `myriad-pro-2.ttf`.
+- `sounds/` - 37 audio files matching the 37 used runtime cues in `src/game/assets/generated/originalSounds.generated.ts` (unused alternates/UI aliases are excluded).
+- `sprites/` - 611 curated frames across used groups (world desk/typewriter, character normal/celebrate/relaxed/angry/lose sequences, hand animations, paper towers, indicators, bonus flight, and burst effects) in `src/game/assets/generated/originalSprites.generated.ts`; each entry carries `width`, `height`, `offsetX`, `offsetY`. Legacy screen/menu, parchment, UI label, arrow, single-frame character/hand, and `typewriterKeys.teclas_*` frames are intentionally excluded (modern vector UI replaces them; key frames also had baked placeholder `M` glyphs).
+- `data/` - `dictionary.txt`, `texts-game.json`, `texts-mode.json`.
+- `fonts/` - only the 3 used fonts: `helvetica-rounded-black.ttf`, `chaparral-pro-bold.ttf`, `myriad-pro.ttf`.
 
 Runtime helpers live in `src/game/assets/` (`manifest.ts`, `phaserLoader.ts`, `data.ts`).
 
@@ -465,10 +465,13 @@ The project intentionally keeps **gameplay/spec fidelity** while modernizing pre
 - Gameplay rules, RNG order, word data, scoring, timings, and audio cues remain unchanged from the sections above.
 - Modern quality-of-life additions (outside the original Flash scope): local best score/level via `localStorage`, menu best display and `NEW BEST!` badge, auto-pause on blur/tab hide with a resume overlay (`data-phase="paused"`), persisted music/effects toggles, and a fullscreen toggle button.
 
-## 17. Remaining Open Items Before Full Parity
+## 17. Known Optional Gaps & Modern Deviations
 
-- [ ] Establish exact registration offsets for extracted sprite frames (compare Ruffle screenshots vs code coordinates).
-- [ ] Confirm integer truncation vs decimal behavior for `ReglaDeTiempoDeBajada` by observing the original in Ruffle.
-- [ ] Verify game-over return flow and persistence behavior in offline mode (original MindJolt score posting is unavailable).
-- [ ] Curate and optimize required assets for `public/assets/original/` (fonts, sounds, key sprites/animations).
-- [ ] Decide how much of original menu animation (`MenuMC_MindJolt`, 34 frames) to reproduce vs a minimal Play screen.
+These are intentional hybrid/modern choices or optional polish items, not open blockers:
+
+- Original MindJolt/Facebook leaderboards and score posting are replaced by local best records (`localStorage` + `NEW BEST!`).
+- The old-man tutorial animation at levels 3-6 is not implemented; bonus book rules/powers still follow the original.
+- Menu animation is replaced by the modern HD menu; original menu frame animation is not reproduced.
+- Remaining 1× original sprites (character/hands/effects/towers) are kept for gameplay animation fidelity; redrawing/upscaling them to match the HD vector UI is optional polish.
+- Curated sprite frames are currently individual PNGs; packing them into per-group atlases/spritesheets is an optional boot-performance optimization.
+- Original audio alternates/cheat cues and UI click/over sounds are not shipped since the modern runtime does not play them.

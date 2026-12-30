@@ -1,62 +1,24 @@
 # Lessons Learned
 
-# Sessions
+## Phaser 4 Rendering
 
-- 2025-02-26: Timer/Tween Cleanup
-- 2025-02-26: State Transitions
-- 2025-02-26: Phaser Graphics positioning
-- 2025-02-26: UI animation priority
+- Phaser 4 has no `resolution` config. Draw on a larger backing canvas (`width * STAGE.renderScale`) and zoom the camera 2× centered on the logical stage; browser `FIT` downscales it crisply.
+- Phaser `Text` textures rasterize at resolution 1 by default even under camera zoom — wrap text styles in `hdTextStyle()` (`theme.ts`) so small text stays crisp.
+- `Scale.FIT` + `autoCenter: CENTER_BOTH` already centers the canvas with margins. Do not also flex-center `#game-container` (causes a double offset).
+- 2D SVG/vector backgrounds loaded at 2× size must use `setDisplaySize(625, 510)` in logical world coordinates so they map 1:1 after camera zoom.
+- Draw an opaque frame band above gameplay content (depth > words) so falling words emerge from behind the border instead of drawing over the stage edge.
 
-## Timer/Tween Cleanup
+## UI / Animation Conventions
 
-- Always track timers and tweens in instance variables for cleanup
-- When destroying overlays with animations, destroy all timers first
-- Use arrays to track multiple timers (e.g., `levelCompleteTimers: Phaser.Time.TimerEvent[]`)
-- Store timer references when creating delayed animations (not just `this.levelCompleteTimer`)
-- Clean up all stored timers on `hideOverlays()`:
-- Example:
+- Never cover baked bitmap text with rectangles; redraw clean vector UI instead (e.g. percentage badges, keycaps).
+- Give Text objects explicit variant styling rather than tinting/stretching at runtime; use containers for composite UI (cards, prompts, panels).
+- Track all timers/tweens and stop/remove them when overlays are skipped or destroyed (`LevelCompleteOverlay`, `GameOverOverlay`, `PauseOverlay`).
+- When an animation drives state (level-complete skip, game-over panel delay), expose readiness via `#game-status` (`data-level-complete-ready`) and keep Enter/Space handling explicit.
+- Pause gameplay by pausing `scene.time`, `scene.tweens`, and `scene.sound` plus a `paused` game state; resume by reversing all three and destroying the overlay.
 
-```typescript
-this.levelCompleteTimers = [];
-this.time.delayedCall(500, () => { ... });
-```
+## Architecture
 
-## State Transitions
-
-- Reset all relevant state when transitioning between game states (level complete -> playing)
-- Include: `spawnTimer`, `activePower`, `powerTimer`, `slowFactor`, `combo`, frozen indicators
-- Always check current state before transitioning to prevent double-triggering
-- example
-
-```typescript
-continueAfterLevelComplete() {
-  if (this.gameState !== 'levelComplete') return;
-  // ... reset all state
-}
-```
-
-## Phaser Graphics Positioning
-
-- `Graphics.fillRoundedRect` draws at absolute coordinates, not relative to Graphics position
-- When moving Graphics objects, either redraw at new position OR track position with centered drawing
-- For animated containers (like power word backgrounds), redraw each frame
-- Alternative: use Container with child elements,- When using `setPosition`, remember that `fillRoundedRect` draws at the provided coordinates, so the original drawing remains visible
-
-## UI Animation Priority
-
-- When highlighting target words, check frozen state FIRST: then target state, then matched letters
-- Priority: matched letters > target word > frozen > default
-- Stat animations should have proper cleanup before starting new ones
-- Kill tweens and destroy timers before recreating overlays
-- Reset internal state variables when instant-reset is needed
-
-## Phaser 4 High-DPI Rendering
-
-- Phaser 4 removed the v3 `resolution` config setting; FIT with a larger backing canvas is the supported way to get crisp rendering
-- Keep logical 625×510 coordinates by setting game size to `width * renderScale` / `height * renderScale`, then `camera.setZoom(renderScale)` and `camera.centerOn(STAGE.width / 2, STAGE.height / 2)`
-- 2D vector/SVG backgrounds loaded at `1250×1020` must use `setDisplaySize(625, 510)` in logical world coordinates so they map 1:1 to backing pixels after the camera zoom
-- E2E logical-coordinate clicks map through the canvas box, so CSS FIT scaling + camera zoom keep the same click helper working
-- Phaser `Text` objects rasterize to a texture at resolution 1 by default (even with camera zoom), so small text looks soft under a 2× camera; use `hdTextStyle()` in `theme.ts` to set `resolution: STAGE.renderScale` on every text style
-- Avoid covering baked bitmap text with rectangles (e.g. original percentage arrows); draw clean vector badges instead
-- Phaser `Scale.FIT` + `autoCenter: CENTER_BOTH` already centers the canvas via margins; do not also use flexbox centering on `#game-container` or the canvas shifts off-center (double-centering)
-- Falling words must render below an opaque frame band (depth > words) so they emerge from behind the border like the original, not draw over the top edge
+- Keep pure game logic out of Phaser classes so it can be unit-tested: `WordMotion` (movement/slow/freeze/error speed-up), `computeWordScore`, `bookStack`, `powerRules`, `levelSummary`, `streak`, `records`.
+- Phaser views/controllers (`CharacterView`, `GameAudio`, HUD/overlays) own presentation and timers; `GameScene` should orchestrate game flow, not implement every subsystem.
+- Preserve RNG call order for `?seed=1` determinism; add pure tests instead of fixed sleeps.
+- `public/assets/original/` is curated output — prune unused groups via `scripts/curate-original-assets.mjs`, never hand-edit generated manifests.

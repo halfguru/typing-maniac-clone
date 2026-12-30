@@ -140,17 +140,18 @@ Gameplay is authored in the original **625×510** logical stage coordinates whil
 │       ├── scenes/              # BootScene, MenuScene, GameScene
 │       ├── config/              # Original constants + level/difficulty rules
 │       ├── core/                # Deterministic RNG, signals, state machine, dictionary, records/storage
-│       ├── audio/               # Persisted music/effects toggle settings
+│       ├── audio/               # GameAudio (music/SFX) + persisted toggle settings
 │       ├── words/               # Word types, weights, magic-word rule
-│       ├── scoring/             # Streak/combo state model, level summary
-│       ├── gameplay/            # FallingWord, BookTag, BonusFlight, FrameEffect, bookStack, powerRules
-│       ├── ui/                  # Modern chrome/HUD/theme, overlays, pause, book shelf, status mirror
+│       ├── scoring/             # Streak/combo model, level summary, word score
+│       ├── gameplay/            # FallingWord, wordMotion, BookTag, BonusFlight, FrameEffect, bookStack, powerRules
+│       ├── ui/                  # CharacterView, chrome/HUD/theme, overlays, pause, book shelf, status mirror
 │       └── assets/              # Asset manifest/loader + generated manifests
 ├── public/assets/original/      # Curated original sprites, sounds, fonts, data
 ├── public/assets/modern/        # Generated modern HD vector backgrounds
 ├── scripts/
 │   ├── curate-original-assets.mjs  # Rebuild curated assets from reference/
 │   └── generate-modern-assets.mjs  # Regenerate modern HD vector backgrounds
+│   └── serve-original.mjs          # Compare server: original SWF (Ruffle) vs modern dist/
 ├── docs/ORIGINAL_SPEC.md        # Reverse-engineered original spec
 ├── tests/
 │   ├── unit/                    # Vitest unit tests
@@ -175,6 +176,7 @@ The modern HD vector backgrounds under `public/assets/modern/` are original to t
 
 ```bash
 node scripts/generate-modern-assets.mjs
+└── serve-original.mjs          # Compare server: original SWF (Ruffle) vs modern dist/
 ```
 
 ---
