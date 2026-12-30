@@ -7,14 +7,17 @@ import {
   type OriginalSpriteName,
 } from '../assets/manifest';
 import { GAME_CONFIG, STAGE, WORLD } from '../config/constants';
-import { COLORS, CSS, drawPanel, FONTS } from './theme';
+import { COLORS, CSS, drawPanel, FONTS, hdTextStyle } from './theme';
 
 const TOWER_GOOD_FRAMES = 15;
 const TOWER_BAD_FRAMES = 38;
-const ARROW_FRAMES = 50;
 const INDICATOR_FRAMES = 50;
 const BLINK_INTERVAL_MS = 200;
-const ARROW_COVER_COLOR = 0x323a34;
+const BADGE_BOTTOM_Y = 462;
+const BADGE_TRAVEL = 142.5;
+const BADGE_WIDTH = 68;
+const BADGE_HEIGHT = 28;
+const BADGE_GAP = 8;
 
 const CARD_X = 512;
 const CARD_WIDTH = 96;
@@ -48,25 +51,27 @@ export class OriginalHud {
   private readonly texts: OriginalTexts;
   private readonly callbacks: HudCallbacks;
 
+  private readonly levelCard: Phaser.GameObjects.Container;
+  private readonly scoreCard: Phaser.GameObjects.Container;
+  private readonly levelCardBaseX: number;
+  private readonly scoreCardBaseX: number;
   private readonly levelText: Phaser.GameObjects.Text;
   private readonly scoreText: Phaser.GameObjects.Text;
   private readonly towerGood: Phaser.GameObjects.Image;
   private readonly towerBad: Phaser.GameObjects.Image;
-  private readonly arrowGood: Phaser.GameObjects.Image;
-  private readonly arrowBad: Phaser.GameObjects.Image;
   private readonly indicatorGood: Phaser.GameObjects.Image;
   private readonly indicatorBad: Phaser.GameObjects.Image;
 
-  private readonly arrowGoodCover: Phaser.GameObjects.Rectangle;
-  private readonly arrowBadCover: Phaser.GameObjects.Rectangle;
+  private readonly goodBadge: Phaser.GameObjects.Container;
+  private readonly badBadge: Phaser.GameObjects.Container;
   private readonly arrowGoodText: Phaser.GameObjects.Text;
   private readonly arrowBadText: Phaser.GameObjects.Text;
 
-  private arrowGoodBaseX: number;
-  private arrowGoodBaseY: number;
-  private arrowBadBaseX: number;
-  private arrowBadBaseY: number;
-
+  private displayedScore = 0;
+  private scoreTween?: Phaser.Tweens.Tween;
+  private progressTween?: Phaser.Tweens.Tween;
+  private levelWiggleTween?: Phaser.Tweens.Tween;
+  private scoreWiggleTween?: Phaser.Tweens.Tween;
   private goodRatio = 0;
   private badRatio = 0;
   private goodBlinking = false;
@@ -82,70 +87,26 @@ export class OriginalHud {
     this.drawLimitSign();
 
     // Modern level/score cards in the right rail.
-    const cards = scene.add.graphics().setDepth(30);
-    drawPanel(cards, {
-      x: CARD_X,
-      y: LEVEL_CARD_Y,
-      width: CARD_WIDTH,
-      height: CARD_HEIGHT,
-      radius: 10,
-      fillTop: COLORS.surfaceLight,
-      fillBottom: COLORS.surfaceDeep,
-      fillAlpha: 0.94,
-      border: COLORS.brass,
-      borderAlpha: 0.9,
-      borderWidth: 1.4,
-    });
-    drawPanel(cards, {
-      x: CARD_X,
-      y: SCORE_CARD_Y,
-      width: CARD_WIDTH,
-      height: CARD_HEIGHT,
-      radius: 10,
-      fillTop: COLORS.surfaceLight,
-      fillBottom: COLORS.surfaceDeep,
-      fillAlpha: 0.94,
-      border: COLORS.brass,
-      borderAlpha: 0.9,
-      borderWidth: 1.4,
-    });
-    cards.fillStyle(COLORS.amber, 0.95);
-    cards.fillRoundedRect(CARD_X + 7, LEVEL_CARD_Y + 9, 3, CARD_HEIGHT - 18, 2);
-    cards.fillStyle(COLORS.teal, 0.95);
-    cards.fillRoundedRect(CARD_X + 7, SCORE_CARD_Y + 9, 3, CARD_HEIGHT - 18, 2);
-
-    const labelStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: FONTS.ui,
-      fontSize: '9px',
-      fontStyle: 'bold',
-      color: CSS.muted,
-      letterSpacing: 1.4,
-    };
-    scene.add
-      .text(CARD_X + 18, LEVEL_CARD_Y + 13, this.texts.game.Level, labelStyle)
-      .setOrigin(0, 0.5)
-      .setDepth(31);
-    this.levelText = scene.add
-      .text(CARD_X + 18, LEVEL_CARD_Y + 31, '1', {
-        fontFamily: FONTS.display,
-        fontSize: '19px',
-        color: CSS.brassBright,
-      })
-      .setOrigin(0, 0.5)
-      .setDepth(31);
-
-    scene.add
-      .text(CARD_X + 18, SCORE_CARD_Y + 13, this.texts.game.Points, labelStyle)
-      .setOrigin(0, 0.5)
-      .setDepth(31);
-    this.scoreText = scene.add
-      .text(CARD_X + 18, SCORE_CARD_Y + 31, '0', {
-        fontFamily: FONTS.display,
-        fontSize: '19px',
-        color: CSS.paper,
-      })
-      .setOrigin(0, 0.5)
-      .setDepth(31);
+    const levelCard = this.createStatCard(
+      LEVEL_CARD_Y,
+      this.texts.game.Level,
+      '1',
+      COLORS.amber,
+      CSS.brassBright,
+    );
+    this.levelCard = levelCard.container;
+    this.levelCardBaseX = levelCard.container.x;
+    this.levelText = levelCard.valueText;
+    const scoreCard = this.createStatCard(
+      SCORE_CARD_Y,
+      this.texts.game.Points,
+      '0',
+      COLORS.teal,
+      CSS.paper,
+    );
+    this.scoreCard = scoreCard.container;
+    this.scoreCardBaseX = scoreCard.container.x;
+    this.scoreText = scoreCard.valueText;
 
     // Good paper tower at world (267, 196).
     const towerGoodFrame = ORIGINAL_SPRITE_FRAMES['towerGood.1'];
@@ -169,22 +130,22 @@ export class OriginalHud {
       .setOrigin(0, 0)
       .setDepth(5);
 
-    // Percent arrows and indicators at world (152, 186) / (152, 210).
-    const arrowGoodFrame = ORIGINAL_SPRITE_FRAMES['arrowGood.1'];
-    const arrowGoodX = STAGE.holderX + 152 + arrowGoodFrame.offsetX;
-    const arrowGoodY = STAGE.holderY + 186 + arrowGoodFrame.offsetY;
-    this.arrowGood = scene.add
-      .image(arrowGoodX, arrowGoodY, originalSpriteKey(numericSpriteKey('arrowGood', 1)))
-      .setOrigin(0, 0)
-      .setDepth(6);
-
-    const arrowBadFrame = ORIGINAL_SPRITE_FRAMES['arrowBad.1'];
-    const arrowBadX = STAGE.holderX + 152 + arrowBadFrame.offsetX;
-    const arrowBadY = STAGE.holderY + 186 + arrowBadFrame.offsetY;
-    this.arrowBad = scene.add
-      .image(arrowBadX, arrowBadY, originalSpriteKey(numericSpriteKey('arrowBad', 1)))
-      .setOrigin(0, 0)
-      .setDepth(6);
+    // Modern percentage badges flanking the LIMIT sign post.
+    const postX = STAGE.holderX + WORLD.limitSignX;
+    const goodBadge = this.createPercentBadge(
+      postX + BADGE_GAP + BADGE_WIDTH / 2,
+      BADGE_BOTTOM_Y,
+      'good',
+    );
+    this.goodBadge = goodBadge.container;
+    this.arrowGoodText = goodBadge.text;
+    const badBadge = this.createPercentBadge(
+      postX - BADGE_GAP - BADGE_WIDTH / 2,
+      BADGE_BOTTOM_Y,
+      'bad',
+    );
+    this.badBadge = badBadge.container;
+    this.arrowBadText = badBadge.text;
 
     const indicatorGoodFrame = ORIGINAL_SPRITE_FRAMES['indicatorGood.1'];
     this.indicatorGood = scene.add
@@ -207,35 +168,120 @@ export class OriginalHud {
       .setDepth(6)
       .setAlpha(0);
 
-    const arrowTextStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: FONTS.ui,
-      fontSize: '11px',
-      fontStyle: 'bold',
-      color: '#c8ff00',
-    };
-    this.arrowGoodCover = scene.add
-      .rectangle(arrowGoodX + 26, arrowGoodY + 86, 36, 24, ARROW_COVER_COLOR)
-      .setOrigin(0.5)
-      .setDepth(7);
-    this.arrowGoodText = scene.add
-      .text(arrowGoodX + 26, arrowGoodY + 86, '%0', arrowTextStyle)
-      .setOrigin(0.5)
-      .setDepth(8);
+    this.updatePercentBadges();
+  }
 
-    this.arrowBadCover = scene.add
-      .rectangle(arrowBadX + 40, arrowBadY + 86, 36, 24, ARROW_COVER_COLOR)
-      .setOrigin(0.5)
-      .setDepth(7);
-    this.arrowBadText = scene.add
-      .text(arrowBadX + 40, arrowBadY + 86, '%0', { ...arrowTextStyle, color: '#ff3333' })
-      .setOrigin(0.5)
-      .setDepth(8);
+  private createStatCard(
+    y: number,
+    label: string,
+    initialValue: string,
+    accent: number,
+    valueColor: string,
+  ): { container: Phaser.GameObjects.Container; valueText: Phaser.GameObjects.Text } {
+    const centerX = CARD_X + CARD_WIDTH / 2;
+    const centerY = y + CARD_HEIGHT / 2;
+    const container = this.scene.add.container(centerX, centerY).setDepth(30);
+    const graphics = this.scene.add.graphics();
+    drawPanel(graphics, {
+      x: -CARD_WIDTH / 2,
+      y: -CARD_HEIGHT / 2,
+      width: CARD_WIDTH,
+      height: CARD_HEIGHT,
+      radius: 10,
+      fillTop: COLORS.surfaceLight,
+      fillBottom: COLORS.surfaceDeep,
+      fillAlpha: 0.94,
+      border: COLORS.brass,
+      borderAlpha: 0.9,
+      borderWidth: 1.4,
+    });
+    graphics.fillStyle(accent, 0.95);
+    graphics.fillRoundedRect(-CARD_WIDTH / 2 + 7, -CARD_HEIGHT / 2 + 9, 3, CARD_HEIGHT - 18, 2);
 
-    this.arrowGoodBaseX = arrowGoodX;
-    this.arrowGoodBaseY = arrowGoodY;
-    this.arrowBadBaseX = arrowBadX;
-    this.arrowBadBaseY = arrowBadY;
-    this.updateArrowPositions(1, 1);
+    const labelText = this.scene.add
+      .text(
+        -CARD_WIDTH / 2 + 18,
+        -CARD_HEIGHT / 2 + 13,
+        label,
+        hdTextStyle({
+          fontFamily: FONTS.ui,
+          fontSize: '9px',
+          fontStyle: 'bold',
+          color: CSS.muted,
+          letterSpacing: 1.4,
+        }),
+      )
+      .setOrigin(0, 0.5);
+    const valueText = this.scene.add
+      .text(
+        -CARD_WIDTH / 2 + 18,
+        -CARD_HEIGHT / 2 + 31,
+        initialValue,
+        hdTextStyle({
+          fontFamily: FONTS.display,
+          fontSize: '19px',
+          color: valueColor,
+        }),
+      )
+      .setOrigin(0, 0.5);
+    container.add([graphics, labelText, valueText]);
+    return { container, valueText };
+  }
+
+  private createPercentBadge(
+    x: number,
+    y: number,
+    kind: 'good' | 'bad',
+  ): { container: Phaser.GameObjects.Container; text: Phaser.GameObjects.Text } {
+    const container = this.scene.add.container(x, y).setDepth(8);
+    const graphics = this.scene.add.graphics();
+    const accent = kind === 'good' ? COLORS.good : COLORS.bad;
+    const fillTop = kind === 'good' ? 0x17382b : 0x3a1d1b;
+    const fillBottom = kind === 'good' ? 0x0a1b15 : 0x1d0c0b;
+
+    graphics.lineStyle(6, accent, 0.14);
+    graphics.strokeRoundedRect(
+      -BADGE_WIDTH / 2 - 2,
+      -BADGE_HEIGHT / 2 - 2,
+      BADGE_WIDTH + 4,
+      BADGE_HEIGHT + 4,
+      9,
+    );
+    drawPanel(graphics, {
+      x: -BADGE_WIDTH / 2,
+      y: -BADGE_HEIGHT / 2,
+      width: BADGE_WIDTH,
+      height: BADGE_HEIGHT,
+      radius: 8,
+      fillTop,
+      fillBottom,
+      fillAlpha: 0.96,
+      border: accent,
+      borderAlpha: 0.88,
+      borderWidth: 1.4,
+      shadowAlpha: 0.35,
+      highlight: false,
+    });
+    // Accent strip on the side facing the LIMIT post.
+    graphics.fillStyle(accent, 0.9);
+    const stripX = kind === 'good' ? -BADGE_WIDTH / 2 + 4 : BADGE_WIDTH / 2 - 6.5;
+    graphics.fillRoundedRect(stripX, -BADGE_HEIGHT / 2 + 6, 2.5, BADGE_HEIGHT - 12, 1.25);
+
+    const text = this.scene.add
+      .text(
+        0,
+        0,
+        '%0',
+        hdTextStyle({
+          fontFamily: FONTS.display,
+          fontSize: '12px',
+          color: kind === 'good' ? '#dcff8c' : '#ff9d90',
+          letterSpacing: 0.4,
+        }),
+      )
+      .setOrigin(0.5);
+    container.add([graphics, text]);
+    return { container, text };
   }
 
   private drawLimitSign(): void {
@@ -285,12 +331,17 @@ export class OriginalHud {
     plate.fillCircle(-31, -1, 1.4);
     plate.fillCircle(31, -1, 1.4);
     const label = this.scene.add
-      .text(0, -1, 'LIMIT', {
-        fontFamily: FONTS.display,
-        fontSize: '13px',
-        color: CSS.brassBright,
-        letterSpacing: 1.2,
-      })
+      .text(
+        0,
+        -1,
+        'LIMIT',
+        hdTextStyle({
+          fontFamily: FONTS.display,
+          fontSize: '13px',
+          color: CSS.brassBright,
+          letterSpacing: 1.2,
+        }),
+      )
       .setOrigin(0.5);
     plaque.add([plate, label]);
     sign.add(plaque);
@@ -300,13 +351,88 @@ export class OriginalHud {
     this.levelText.setText(String(level));
   }
 
+  /** Updates the level number and plays the original-style label wiggle. */
+  announceLevel(level: number): void {
+    this.setLevel(level);
+    this.wiggleCard(this.levelCard, this.levelCardBaseX, 'level');
+  }
+
   setScore(score: number): void {
+    this.stopScoreTween();
+    this.displayedScore = score;
     this.scoreText.setText(String(score));
   }
 
+  /** Counts the score up over the original 10-frame duration, then wiggles the card. */
+  animateScoreTo(score: number, durationMs = 334): void {
+    this.stopScoreTween();
+    if (this.displayedScore === score) {
+      this.wiggleCard(this.scoreCard, this.scoreCardBaseX, 'score');
+      return;
+    }
+    const proxy = { value: this.displayedScore };
+    this.scoreTween = this.scene.tweens.add({
+      targets: proxy,
+      value: score,
+      duration: Math.max(1, durationMs),
+      ease: 'Linear',
+      onUpdate: () => {
+        const value = Math.trunc(proxy.value);
+        if (value !== this.displayedScore) {
+          this.displayedScore = value;
+          this.scoreText.setText(String(value));
+        }
+      },
+      onComplete: () => {
+        this.scoreTween = undefined;
+        this.displayedScore = score;
+        this.scoreText.setText(String(score));
+        this.wiggleCard(this.scoreCard, this.scoreCardBaseX, 'score');
+      },
+    });
+  }
+
   setProgress(goodCount: number, goodTarget: number, badCount: number, badTarget: number): void {
-    this.goodRatio = goodTarget > 0 ? clamp(goodCount / goodTarget, 0, 1) : 0;
-    this.badRatio = badTarget > 0 ? clamp(badCount / badTarget, 0, 1) : 0;
+    this.stopProgressTween();
+    const goodRatio = goodTarget > 0 ? clamp(goodCount / goodTarget, 0, 1) : 0;
+    const badRatio = badTarget > 0 ? clamp(badCount / badTarget, 0, 1) : 0;
+    this.applyRatios(goodRatio, badRatio, true);
+  }
+
+  /**
+   * Original next-level transition: towers, indicators, and percentage badges
+   * retract to zero over 800ms (paired with the "baja fila libros" sound).
+   */
+  resetProgressAnimated(durationMs = 800): void {
+    this.stopProgressTween();
+    const fromGood = this.goodRatio;
+    const fromBad = this.badRatio;
+    this.stopBlinking();
+    if (fromGood === 0 && fromBad === 0) {
+      this.applyRatios(0, 0, false);
+      return;
+    }
+    const proxy = { progress: 0 };
+    this.progressTween = this.scene.tweens.add({
+      targets: proxy,
+      progress: 1,
+      duration: Math.max(1, durationMs),
+      ease: 'Linear',
+      onUpdate: () => {
+        const remaining = 1 - proxy.progress;
+        this.applyRatios(fromGood * remaining, fromBad * remaining, false);
+      },
+      onComplete: () => {
+        this.progressTween = undefined;
+        this.applyRatios(0, 0, false);
+        this.stopBlinking();
+      },
+    });
+  }
+
+  private applyRatios(goodRatio: number, badRatio: number, updateBlink: boolean): void {
+    this.goodRatio = clamp(goodRatio, 0, 1);
+    this.badRatio = clamp(badRatio, 0, 1);
 
     this.towerGood.setTexture(
       originalSpriteKey(
@@ -319,12 +445,6 @@ export class OriginalHud {
       ),
     );
 
-    const arrowGoodFrame = frameFromRatio(this.goodRatio, ARROW_FRAMES);
-    const arrowBadFrame = frameFromRatio(this.badRatio, ARROW_FRAMES);
-    this.arrowGood.setTexture(originalSpriteKey(numericSpriteKey('arrowGood', arrowGoodFrame)));
-    this.arrowBad.setTexture(originalSpriteKey(numericSpriteKey('arrowBad', arrowBadFrame)));
-    this.updateArrowPositions(arrowGoodFrame, arrowBadFrame);
-
     const indicatorGoodFrame = frameFromRatio(this.goodRatio, INDICATOR_FRAMES);
     const indicatorBadFrame = frameFromRatio(this.badRatio, INDICATOR_FRAMES);
     this.indicatorGood
@@ -334,13 +454,60 @@ export class OriginalHud {
       .setTexture(originalSpriteKey(numericSpriteKey('indicatorBad', indicatorBadFrame)))
       .setAlpha(this.badRatio > 0 ? 1 : 0);
 
-    const goodPercent = Math.round(this.goodRatio * 100);
-    const badPercent = Math.round(this.badRatio * 100);
-    this.arrowGoodText.setText(`%${goodPercent}`);
-    this.arrowBadText.setText(`%${badPercent}`);
+    this.updatePercentBadges();
 
-    this.setGoodBlinking(this.goodRatio * 100 >= GAME_CONFIG.greenTintThresholdPercent);
-    this.setBadBlinking(this.badRatio * 100 >= GAME_CONFIG.redTintThresholdPercent);
+    if (updateBlink) {
+      this.setGoodBlinking(this.goodRatio * 100 >= GAME_CONFIG.greenTintThresholdPercent);
+      this.setBadBlinking(this.badRatio * 100 >= GAME_CONFIG.redTintThresholdPercent);
+    }
+  }
+
+  private stopScoreTween(): void {
+    if (this.scoreTween) {
+      this.scoreTween.stop();
+      this.scoreTween.remove();
+      this.scoreTween = undefined;
+    }
+  }
+
+  private stopProgressTween(): void {
+    if (this.progressTween) {
+      this.progressTween.stop();
+      this.progressTween.remove();
+      this.progressTween = undefined;
+    }
+  }
+
+  private wiggleCard(
+    container: Phaser.GameObjects.Container,
+    baseX: number,
+    which: 'level' | 'score',
+  ): void {
+    const previous = which === 'level' ? this.levelWiggleTween : this.scoreWiggleTween;
+    if (previous) {
+      previous.stop();
+      previous.remove();
+    }
+    container.x = baseX;
+    const proxy = { t: 0 };
+    const tween = this.scene.tweens.add({
+      targets: proxy,
+      t: 1,
+      duration: 320,
+      ease: 'Linear',
+      onUpdate: () => {
+        const damp = 1 - proxy.t;
+        container.x = baseX - Math.sin(proxy.t * Math.PI * 4) * 4 * damp;
+      },
+      onComplete: () => {
+        container.x = baseX;
+      },
+    });
+    if (which === 'level') {
+      this.levelWiggleTween = tween;
+    } else {
+      this.scoreWiggleTween = tween;
+    }
   }
 
   update(deltaMs: number): void {
@@ -363,15 +530,13 @@ export class OriginalHud {
     this.setBadBlinking(false);
   }
 
-  private updateArrowPositions(goodFrame: number, badFrame: number): void {
-    const goodTop = 142.5 * (1 - (goodFrame - 1) / (ARROW_FRAMES - 1));
-    const badTop = 142.5 * (1 - (badFrame - 1) / (ARROW_FRAMES - 1));
-    const goodY = this.arrowGoodBaseY + goodTop + 15.5;
-    const badY = this.arrowBadBaseY + badTop + 15.5;
-    this.arrowGoodCover.setPosition(this.arrowGoodBaseX + 26, goodY);
-    this.arrowGoodText.setPosition(this.arrowGoodBaseX + 26, goodY);
-    this.arrowBadCover.setPosition(this.arrowBadBaseX + 40, badY);
-    this.arrowBadText.setPosition(this.arrowBadBaseX + 40, badY);
+  private updatePercentBadges(): void {
+    const goodPercent = Math.round(this.goodRatio * 100);
+    const badPercent = Math.round(this.badRatio * 100);
+    this.arrowGoodText.setText(`%${goodPercent}`);
+    this.arrowBadText.setText(`%${badPercent}`);
+    this.goodBadge.setY(BADGE_BOTTOM_Y - BADGE_TRAVEL * this.goodRatio);
+    this.badBadge.setY(BADGE_BOTTOM_Y - BADGE_TRAVEL * this.badRatio);
   }
 
   private setGoodBlinking(active: boolean): void {

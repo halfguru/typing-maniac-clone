@@ -149,3 +149,5 @@
 - [x] Load curated fonts before menu via FontFace API so UI typography is crisp
 - [x] Update README, AGENTS.md, ORIGINAL_SPEC, CHANGELOG, THIRD_PARTY_NOTICES and add e2e coverage for chrome controls/abort
 - [x] Regenerate README screenshot and verify format/lint/typecheck/unit coverage/build/e2e
+- [x] Add fidelity animations: level-complete count-up/smiley/Enter-skip, next-level transition, animated game-over drop, `SPECIAL` bookcase + first-use callout
+- [x] Add modern QoL: persistent best score/level (`NEW BEST!`), auto-pause on focus loss, remembered audio settings, fullscreen toggle

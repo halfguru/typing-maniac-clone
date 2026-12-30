@@ -433,7 +433,7 @@ All paths relative to `reference/extracted/`:
 `scripts/curate-original-assets.mjs` copies a curated, game-ready subset into `public/assets/original/` and generates typed manifests:
 
 - `sounds/` — 78 audio files, mapping to 95 runtime cue names in `src/game/assets/generated/originalSounds.generated.ts` (the `"clase "` prefix from `SonidosMindJolt` is stripped as `CargaEmbebida` does, and UI aliases like `principal/click` are included).
-- `sprites/` — 38 frames across screen/world/character/hands/typewriterKeys/parchment in `src/game/assets/generated/originalSprites.generated.ts`; each entry carries `width`, `height`, `offsetX`, `offsetY` (world-local top-left of the PNG relative to the symbol origin).
+- `sprites/` - curated screen/world/character/hands/parchment/UI/tower/arrow/indicator/bonus/effect frames in `src/game/assets/generated/originalSprites.generated.ts`; each entry carries `width`, `height`, `offsetX`, `offsetY` (world-local top-left of the PNG relative to the symbol origin). Original `typewriterKeys.teclas_*` frames are intentionally excluded because FFDec bakes placeholder `M` glyphs into them; the active-word display uses vector keycaps.
 - `data/` — `dictionary.txt`, `texts-game.json`, `texts-mode.json`.
 - `fonts/` — `arial.ttf`, `arial_12pt_st.ttf`, `helvetica-rounded-black.ttf`, `chaparral-pro.ttf`, `chaparral-pro-bold.ttf`, `myriad-pro.ttf`, `myriad-pro-2.ttf`.
 
@@ -457,9 +457,13 @@ The project intentionally keeps **gameplay/spec fidelity** while modernizing pre
 
 - Logical stage remains **625x510**; the canvas renders at **1250x1020** (`STAGE.renderScale = 2`) with a 2x camera zoom and `Phaser.Scale.FIT` downscaling.
 - Menu/gameplay library backgrounds (`public/assets/modern/*.svg`), the frame/chrome controls, HUD stat cards, `LIMIT` sign, word cards, level-complete panel, and game-over panel are modern vector/text implementations.
-- Original character, hands, desk, typewriter keys, paper towers, arrows, indicators, book conversion flights, and burst effects remain from curated original sprites for gameplay fidelity.
+- Original character, hands, desk, paper towers, indicators, book conversion flights, and burst effects remain from curated original sprites for gameplay fidelity. Active-word keycaps, percentage badges, and the `LIMIT` sign are modern vector UI.
+- The level-complete summary mirrors the original `VistaPasarNivel` animation timings: 2s panel scale/alpha intro, accuracy count-up (40 frames), sequential 20-frame bonus/total counters, happy/sad face beat (100% accuracy = happy, otherwise sad) with the original face sound cues, and Enter-to-skip followed by Enter-to-continue.
+- Starting the next level plays the original-style transition: level label/card wiggle, 10-frame score count-up, 800ms tower/indicator/badge retraction with `baja fila libros`, and character/hand reset.
+- Game over drops the `YOU LOST!` panel in with a bounce before revealing the continue prompt (`MCHasPerdidoCartel` equivalent). The right-side power books sit in a modern `SPECIAL` bookcase niche with the first-use tutorial callout (`CartelesLibros_EN` equivalent).
 - Top-right controls expose music/effects toggles and (in gameplay) an `X` abort button returning to the menu.
 - Gameplay rules, RNG order, word data, scoring, timings, and audio cues remain unchanged from the sections above.
+- Modern quality-of-life additions (outside the original Flash scope): local best score/level via `localStorage`, menu best display and `NEW BEST!` badge, auto-pause on blur/tab hide with a resume overlay (`data-phase="paused"`), persisted music/effects toggles, and a fullscreen toggle button.
 
 ## 17. Remaining Open Items Before Full Parity
 

@@ -10,7 +10,7 @@ import { STAGE } from '../config/constants';
 import { COLORS, drawPanel } from './theme';
 
 type ToggleKind = 'music' | 'effects';
-type ControlKind = ToggleKind | 'abort';
+type ControlKind = ToggleKind | 'fullscreen' | 'abort';
 
 export interface StageChromeOptions {
   readonly showAbort?: boolean;
@@ -22,10 +22,23 @@ export interface StageChromeOptions {
 const BUTTON_SIZE = 26;
 const BUTTON_Y = 24;
 const BUTTON_X: Record<ControlKind, number> = {
+  fullscreen: 502,
   music: 534,
   effects: 566,
   abort: 598,
 };
+
+async function toggleFullscreen(): Promise<void> {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch {
+    // Fullscreen may be unavailable or blocked by browser policy.
+  }
+}
 
 function isEnabled(kind: ToggleKind): boolean {
   return kind === 'music' ? isMusicEnabled() : isEffectsEnabled();
@@ -39,6 +52,7 @@ function isEnabled(kind: ToggleKind): boolean {
 export function createStageChrome(scene: Phaser.Scene, options: StageChromeOptions = {}): void {
   drawFrame(scene);
 
+  createControlButton(scene, 'fullscreen', options);
   createControlButton(scene, 'music', options);
   createControlButton(scene, 'effects', options);
   if (options.showAbort) {
@@ -128,6 +142,17 @@ function drawIcon(icon: Phaser.GameObjects.Graphics, kind: ControlKind, enabled:
     icon.beginPath();
     icon.arc(1.4, 0, 8, -0.8, 0.8);
     icon.strokePath();
+  } else if (kind === 'fullscreen') {
+    icon.lineStyle(1.9, color, 1);
+    // Four outward corner brackets.
+    icon.lineBetween(-8, -3.5, -8, -8);
+    icon.lineBetween(-8, -8, -3.5, -8);
+    icon.lineBetween(8, -3.5, 8, -8);
+    icon.lineBetween(8, -8, 3.5, -8);
+    icon.lineBetween(-8, 3.5, -8, 8);
+    icon.lineBetween(-8, 8, -3.5, 8);
+    icon.lineBetween(8, 3.5, 8, 8);
+    icon.lineBetween(8, 8, 3.5, 8);
   } else {
     icon.lineStyle(2.4, color, 1);
     icon.lineBetween(-5, -5, 5, 5);
@@ -153,7 +178,8 @@ function createControlButton(
   const icon = scene.add.graphics();
   container.add([background, icon]);
 
-  const getActive = (): boolean => (kind === 'abort' ? true : isEnabled(kind));
+  const getActive = (): boolean =>
+    kind === 'abort' || kind === 'fullscreen' ? true : isEnabled(kind);
 
   const redraw = (hover = false): void => {
     const active = getActive();
@@ -179,6 +205,11 @@ function createControlButton(
   hitZone.on('pointerdown', () => {
     if (kind === 'abort') {
       options.onAbort?.();
+      return;
+    }
+    if (kind === 'fullscreen') {
+      void toggleFullscreen();
+      redraw(true);
       return;
     }
     const next = !isEnabled(kind);

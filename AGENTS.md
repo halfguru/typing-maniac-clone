@@ -62,12 +62,12 @@ src/
     bootstrap.ts              # Phaser config (625×510, FIT scaling)
     scenes/                   # BootScene, MenuScene, GameScene
     config/                   # constants.ts, levelRules.ts
-    core/                     # rng.ts, events.ts, stateMachine.ts, dictionary.ts
+    core/                     # rng.ts, events.ts, stateMachine.ts, dictionary.ts, records.ts, storage.ts
     words/                    # wordTypes.ts, weightedPicker.ts
     scoring/                  # streak.ts, levelSummary.ts
     gameplay/                 # FallingWord, BookTag, BonusFlight, FrameEffect, bookStack, powerRules, geometry
     audio/                    # audioSettings.ts (music/effects toggles shared by scenes)
-    ui/                       # chrome.ts, Hud.ts, theme.ts, stage.ts, status.ts
+    ui/                       # chrome.ts, Hud.ts, theme.ts, stage.ts, overlays, PauseOverlay, PowerBookShelf, status.ts
     assets/                   # manifest.ts, phaserLoader.ts, data.ts, generated/
 public/assets/original/       # Curated original sprites, sounds, fonts, data
 public/assets/modern/         # Generated modern HD vector backgrounds
@@ -99,7 +99,7 @@ docs/ORIGINAL_SPEC.md         # Source-of-truth game spec
 
   Do not hand-edit generated manifests or curated files; change the curation script/spec instead.
 
-- FFDec bakes dynamic-text placeholder glyphs (`M`, `MMMM`, Spanish authoring text) into some exported PNGs. `scripts/clean-typewriter-keys.py` strips placeholder `M`s from key frames; other dynamic text is covered/overlaid in code. This is an export artifact, not original game behavior.
+- FFDec bakes dynamic-text placeholder glyphs (`M`, `MMMM`, Spanish authoring text) into some exported PNGs (notably the original `teclas_*` typewriter-key frames). Those key frames are no longer curated; the active-word display uses modern vector keycaps drawn in code, which avoids the placeholder artifact entirely. Other dynamic text is overlaid/covered in code.
 - Original book sprites contain baked Spanish labels; `BookTag` renders English labels in code. Preserve English runtime text.
 
 ## Dev-only Hooks
@@ -114,7 +114,9 @@ Playwright's preview test build sets `VITE_ENABLE_DEBUG_HOOKS=true` (see `playwr
 
 ## Accessible Status Mirror
 
-`#game-status` is a visually hidden `aria-live` output updated via `publishGameStatus()` with data attributes: `data-phase`, `data-level`, `data-score`, `data-streak`, `data-streak-state`, `data-books`, `data-active-words`, `data-frozen`, `data-slowed`. Use it for Playwright assertions instead of fixed sleeps or canvas pixel checks.
+`#game-status` is a visually hidden `aria-live` output updated via `publishGameStatus()` with data attributes: `data-phase` (including `paused`), `data-level`, `data-score`, `data-streak`, `data-streak-state`, `data-books`, `data-active-words`, `data-frozen`, `data-slowed`, `data-level-complete-ready`. Use it for Playwright assertions instead of fixed sleeps or canvas pixel checks.
+
+Modern QoL state lives in small guarded localStorage helpers (`src/game/core/storage.ts`): best score/level records (`records.ts`) and audio toggles (`audioSettings.ts`). Gameplay auto-pauses on window blur/tab hide via `PauseOverlay` and resumes with Enter/Space/Escape or click.
 
 ## Coding Conventions
 
@@ -131,7 +133,7 @@ Playwright's preview test build sets `VITE_ENABLE_DEBUG_HOOKS=true` (see `playwr
 
 ## Testing
 
-- Unit-test pure models/rules (RNG, level rules, dictionary, word types, book stack, power windows, level summary, streak states) with Vitest; keep pure logic at ≥80% coverage (`npm run test:coverage`).
+- Unit-test pure models/rules (RNG, level rules, dictionary, word types, book stack, power windows, level summary, streak states, records/storage helpers) with Vitest; keep pure logic at ≥80% coverage (`npm run test:coverage`).
 - Playwright runs against a real preview build (`npm run build` with debug hooks enabled for tests); tests render to a canvas, so interact via logical 625×510 coordinates mapped to the canvas box.
 - Assert through `#game-status` data attributes and prefer `expect(...).toHaveAttribute(...)` over fixed sleeps.
 - Use `?seed=1` and (in test/dev builds) `?debugBooks=` / `?debugFlight=` for deterministic power/book flows; verify visuals via screenshots when needed.

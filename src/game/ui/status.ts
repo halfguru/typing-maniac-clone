@@ -4,7 +4,8 @@
  * internal game objects.
  */
 
-export type GamePhase = 'loading' | 'menu' | 'countdown' | 'playing' | 'levelComplete' | 'gameOver';
+export type GamePhase =
+  'loading' | 'menu' | 'countdown' | 'playing' | 'paused' | 'levelComplete' | 'gameOver';
 
 export interface GameStatusSnapshot {
   readonly phase: GamePhase;
@@ -16,6 +17,7 @@ export interface GameStatusSnapshot {
   readonly activeWords?: number;
   readonly frozen?: boolean;
   readonly slowed?: boolean;
+  readonly levelCompleteReady?: boolean;
 }
 
 function setData(element: HTMLElement, key: string, value: string | undefined): void {
@@ -48,8 +50,16 @@ export function publishGameStatus(snapshot: GameStatusSnapshot): void {
   );
   setData(element, 'frozen', snapshot.frozen === undefined ? undefined : String(snapshot.frozen));
   setData(element, 'slowed', snapshot.slowed === undefined ? undefined : String(snapshot.slowed));
+  setData(
+    element,
+    'levelCompleteReady',
+    snapshot.levelCompleteReady === undefined ? undefined : String(snapshot.levelCompleteReady),
+  );
 
   const parts: string[] = [];
+  if (snapshot.phase === 'paused') {
+    parts.push('Paused');
+  }
   if (
     snapshot.phase === 'playing' ||
     snapshot.phase === 'levelComplete' ||
@@ -59,6 +69,9 @@ export function publishGameStatus(snapshot: GameStatusSnapshot): void {
     if (snapshot.score !== undefined) parts.push(`Score ${snapshot.score}`);
     if (snapshot.streakState) parts.push(snapshot.streakState);
     if (snapshot.books !== undefined) parts.push(`${snapshot.books} books`);
+    if (snapshot.phase === 'levelComplete' && snapshot.levelCompleteReady) {
+      parts.push('Press Enter to continue');
+    }
   }
   element.textContent = parts.join(', ');
 }

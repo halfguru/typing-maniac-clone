@@ -1,6 +1,19 @@
 import type Phaser from 'phaser';
 
+import { STAGE } from '../config/constants';
+
 /** Modern HD theme shared by menu, HUD, overlays, and chrome controls. */
+
+/**
+ * Text objects are rasterized to a texture at 1x by default, which looks soft
+ * under the 2x stage camera zoom. Set texture resolution to match the HD
+ * backing canvas so type stays crisp (falling words, HUD, menu, overlays).
+ */
+export function hdTextStyle(
+  style: Phaser.Types.GameObjects.Text.TextStyle,
+): Phaser.Types.GameObjects.Text.TextStyle {
+  return { resolution: STAGE.renderScale, ...style };
+}
 
 export const FONTS = {
   display: '"Original Helvetica Rounded Black", "Arial Black", Arial, sans-serif',

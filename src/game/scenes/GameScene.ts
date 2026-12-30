@@ -12,6 +12,7 @@ import { isEffectsEnabled, isMusicEnabled } from '../audio/audioSettings';
 import { ACTIVE_WORD, GAME_CONFIG, STAGE, WORLD } from '../config/constants';
 import { maxWordsOnScreen, Rules, wordsToLevelUp, wordsToLose } from '../config/levelRules';
 import type { WordDictionary } from '../core/dictionary';
+import { loadGameRecords, saveGameRecords, updateGameRecords } from '../core/records';
 import { ParkMillerRng } from '../core/rng';
 import { BonusFlight } from '../gameplay/BonusFlight';
 import {
@@ -30,19 +31,25 @@ import { freezeWindow, slowWindow } from '../gameplay/powerRules';
 import { computeLevelSummary, type LevelSummary } from '../scoring/levelSummary';
 import { type StreakDisplay, StreakModel } from '../scoring/streak';
 import { createStageChrome } from '../ui/chrome';
+import { GameOverOverlay } from '../ui/GameOverOverlay';
 import { OriginalHud } from '../ui/Hud';
+import { LevelCompleteOverlay } from '../ui/LevelCompleteOverlay';
+import { PauseOverlay } from '../ui/PauseOverlay';
+import { PowerBookShelf } from '../ui/PowerBookShelf';
 import { configureStageCamera } from '../ui/stage';
 import { publishGameStatus } from '../ui/status';
-import { COLORS, CSS, drawPanel, FONTS } from '../ui/theme';
+import { COLORS, CSS, FONTS, hdTextStyle } from '../ui/theme';
 import { chooseWordKind } from '../words/weightedPicker';
 import { BOOK_LABELS, type BookKind, WORD_TYPES } from '../words/wordTypes';
 import { REGISTRY_DICTIONARY, REGISTRY_TEXTS } from './BootScene';
 
 const ANIMATION_FRAME_MS = 1000 / 30;
-const TYPEWRITER_KEY_ORIGIN_X = 203.5;
+const TYPEWRITER_KEY_CENTER_X = STAGE.holderX + WORLD.activeWordX - 0.5;
+const TYPEWRITER_KEY_BASE_Y = STAGE.holderY + WORLD.activeWordY - 1.3;
+const TYPEWRITER_KEY_RAISED_Y = TYPEWRITER_KEY_BASE_Y - 7;
 const TYPEWRITER_KEY_SPACING = 27;
-const TYPEWRITER_KEY_Y = 31.5;
-const TYPEWRITER_KEY_RAISED_Y = 24.5;
+const TYPEWRITER_KEY_SIZE = 24;
+const ACTIVE_LETTER_COLOR = '#fff2d4';
 
 type CharacterAnimationState = 'normal' | 'relaxed' | 'angry' | 'celebrate' | 'lose';
 type HandIdleMode = 'left' | 'right' | 'singleRight' | 'singleLeft';
@@ -69,7 +76,7 @@ const HAND_ANIMS: Record<
   singleEnter: { group: 'handSingleEnter', from: 40, to: 53 },
 };
 
-type GameState = 'countdown' | 'playing' | 'levelComplete' | 'gameOver';
+type GameState = 'countdown' | 'playing' | 'paused' | 'levelComplete' | 'gameOver';
 
 const MUSIC_PRIORITY = {
   'typing maniac musica': 1,
@@ -115,7 +122,7 @@ export class GameScene extends Phaser.Scene {
 
   private character!: Phaser.GameObjects.Image;
   private hands!: Phaser.GameObjects.Image;
-  private activeKeys!: Phaser.GameObjects.Image;
+  private activeKeys!: Phaser.GameObjects.Graphics;
   private activeLetters: Phaser.GameObjects.Text[] = [];
   private hud!: OriginalHud;
   private countdownText?: Phaser.GameObjects.Text;
@@ -125,8 +132,16 @@ export class GameScene extends Phaser.Scene {
   private handIdle: HandIdleMode = 'left';
   private handTimer?: Phaser.Time.TimerEvent;
 
-  private overlay?: Phaser.GameObjects.Container;
+  private gameOverOverlay?: GameOverOverlay;
+  private levelCompleteOverlay?: LevelCompleteOverlay;
+  private levelCompleteReady = false;
+  private powerBookShelf!: PowerBookShelf;
+  private bookHintDismissed = false;
+  private pausedOverlay?: PauseOverlay;
+  private resumeState: 'playing' | 'countdown' | null = null;
   private keyHandler?: (event: KeyboardEvent) => void;
+  private onWindowBlur?: () => void;
+  private onVisibilityChange?: () => void;
 
   constructor() {
     super('GameScene');
@@ -160,7 +175,14 @@ export class GameScene extends Phaser.Scene {
     this.slowTimers = [];
     this.spawnTimer = undefined;
     this.countdownTimers = [];
-    this.overlay = undefined;
+    this.gameOverOverlay = undefined;
+    this.levelCompleteOverlay = undefined;
+    this.levelCompleteReady = false;
+    this.bookHintDismissed = false;
+    this.pausedOverlay = undefined;
+    this.resumeState = null;
+    this.time.paused = false;
+    this.tweens.resumeAll();
     this.musicRequests.clear();
     this.currentMusicCue = null;
     this.rng = new ParkMillerRng(this.readSeed());
@@ -168,6 +190,7 @@ export class GameScene extends Phaser.Scene {
     configureStageCamera(this);
     this.cameras.main.setBackgroundColor('#071014');
     this.createWorld();
+    this.powerBookShelf = new PowerBookShelf(this);
     this.hud = new OriginalHud(this, this.texts, {
       onBadAlarmChange: (active) => this.handleBadAlarmChange(active),
     });
@@ -177,7 +200,9 @@ export class GameScene extends Phaser.Scene {
       onMusicToggle: () => this.refreshMusic(),
     });
     this.attachInput();
+    this.attachPauseGuards();
     this.refreshHud();
+    this.hud.announceLevel(this.level);
     this.startCountdown();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
@@ -208,6 +233,7 @@ export class GameScene extends Phaser.Scene {
       activeWords: this.words.length,
       frozen: this.freezeActive,
       slowed: this.slowUses > 0,
+      levelCompleteReady: this.state === 'levelComplete' ? this.levelCompleteReady : undefined,
     });
   }
 
@@ -266,26 +292,23 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setDepth(3);
 
-    const keys = ORIGINAL_SPRITE_FRAMES['typewriterKeys.teclas_0'];
-    this.activeKeys = this.add
-      .image(
-        STAGE.holderX + WORLD.activeWordX + keys.offsetX,
-        STAGE.holderY + WORLD.activeWordY + keys.offsetY,
-        originalSpriteKey('typewriterKeys.teclas_0'),
-      )
-      .setOrigin(0, 0)
-      .setDepth(20);
+    this.activeKeys = this.add.graphics().setDepth(20);
 
     this.activeLetters = [];
     for (let index = 0; index < 13; index += 1) {
       this.activeLetters.push(
         this.add
-          .text(0, 0, '', {
-            fontFamily: FONTS.serif,
-            fontSize: '16px',
-            fontStyle: 'bold',
-            color: '#f2e3b6',
-          })
+          .text(
+            0,
+            0,
+            '',
+            hdTextStyle({
+              fontFamily: FONTS.ui,
+              fontSize: '14px',
+              fontStyle: 'bold',
+              color: ACTIVE_LETTER_COLOR,
+            }),
+          )
           .setOrigin(0.5)
           .setDepth(21)
           .setVisible(false),
@@ -388,7 +411,62 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', this.keyHandler);
   }
 
+  private attachPauseGuards(): void {
+    this.onWindowBlur = () => this.pauseForFocusLoss();
+    this.onVisibilityChange = () => {
+      if (document.hidden) {
+        this.pauseForFocusLoss();
+      }
+    };
+    window.addEventListener('blur', this.onWindowBlur);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  private pauseForFocusLoss(): void {
+    if (this.state !== 'playing' && this.state !== 'countdown') {
+      return;
+    }
+    this.resumeState = this.state;
+    this.state = 'paused';
+    this.time.paused = true;
+    this.tweens.pauseAll();
+    this.sound.pauseAll();
+    this.pausedOverlay = new PauseOverlay(this, () => this.resumeFromPause());
+    this.publishStatus();
+  }
+
+  private resumeFromPause(): void {
+    if (this.state !== 'paused' || !this.resumeState) {
+      return;
+    }
+    const nextState = this.resumeState;
+    this.resumeState = null;
+    this.pausedOverlay?.destroy();
+    this.pausedOverlay = undefined;
+    this.time.paused = false;
+    this.tweens.resumeAll();
+    this.sound.resumeAll();
+    this.state = nextState;
+    this.publishStatus();
+  }
+
   private cleanup(): void {
+    if (this.onWindowBlur) {
+      window.removeEventListener('blur', this.onWindowBlur);
+      this.onWindowBlur = undefined;
+    }
+    if (this.onVisibilityChange) {
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+      this.onVisibilityChange = undefined;
+    }
+    if (this.state === 'paused') {
+      this.sound.resumeAll();
+    }
+    this.time.paused = false;
+    this.tweens.resumeAll();
+    this.pausedOverlay?.destroy();
+    this.pausedOverlay = undefined;
+    this.resumeState = null;
     if (this.keyHandler) {
       this.input.keyboard?.off('keydown', this.keyHandler);
       this.keyHandler = undefined;
@@ -405,6 +483,11 @@ export class GameScene extends Phaser.Scene {
     this.clearPowerEffects();
     this.books = [];
     this.pendingBonuses = 0;
+    this.levelCompleteOverlay?.destroy();
+    this.levelCompleteOverlay = undefined;
+    this.levelCompleteReady = false;
+    this.gameOverOverlay?.destroy();
+    this.gameOverOverlay = undefined;
     this.musicRequests.clear();
     this.stopMusicInternal();
   }
@@ -420,21 +503,26 @@ export class GameScene extends Phaser.Scene {
   private startCountdown(): void {
     this.state = 'countdown';
     this.countdownText = this.add
-      .text(STAGE.holderX + WORLD.countdownX, STAGE.holderY + WORLD.countdownY, '', {
-        fontFamily: FONTS.display,
-        fontSize: '46px',
-        color: CSS.brassBright,
-        stroke: CSS.ink,
-        strokeThickness: 7,
-        shadow: {
-          offsetX: 0,
-          offsetY: 5,
-          color: '#000000',
-          blur: 12,
-          fill: true,
-          stroke: true,
-        },
-      })
+      .text(
+        STAGE.holderX + WORLD.countdownX,
+        STAGE.holderY + WORLD.countdownY,
+        '',
+        hdTextStyle({
+          fontFamily: FONTS.display,
+          fontSize: '46px',
+          color: CSS.brassBright,
+          stroke: CSS.ink,
+          strokeThickness: 7,
+          shadow: {
+            offsetX: 0,
+            offsetY: 5,
+            color: '#000000',
+            blur: 12,
+            fill: true,
+            stroke: true,
+          },
+        }),
+      )
       .setOrigin(0.5)
       .setDepth(100);
 
@@ -565,9 +653,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleKeyDown(event: KeyboardEvent): void {
+    if (this.state === 'paused') {
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
+        event.preventDefault();
+        this.resumeFromPause();
+      }
+      return;
+    }
+
     if (this.state === 'levelComplete') {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
+        if (!this.levelCompleteReady) {
+          this.levelCompleteOverlay?.skip();
+          return;
+        }
         this.continueAfterLevelComplete();
       }
       return;
@@ -696,23 +796,64 @@ export class GameScene extends Phaser.Scene {
 
   private updateActiveDisplay(): void {
     const count = Math.min(this.typedLetters.length, 13);
-    const textureName = `typewriterKeys.teclas_${count}` as OriginalSpriteName;
-    this.activeKeys.setTexture(originalSpriteKey(textureName));
-    const baseX = this.activeKeys.x;
-    const baseY = this.activeKeys.y;
+    this.activeKeys.clear();
+    for (let index = 0; index < count; index += 1) {
+      const centerX = TYPEWRITER_KEY_CENTER_X + (index - (count - 1) / 2) * TYPEWRITER_KEY_SPACING;
+      const raised = index === count - 1;
+      this.drawActiveKey(centerX, raised ? TYPEWRITER_KEY_RAISED_Y : TYPEWRITER_KEY_BASE_Y, raised);
+    }
+
     for (const [index, letter] of this.activeLetters.entries()) {
       if (index >= count) {
         letter.setVisible(false);
         continue;
       }
-      const slotX = TYPEWRITER_KEY_ORIGIN_X + (index - (count - 1) / 2) * TYPEWRITER_KEY_SPACING;
-      const slotY = index === count - 1 ? TYPEWRITER_KEY_RAISED_Y : TYPEWRITER_KEY_Y;
+      const centerX = TYPEWRITER_KEY_CENTER_X + (index - (count - 1) / 2) * TYPEWRITER_KEY_SPACING;
+      const centerY = index === count - 1 ? TYPEWRITER_KEY_RAISED_Y : TYPEWRITER_KEY_BASE_Y;
       letter
         .setText(this.typedLetters[index] ?? '')
-        .setPosition(baseX + slotX, baseY + slotY)
-        .setColor('#f2e3b6')
+        .setPosition(centerX, centerY)
+        .setColor(ACTIVE_LETTER_COLOR)
         .setVisible(true);
     }
+  }
+
+  private drawActiveKey(centerX: number, centerY: number, raised: boolean): void {
+    const half = TYPEWRITER_KEY_SIZE / 2;
+    const graphics = this.activeKeys;
+    const top = raised ? 0x3f7d89 : 0x274c57;
+    const bottom = raised ? 0x1a3f4a : 0x10262f;
+    const border = raised ? COLORS.teal : COLORS.brass;
+
+    // Shadow, glass body, gloss, and border for a modern typewriter keycap.
+    graphics.fillStyle(0x000000, 0.34);
+    graphics.fillRoundedRect(
+      centerX - half + 1.5,
+      centerY - half + 2.5,
+      TYPEWRITER_KEY_SIZE,
+      TYPEWRITER_KEY_SIZE,
+      6,
+    );
+    graphics.fillGradientStyle(top, top, bottom, bottom, 1, 1, 1, 1);
+    graphics.fillRoundedRect(
+      centerX - half,
+      centerY - half,
+      TYPEWRITER_KEY_SIZE,
+      TYPEWRITER_KEY_SIZE,
+      6,
+    );
+    graphics.fillStyle(0xffffff, 0.14);
+    graphics.fillRoundedRect(centerX - half + 3, centerY - half + 2, TYPEWRITER_KEY_SIZE - 6, 7, 3);
+    graphics.lineStyle(raised ? 1.6 : 1.2, border, raised ? 0.9 : 0.48);
+    graphics.strokeRoundedRect(
+      centerX - half,
+      centerY - half,
+      TYPEWRITER_KEY_SIZE,
+      TYPEWRITER_KEY_SIZE,
+      6,
+    );
+    graphics.fillStyle(raised ? COLORS.brassBright : COLORS.brass, raised ? 0.65 : 0.25);
+    graphics.fillRoundedRect(centerX - 7, centerY + half - 4, 14, 1.5, 0.75);
   }
 
   private flashActiveError(): void {
@@ -721,7 +862,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.time.delayedCall(170, () => {
       for (const letter of this.activeLetters) {
-        letter.setColor('#f2e3b6');
+        letter.setColor(ACTIVE_LETTER_COLOR);
       }
     });
   }
@@ -844,6 +985,9 @@ export class GameScene extends Phaser.Scene {
     book.dropTo(stackY, () => {
       this.playSfx('cae libro a biblioteca');
     });
+    if (!this.bookHintDismissed) {
+      this.powerBookShelf.showHint();
+    }
     this.applyPrefix();
   }
 
@@ -853,6 +997,10 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.books.splice(index, 1);
+    if (!this.bookHintDismissed) {
+      this.bookHintDismissed = true;
+      this.powerBookShelf.hideHint();
+    }
     const removedY = book.y;
     for (const other of this.books) {
       const nextY = bookYAfterRemoval(other.y, removedY);
@@ -1060,14 +1208,19 @@ export class GameScene extends Phaser.Scene {
     }
 
     const popup = this.add
-      .text(STAGE.holderX + xWorld, STAGE.holderY + yWorld - 6, display.label, {
-        fontFamily: 'Arial Black, Arial, Helvetica, sans-serif',
-        fontSize,
-        fontStyle: 'bold',
-        color: fill,
-        stroke,
-        strokeThickness: 5,
-      })
+      .text(
+        STAGE.holderX + xWorld,
+        STAGE.holderY + yWorld - 6,
+        display.label,
+        hdTextStyle({
+          fontFamily: 'Arial Black, Arial, Helvetica, sans-serif',
+          fontSize,
+          fontStyle: 'bold',
+          color: fill,
+          stroke,
+          strokeThickness: 5,
+        }),
+      )
       .setOrigin(0.5)
       .setDepth(40)
       .setAlpha(0)
@@ -1157,113 +1310,23 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showLevelCompleteOverlay(summary: LevelSummary): void {
-    const overlay = this.add.container(0, 0).setDepth(100);
-    const centerX = STAGE.width / 2;
-    const centerY = STAGE.height / 2;
-
-    overlay.add(this.add.rectangle(centerX, centerY, STAGE.width, STAGE.height, 0x000000, 0.62));
-
-    const panelWidth = 390;
-    const panelHeight = 342;
-    const panelX = centerX - panelWidth / 2;
-    const panelY = centerY - panelHeight / 2;
-    const panel = this.add.graphics();
-    drawPanel(panel, {
-      x: panelX,
-      y: panelY,
-      width: panelWidth,
-      height: panelHeight,
-      radius: 22,
-      fillTop: COLORS.surfaceLight,
-      fillBottom: COLORS.surfaceDeep,
-      fillAlpha: 0.97,
-      border: COLORS.brass,
-      borderAlpha: 0.95,
-      borderWidth: 2,
-      shadowAlpha: 0.5,
+    this.levelCompleteReady = false;
+    this.levelCompleteOverlay = new LevelCompleteOverlay(this, summary, {
+      onReady: () => {
+        this.levelCompleteReady = true;
+      },
+      onTick: () => this.playSfx('suma puntos a', 0.4),
+      onFace: (happy) => this.playSfx(happy ? 'carita feliz' : 'carita triste b', 0.4),
     });
-    panel.lineStyle(1, COLORS.brassBright, 0.22);
-    panel.lineBetween(panelX + 46, panelY + 66, panelX + panelWidth - 46, panelY + 66);
-    panel.lineStyle(1, COLORS.brass, 0.45);
-    panel.lineBetween(panelX + 46, panelY + 190, panelX + panelWidth - 46, panelY + 190);
-    overlay.add(panel);
-
-    overlay.add(
-      this.add
-        .text(centerX, panelY + 38, 'LEVEL COMPLETE', {
-          fontFamily: FONTS.display,
-          fontSize: '24px',
-          color: CSS.brassBright,
-          letterSpacing: 1.5,
-        })
-        .setOrigin(0.5),
-    );
-
-    const labelStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: FONTS.ui,
-      fontSize: '12px',
-      fontStyle: 'bold',
-      color: CSS.muted,
-      letterSpacing: 1.2,
-    };
-    const valueStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: FONTS.display,
-      fontSize: '18px',
-      color: CSS.paper,
-    };
-    const rows: Array<{ label: string; value: string; y: number }> = [
-      { label: 'ACCURACY', value: `${summary.accuracy}%`, y: panelY + 96 },
-      { label: 'ACCURACY BONUS', value: `${summary.accuracyBonus}`, y: panelY + 132 },
-      { label: 'ERROR FREE BONUS', value: `${summary.perfectBonus}`, y: panelY + 168 },
-    ];
-    for (const row of rows) {
-      overlay.add(this.add.text(panelX + 46, row.y, row.label, labelStyle).setOrigin(0, 0.5));
-      overlay.add(
-        this.add.text(panelX + panelWidth - 46, row.y, row.value, valueStyle).setOrigin(1, 0.5),
-      );
-    }
-
-    overlay.add(
-      this.add
-        .text(panelX + 46, panelY + 224, 'TOTAL', {
-          ...labelStyle,
-          fontSize: '14px',
-          color: CSS.brassBright,
-        })
-        .setOrigin(0, 0.5),
-    );
-    overlay.add(
-      this.add
-        .text(panelX + panelWidth - 46, panelY + 224, `${summary.total}`, {
-          fontFamily: FONTS.display,
-          fontSize: '28px',
-          color: CSS.amber,
-          shadow: { offsetX: 0, offsetY: 2, color: '#000000', blur: 4, fill: true },
-        })
-        .setOrigin(1, 0.5),
-    );
-
-    overlay.add(
-      this.add
-        .text(centerX, panelY + panelHeight - 34, 'PRESS ENTER TO CONTINUE', {
-          fontFamily: FONTS.ui,
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: CSS.muted,
-          letterSpacing: 1.6,
-        })
-        .setOrigin(0.5),
-    );
-
-    this.overlay = overlay;
   }
 
   private continueAfterLevelComplete(): void {
     if (this.state !== 'levelComplete') {
       return;
     }
-    this.overlay?.destroy();
-    this.overlay = undefined;
+    this.levelCompleteOverlay?.destroy();
+    this.levelCompleteOverlay = undefined;
+    this.levelCompleteReady = false;
 
     this.score += this.pendingLevelBonus;
     this.pendingLevelBonus = 0;
@@ -1272,7 +1335,12 @@ export class GameScene extends Phaser.Scene {
     this.wrongSubmitCount = 0;
     this.lostCount = 0;
     this.wordsGeneratedThisLevel = 0;
-    this.refreshHud();
+    // Original next-level transition: level label wiggles, score counts up
+    // over 10 frames, and paper towers/percent badges retract over 800ms.
+    this.hud.announceLevel(this.level);
+    this.hud.animateScoreTo(this.score, 334);
+    this.hud.resetProgressAnimated(800);
+    this.playSfx('baja fila libros', 0.3);
     this.setCharacterState('normal');
     this.setIdleHand('left');
 
@@ -1312,105 +1380,20 @@ export class GameScene extends Phaser.Scene {
     this.requestMusic('musica perdes', MUSIC_PRIORITY['musica perdes']);
     this.playSfx('cae cartel perdes');
 
-    const overlay = this.add.container(0, 0).setDepth(100);
-    const centerX = STAGE.width / 2;
-    const centerY = STAGE.height / 2;
-    overlay.add(this.add.rectangle(centerX, centerY, STAGE.width, STAGE.height, 0x000000, 0.66));
-
-    const panelWidth = 360;
-    const panelHeight = 272;
-    const panelX = centerX - panelWidth / 2;
-    const panelY = centerY - panelHeight / 2;
-    const panel = this.add.graphics();
-    drawPanel(panel, {
-      x: panelX,
-      y: panelY,
-      width: panelWidth,
-      height: panelHeight,
-      radius: 22,
-      fillTop: COLORS.surfaceLight,
-      fillBottom: COLORS.surfaceDeep,
-      fillAlpha: 0.97,
-      border: COLORS.bad,
-      borderAlpha: 0.72,
-      borderWidth: 2,
-      shadowAlpha: 0.5,
-    });
-    panel.lineStyle(1, COLORS.bad, 0.35);
-    panel.lineBetween(panelX + 46, panelY + 78, panelX + panelWidth - 46, panelY + 78);
-    overlay.add(panel);
-
-    overlay.add(
-      this.add
-        .text(centerX, panelY + 46, this.texts.game.HasPerdido, {
-          fontFamily: FONTS.display,
-          fontSize: '36px',
-          color: '#ffe1d6',
-          stroke: CSS.inkDeep,
-          strokeThickness: 6,
-          shadow: { offsetX: 0, offsetY: 4, color: '#000000', blur: 10, fill: true },
-        })
-        .setOrigin(0.5),
-    );
-
-    const statWidth = 126;
-    const statHeight = 68;
-    const statY = panelY + 102;
-    const stats: Array<{ label: string; value: string; x: number }> = [
-      { label: this.texts.game.Level, value: String(this.level), x: centerX - statWidth - 9 },
-      { label: this.texts.game.Points, value: String(this.score), x: centerX + 9 },
-    ];
-    for (const stat of stats) {
-      const card = this.add.graphics();
-      drawPanel(card, {
-        x: stat.x,
-        y: statY,
-        width: statWidth,
-        height: statHeight,
-        radius: 12,
-        fillTop: COLORS.surfaceLight,
-        fillBottom: COLORS.ink,
-        fillAlpha: 0.9,
-        border: COLORS.brass,
-        borderAlpha: 0.6,
-        borderWidth: 1.2,
-        shadowAlpha: 0.25,
-      });
-      overlay.add(card);
-      overlay.add(
-        this.add
-          .text(stat.x + statWidth / 2, statY + 20, stat.label, {
-            fontFamily: FONTS.ui,
-            fontSize: '9px',
-            fontStyle: 'bold',
-            color: CSS.muted,
-            letterSpacing: 1.5,
-          })
-          .setOrigin(0.5),
-      );
-      overlay.add(
-        this.add
-          .text(stat.x + statWidth / 2, statY + 44, stat.value, {
-            fontFamily: FONTS.display,
-            fontSize: '22px',
-            color: CSS.paper,
-          })
-          .setOrigin(0.5),
-      );
+    const previousRecords = loadGameRecords();
+    const updated = updateGameRecords(previousRecords, this.score, this.level);
+    if (updated.isNewBestScore || updated.isNewBestLevel) {
+      saveGameRecords(updated.records);
     }
 
-    overlay.add(
-      this.add
-        .text(centerX, panelY + panelHeight - 36, 'PRESS ENTER TO CONTINUE', {
-          fontFamily: FONTS.ui,
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: CSS.muted,
-          letterSpacing: 1.6,
-        })
-        .setOrigin(0.5),
+    this.gameOverOverlay?.destroy();
+    this.gameOverOverlay = new GameOverOverlay(
+      this,
+      this.texts,
+      this.level,
+      this.score,
+      updated.isNewBestScore,
     );
-    this.overlay = overlay;
   }
 
   private returnToMenu(): void {

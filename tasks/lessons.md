@@ -56,3 +56,5 @@ continueAfterLevelComplete() {
 - Keep logical 625×510 coordinates by setting game size to `width * renderScale` / `height * renderScale`, then `camera.setZoom(renderScale)` and `camera.centerOn(STAGE.width / 2, STAGE.height / 2)`
 - 2D vector/SVG backgrounds loaded at `1250×1020` must use `setDisplaySize(625, 510)` in logical world coordinates so they map 1:1 to backing pixels after the camera zoom
 - E2E logical-coordinate clicks map through the canvas box, so CSS FIT scaling + camera zoom keep the same click helper working
+- Phaser `Text` objects rasterize to a texture at resolution 1 by default (even with camera zoom), so small text looks soft under a 2× camera; use `hdTextStyle()` in `theme.ts` to set `resolution: STAGE.renderScale` on every text style
+- Avoid covering baked bitmap text with rectangles (e.g. original percentage arrows); draw clean vector badges instead

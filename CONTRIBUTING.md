@@ -43,7 +43,7 @@ Curated assets in `public/assets/original/` and `src/game/assets/generated/` are
 node scripts/curate-original-assets.mjs
 ```
 
-Change the curation script (or `scripts/clean-typewriter-keys.py`) rather than editing generated files by hand. `reference/` is required for regeneration and is intentionally git-ignored.
+Change the curation script rather than editing generated files by hand. `reference/` is required for regeneration and is intentionally git-ignored.
 
 ## Branching & Commits
 

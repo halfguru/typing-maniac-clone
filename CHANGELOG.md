@@ -17,6 +17,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `FallingWord` now renders vector word cards with type-specific palettes and matched/frozen/correct/burnt states instead of the original parchment bitmaps
+- Replaced the covered bitmap percentage arrows with modern vector percentage badges flanking the `LIMIT` sign
+- Replaced the active-word typewriter key strip with modern vector keycaps and removed the original `teclas_*` key-frame assets/cleaner (eliminates leftover FFDec placeholder `M` glyphs)
+- Level-complete summary now animates like the original: 2s elastic/alpha panel intro, sequential accuracy/bonus/total count-ups with tick sound, happy/sad face beat (happy on 100% accuracy), and Enter-to-skip then Enter-to-continue
+- Added next-level transition: level card wiggle, score count-up over 10 frames, tower/badge retraction over 800ms with `baja fila libros` sound
+- Added animated game-over overlay (`YOU LOST!` panel drops and bounces in before the prompt appears)
+- Added a modern `SPECIAL` power-book bookcase niche on the right shelf plus the first-use tutorial callout (shown when the first power book is ready, dismissed on first use)
+- Added persistent local best score/level (`localStorage`), menu best-score display, and a `NEW BEST!` badge on the game-over panel
+- Added auto-pause on window blur/tab hide with a modern `PAUSED` overlay (resume with Enter/Space/Escape or click) and `paused` status phase
+- Persisted music/effects toggle settings in `localStorage`
+- Added a fullscreen toggle button to the top-right controls
+- Added unit tests for record parsing/updating and storage-failure handling
+- Text objects now render at 2× texture resolution (`hdTextStyle`) so word cards, HUD, menu, and overlays stay crisp under the HD camera zoom
 - Fonts are now loaded before the menu starts, enabling crisp loaded typography across the UI
 - README, AGENTS.md, `docs/ORIGINAL_SPEC.md`, and third-party notices document the hybrid fidelity approach and original modern assets
 

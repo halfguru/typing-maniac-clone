@@ -11,6 +11,7 @@ export default defineConfig({
         'src/game/config/**/*.ts',
         'src/game/core/dictionary.ts',
         'src/game/core/events.ts',
+        'src/game/core/records.ts',
         'src/game/core/rng.ts',
         'src/game/core/stateMachine.ts',
         'src/game/gameplay/bookStack.ts',

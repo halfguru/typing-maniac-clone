@@ -9,7 +9,7 @@ import {
 import { STAGE } from '../config/constants';
 import { configureStageCamera } from '../ui/stage';
 import { publishGameStatus } from '../ui/status';
-import { CSS, FONTS } from '../ui/theme';
+import { CSS, FONTS, hdTextStyle } from '../ui/theme';
 
 export const REGISTRY_TEXTS = 'original.texts';
 export const REGISTRY_DICTIONARY = 'original.dictionary';
@@ -30,13 +30,18 @@ export class BootScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#071014');
 
     const loadingText = this.add
-      .text(STAGE.width / 2, STAGE.height / 2, 'LOADING', {
-        fontFamily: FONTS.ui,
-        fontSize: '18px',
-        fontStyle: 'bold',
-        color: CSS.paper,
-        letterSpacing: 3,
-      })
+      .text(
+        STAGE.width / 2,
+        STAGE.height / 2,
+        'LOADING',
+        hdTextStyle({
+          fontFamily: FONTS.ui,
+          fontSize: '18px',
+          fontStyle: 'bold',
+          color: CSS.paper,
+          letterSpacing: 3,
+        }),
+      )
       .setOrigin(0.5);
 
     void this.loadGameData(loadingText);

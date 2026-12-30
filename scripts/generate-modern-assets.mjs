@@ -298,7 +298,7 @@ function buildBackground(mode) {
 
   // Lamps
   parts.push(lamp(92, 226));
-  parts.push(lamp(533, 226));
+  parts.push(lamp(514, 226));
 
   // Foreground floor stacks (left / right)
   parts.push(bookStack(rng, 52, 494, 96, 9, 0.96));

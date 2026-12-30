@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 
 import { STAGE } from '../config/constants';
-import { FONTS } from '../ui/theme';
+import { FONTS, hdTextStyle } from '../ui/theme';
 import type { BookKind } from '../words/wordTypes';
 import { BOOK_FLY_TARGET_X } from './bookStack';
 
@@ -48,12 +48,17 @@ export class BookTag {
 
     this.graphics = scene.add.graphics();
     this.label = scene.add
-      .text(0, 0, this.word, {
-        fontFamily: FONTS.serif,
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: BOOK_STYLES[kind].text,
-      })
+      .text(
+        0,
+        0,
+        this.word,
+        hdTextStyle({
+          fontFamily: FONTS.serif,
+          fontSize: '16px',
+          fontStyle: 'bold',
+          color: BOOK_STYLES[kind].text,
+        }),
+      )
       .setOrigin(0.5);
 
     this.container = scene.add

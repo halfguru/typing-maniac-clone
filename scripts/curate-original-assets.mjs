@@ -8,7 +8,6 @@
  * needed when re-extracting or changing the curated asset selection.
  */
 
-import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
@@ -112,28 +111,6 @@ const SPRITE_GROUPS = [
       singleLeft: 33,
       singleEnter: 40,
       none: 54,
-    },
-  },
-  {
-    group: 'typewriterKeys',
-    spriteId: 827,
-    offsetX: -204,
-    offsetY: -32.8,
-    frames: {
-      teclas_0: 1,
-      teclas_1: 5,
-      teclas_2: 11,
-      teclas_3: 17,
-      teclas_4: 23,
-      teclas_5: 29,
-      teclas_6: 35,
-      teclas_7: 41,
-      teclas_8: 47,
-      teclas_9: 53,
-      teclas_10: 59,
-      teclas_11: 65,
-      teclas_12: 71,
-      teclas_13: 77,
     },
   },
   {
@@ -556,19 +533,6 @@ function main() {
   copyFonts();
   writeGeneratedSounds();
   writeGeneratedSprites();
-
-  // Remove FFDec's baked placeholder "M" glyphs from the typewriter key frames.
-  const cleanResult = spawnSync('python', [join(ROOT, 'scripts', 'clean-typewriter-keys.py')], {
-    stdio: 'inherit',
-  });
-  if (cleanResult.error) {
-    console.warn(
-      'Could not run clean-typewriter-keys.py; using raw key frames:',
-      cleanResult.error.message,
-    );
-  } else if (cleanResult.status !== 0) {
-    throw new Error('clean-typewriter-keys.py failed');
-  }
 
   console.log(`Curated original assets written to ${OUT}`);
 }

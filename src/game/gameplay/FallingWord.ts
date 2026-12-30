@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 
 import { GAME_CONFIG, STAGE, WORLD } from '../config/constants';
-import { FONTS } from '../ui/theme';
+import { FONTS, hdTextStyle } from '../ui/theme';
 import type { WordTypeDefinition } from '../words/wordTypes';
 import { type GameRect, wordCollisionRect } from './geometry';
 
@@ -151,12 +151,12 @@ export class FallingWord {
     this.container.setDepth(10);
 
     this.card = this.scene.add.graphics();
-    const textStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+    const textStyle = hdTextStyle({
       fontFamily: FONTS.ui,
       fontSize: '14px',
       fontStyle: 'bold',
       color: cssColor(this.definition.normalColor),
-    };
+    });
     this.prefixText = this.scene.add.text(0, 0, '', textStyle).setOrigin(0, 0.5);
     this.suffixText = this.scene.add.text(0, 0, this.word, textStyle).setOrigin(0, 0.5);
 

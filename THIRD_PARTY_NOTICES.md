@@ -30,4 +30,3 @@ This project uses open-source dependencies; see `package-lock.json` for the comp
 
 - [JPEXS Free Flash Decompiler (FFDec)](https://github.com/jindrapetrik/jpexs-decompiler) — LGPL-3.0 (used offline for analysis/asset extraction; not bundled)
 - [Ruffle](https://ruffle.rs/) — MIT/Apache-2.0 (used for reference verification; not bundled)
-- [Pillow](https://python-pillow.org/) — HPND (used by the asset-cleaning script; not bundled)

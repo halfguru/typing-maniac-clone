@@ -109,6 +109,12 @@ test.describe('Typing Maniac original recreation', () => {
     await expect(status(page)).toHaveAttribute('data-phase', 'levelComplete');
     await expect(status(page)).toHaveAttribute('data-level', '1');
     await expect(status(page)).toHaveAttribute('data-score', '3216');
+
+    // Enter during the summary animation skips it; a second Enter continues.
+    await expect(status(page)).toHaveAttribute('data-level-complete-ready', 'false');
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveAttribute('data-level-complete-ready', 'true');
+    await expect(status(page)).toHaveAttribute('data-phase', 'levelComplete');
     await page.screenshot({ path: 'tests/screenshots/level-complete.png' });
 
     await page.keyboard.press('Enter');
@@ -156,36 +162,70 @@ test.describe('Typing Maniac original recreation', () => {
     expect(errors).toEqual([]);
   });
 
-  test('chrome controls toggle audio and abort returns to menu', async ({ page }) => {
+  test('chrome controls toggle audio, persist settings, and abort returns to menu', async ({
+    page,
+  }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    const audioSettings = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('typing-maniac:audio:v1') ?? 'null'));
 
     await openMenu(page);
     await clickCanvas(page, CONTROLS.music.x, CONTROLS.music.y);
     await clickCanvas(page, CONTROLS.effects.x, CONTROLS.effects.y);
-    await startPlaying(page);
+    await expect.poll(audioSettings).toEqual({ music: false, effects: false });
 
+    await startPlaying(page);
     await clickCanvas(page, CONTROLS.music.x, CONTROLS.music.y);
     await clickCanvas(page, CONTROLS.effects.x, CONTROLS.effects.y);
+    await expect.poll(audioSettings).toEqual({ music: true, effects: true });
     await clickCanvas(page, CONTROLS.abort.x, CONTROLS.abort.y);
     await expect(status(page)).toHaveAttribute('data-phase', 'menu', { timeout: 5000 });
 
     expect(errors).toEqual([]);
   });
 
-  test('game over returns to menu with Enter', async ({ page }) => {
-    test.setTimeout(60000);
+  test('auto-pauses on window blur and resumes with Enter', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
     await openMenu(page);
     await startPlaying(page);
-    await expect(status(page)).toHaveAttribute('data-phase', 'gameOver', { timeout: 50000 });
-    await expect(status(page)).toHaveAttribute('data-score', '0');
+    await expect(status(page)).toHaveAttribute('data-active-words', '1', { timeout: 8000 });
+
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await expect(status(page)).toHaveAttribute('data-phase', 'paused');
+    await page.screenshot({ path: 'tests/screenshots/paused.png' });
+
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveAttribute('data-phase', 'playing');
+    await expect(status(page)).toHaveAttribute('data-active-words', '1');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('game over saves best score and returns to menu with Enter', async ({ page }) => {
+    test.setTimeout(65000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await openMenu(page);
+    await startPlaying(page);
+    await expect(status(page)).toHaveAttribute('data-active-words', '1', { timeout: 8000 });
+    await typeWord(page, 'RUSH');
+    await expect(status(page)).toHaveAttribute('data-score', '402');
+
+    await expect(status(page)).toHaveAttribute('data-phase', 'gameOver', { timeout: 55000 });
+    await expect(status(page)).toHaveAttribute('data-score', '402');
+    const saved = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('typing-maniac:records:v1') ?? 'null'),
+    );
+    expect(saved).toEqual({ bestScore: 402, bestLevel: 1 });
     await page.screenshot({ path: 'tests/screenshots/game-over.png' });
 
     await page.keyboard.press('Enter');
     await expect(status(page)).toHaveAttribute('data-phase', 'menu', { timeout: 5000 });
+    await page.screenshot({ path: 'tests/screenshots/menu-best.png' });
 
     expect(errors).toEqual([]);
   });

@@ -3,10 +3,11 @@ import Phaser from 'phaser';
 import { modernAssetKey, originalSoundKey } from '../assets/manifest';
 import { isMusicEnabled } from '../audio/audioSettings';
 import { STAGE } from '../config/constants';
+import { loadGameRecords } from '../core/records';
 import { createStageChrome } from '../ui/chrome';
 import { configureStageCamera } from '../ui/stage';
 import { publishGameStatus } from '../ui/status';
-import { CSS, drawPanel, FONTS, PRIMARY_BUTTON } from '../ui/theme';
+import { CSS, drawPanel, FONTS, hdTextStyle, PRIMARY_BUTTON } from '../ui/theme';
 
 /** Hit zone around the modern Play button, kept compatible with e2e clicks. */
 const PLAY_BUTTON = {
@@ -52,7 +53,7 @@ export class MenuScene extends Phaser.Scene {
 
   private createHero(): void {
     const centerX = STAGE.width / 2;
-    const titleStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+    const titleStyle = hdTextStyle({
       fontFamily: FONTS.display,
       fontSize: '56px',
       color: CSS.paper,
@@ -66,16 +67,21 @@ export class MenuScene extends Phaser.Scene {
         fill: true,
         stroke: true,
       },
-    };
+    });
 
     this.add
-      .text(centerX, 44, 'THE CLASSIC TYPING CHALLENGE', {
-        fontFamily: FONTS.ui,
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: CSS.brass,
-        letterSpacing: 3,
-      })
+      .text(
+        centerX,
+        44,
+        'THE CLASSIC TYPING CHALLENGE',
+        hdTextStyle({
+          fontFamily: FONTS.ui,
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: CSS.brass,
+          letterSpacing: 3,
+        }),
+      )
       .setOrigin(0.5)
       .setAlpha(0.92)
       .setDepth(2);
@@ -87,12 +93,17 @@ export class MenuScene extends Phaser.Scene {
       .setDepth(2);
 
     this.add
-      .text(centerX, 204, 'Type the falling words before they hit the floor.', {
-        fontFamily: FONTS.ui,
-        fontSize: '15px',
-        color: CSS.paperDim,
-        shadow: { offsetX: 0, offsetY: 2, color: '#000000', blur: 4, fill: true },
-      })
+      .text(
+        centerX,
+        204,
+        'Type the falling words before they hit the floor.',
+        hdTextStyle({
+          fontFamily: FONTS.ui,
+          fontSize: '15px',
+          color: CSS.paperDim,
+          shadow: { offsetX: 0, offsetY: 2, color: '#000000', blur: 4, fill: true },
+        }),
+      )
       .setOrigin(0.5)
       .setDepth(2);
 
@@ -104,12 +115,17 @@ export class MenuScene extends Phaser.Scene {
     const container = this.add.container(centerX, centerY).setDepth(10);
     const background = this.add.graphics();
     const label = this.add
-      .text(6, 0, 'PLAY', {
-        fontFamily: FONTS.display,
-        fontSize: '21px',
-        color: PRIMARY_BUTTON.text,
-        letterSpacing: 3,
-      })
+      .text(
+        6,
+        0,
+        'PLAY',
+        hdTextStyle({
+          fontFamily: FONTS.display,
+          fontSize: '21px',
+          color: PRIMARY_BUTTON.text,
+          letterSpacing: 3,
+        }),
+      )
       .setOrigin(0.5);
     container.add([background, label]);
 
@@ -152,14 +168,47 @@ export class MenuScene extends Phaser.Scene {
     hitZone.on('pointerdown', () => this.startGame());
 
     this.add
-      .text(centerX, 294, 'Press Enter or Space', {
-        fontFamily: FONTS.ui,
-        fontSize: '11px',
-        color: CSS.muted,
-        letterSpacing: 1,
-      })
+      .text(
+        centerX,
+        294,
+        'Press Enter or Space',
+        hdTextStyle({
+          fontFamily: FONTS.ui,
+          fontSize: '11px',
+          color: CSS.muted,
+          letterSpacing: 1,
+        }),
+      )
       .setOrigin(0.5)
       .setDepth(2);
+
+    const records = loadGameRecords();
+    if (records.bestScore > 0 || records.bestLevel > 0) {
+      const parts: string[] = [];
+      if (records.bestScore > 0) {
+        parts.push(`BEST SCORE ${records.bestScore.toLocaleString('en-US')}`);
+      }
+      if (records.bestLevel > 0) {
+        parts.push(`BEST LEVEL ${records.bestLevel}`);
+      }
+      this.add
+        .text(
+          centerX,
+          322,
+          parts.join('  ·  '),
+          hdTextStyle({
+            fontFamily: FONTS.ui,
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: CSS.brass,
+            letterSpacing: 1.5,
+            shadow: { offsetX: 0, offsetY: 2, color: '#000000', blur: 4, fill: true },
+          }),
+        )
+        .setOrigin(0.5)
+        .setDepth(2)
+        .setAlpha(0.95);
+    }
   }
 
   private attachInput(): void {
