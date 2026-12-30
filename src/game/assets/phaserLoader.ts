@@ -1,6 +1,11 @@
 import type Phaser from 'phaser';
 
+import { STAGE } from '../config/constants';
 import {
+  MODERN_ASSETS,
+  modernAssetKey,
+  type ModernAssetName,
+  modernAssetUrl,
   ORIGINAL_FONTS,
   ORIGINAL_SOUNDS,
   ORIGINAL_SPRITE_FRAMES,
@@ -27,6 +32,23 @@ export function preloadOriginalAssets(scene: Phaser.Scene): void {
     if (!scene.textures.exists(key)) {
       scene.load.image(key, originalAssetUrl(ORIGINAL_SPRITE_FRAMES[name].file));
     }
+  }
+}
+
+/**
+ * Loads modern HD vector backgrounds for the current presentation layer.
+ */
+export function preloadModernAssets(scene: Phaser.Scene): void {
+  for (const name of Object.keys(MODERN_ASSETS) as ModernAssetName[]) {
+    const key = modernAssetKey(name);
+    if (scene.textures.exists(key)) {
+      continue;
+    }
+    const asset = MODERN_ASSETS[name];
+    scene.load.svg(key, modernAssetUrl(asset.file), {
+      width: STAGE.width * STAGE.renderScale,
+      height: STAGE.height * STAGE.renderScale,
+    });
   }
 }
 

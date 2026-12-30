@@ -2,7 +2,7 @@
 
 # ⌨️ Typing Maniac
 
-**A faithful modern recreation of the original Flash game**
+**A faithful original-mechanics recreation with a modern HD presentation**
 
 _Type fast. Score high._
 
@@ -15,7 +15,7 @@ _Type fast. Score high._
 [![Build](https://github.com/halfguru/typing-maniac-clone/actions/workflows/build.yml/badge.svg)](https://github.com/halfguru/typing-maniac-clone/actions/workflows/build.yml)
 [![Deploy](https://github.com/halfguru/typing-maniac-clone/actions/workflows/deploy.yml/badge.svg)](https://github.com/halfguru/typing-maniac-clone/actions/workflows/deploy.yml)
 
-<img src="docs/screenshot.png" alt="Typing Maniac gameplay screenshot" width="800">
+<img src="docs/screenshot.png" alt="Typing Maniac modern HD gameplay screenshot" width="800">
 
 </div>
 
@@ -29,6 +29,16 @@ Words fall from the top of the library. Type them before they hit the floor!
 - **Submit:** `Enter` or `Space`
 - **Delete:** `Backspace`
 - Max active input: 10 letters
+- **Controls:** top-right buttons toggle music/effects; the `X` button aborts a run back to the menu
+
+### Modern HD Presentation
+
+The gameplay rules and timings stay faithful to the original Flash game, while the presentation layer has been refreshed:
+
+- Crisp **2× internal rendering** (1250×1020 canvas) with the original **625×510 logical layout** scaled with `Phaser.Scale.FIT`
+- Redrawn vector library backgrounds for the menu and gameplay scenes
+- Modern glass-and-brass HUD cards, frame, control buttons, `LIMIT` sign, paper word cards, level-complete summary, and game-over panel
+- Original character/hand/typewriter animations, book tags, paper towers, arrows, indicators, and effects retained for gameplay fidelity
 
 ### Original Mechanics
 
@@ -100,7 +110,7 @@ npm run test:all       # Unit + e2e
 | E2E Tests   | [Playwright](https://playwright.dev/)           |
 | Quality     | ESLint + Prettier + strict TypeScript           |
 
-The presentation is rendered at the original **625×510** stage size and scaled with `Phaser.Scale.FIT`.
+Gameplay is authored in the original **625×510** logical stage coordinates while rendered on a **1250×1020** canvas (Phaser 4 has no `resolution` option, so the camera zooms 2× and `Phaser.Scale.FIT` scales the result down).
 
 ---
 
@@ -111,18 +121,20 @@ The presentation is rendered at the original **625×510** stage size and scaled 
 ├── src/
 │   ├── main.ts                  # Entry point
 │   └── game/
-│       ├── bootstrap.ts         # Phaser config (625×510, FIT)
+│       ├── bootstrap.ts         # Phaser config (1250×1020 backing, 625×510 logical, FIT)
 │       ├── scenes/              # BootScene, MenuScene, GameScene
 │       ├── config/              # Original constants + level/difficulty rules
 │       ├── core/                # Deterministic RNG, signals, state machine, dictionary
 │       ├── words/               # Word types, weights, magic-word rule
 │       ├── scoring/             # Streak/combo state model, level summary
 │       ├── gameplay/            # FallingWord, BookTag, BonusFlight, FrameEffect, bookStack, powerRules
-│       ├── ui/                  # Original HUD + accessible status mirror
+│       ├── ui/                  # Modern chrome/HUD/theme + accessible status mirror
 │       └── assets/              # Asset manifest/loader + generated manifests
 ├── public/assets/original/      # Curated original sprites, sounds, fonts, data
+├── public/assets/modern/        # Generated modern HD vector backgrounds
 ├── scripts/
 │   ├── curate-original-assets.mjs  # Rebuild curated assets from reference/
+│   ├── generate-modern-assets.mjs  # Regenerate modern HD vector backgrounds
 │   └── clean-typewriter-keys.py    # Strip FFDec dynamic-text placeholder glyphs
 ├── docs/ORIGINAL_SPEC.md        # Reverse-engineered original spec
 ├── tests/
@@ -143,6 +155,12 @@ node scripts/curate-original-assets.mjs
 ```
 
 This also runs `scripts/clean-typewriter-keys.py`, which removes FFDec's baked dynamic-text placeholder `M` glyphs from the key frames (an export artifact — the original Flash runtime populated those fields with typed letters).
+
+The modern HD vector backgrounds under `public/assets/modern/` are original to this project and can be regenerated with:
+
+```bash
+node scripts/generate-modern-assets.mjs
+```
 
 ---
 

@@ -6,18 +6,21 @@ import {
   originalSpriteKey,
   type OriginalSpriteName,
 } from '../assets/manifest';
-import { originalFontFamily } from '../assets/phaserLoader';
 import { GAME_CONFIG, STAGE, WORLD } from '../config/constants';
+import { COLORS, CSS, drawPanel, FONTS } from './theme';
 
 const TOWER_GOOD_FRAMES = 15;
 const TOWER_BAD_FRAMES = 38;
 const ARROW_FRAMES = 50;
 const INDICATOR_FRAMES = 50;
 const BLINK_INTERVAL_MS = 200;
-const LABEL_COVER_COLOR = 0xecdab2;
 const ARROW_COVER_COLOR = 0x323a34;
 
-const CALC_FONT = 'Arial, Helvetica, sans-serif';
+const CARD_X = 512;
+const CARD_WIDTH = 96;
+const CARD_HEIGHT = 46;
+const LEVEL_CARD_Y = 46;
+const SCORE_CARD_Y = 98;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -37,9 +40,8 @@ export interface HudCallbacks {
 }
 
 /**
- * Original gameplay HUD: level/score plates, good/bad paper towers, percent
- * arrows, and vertical indicators. Mirrors `VistaNivel`, `VistaPilaPapeles*`,
- * `VistaContador*`, `VistaIndicador*`, `VistaPuntaje`, and `VistaNatural` labels.
+ * Gameplay HUD with a modern HD sidebar plus the original progress towers,
+ * percent arrows, and vertical indicators (kept for faithful feedback).
  */
 export class OriginalHud {
   private readonly scene: Phaser.Scene;
@@ -60,6 +62,11 @@ export class OriginalHud {
   private readonly arrowGoodText: Phaser.GameObjects.Text;
   private readonly arrowBadText: Phaser.GameObjects.Text;
 
+  private arrowGoodBaseX: number;
+  private arrowGoodBaseY: number;
+  private arrowBadBaseX: number;
+  private arrowBadBaseY: number;
+
   private goodRatio = 0;
   private badRatio = 0;
   private goodBlinking = false;
@@ -72,61 +79,72 @@ export class OriginalHud {
     this.texts = texts;
     this.callbacks = callbacks;
 
-    // Level label plate at world (300, -197), with English text drawn over the inner panel.
-    const levelFrame = ORIGINAL_SPRITE_FRAMES['ui.levelLabel'];
-    const levelX = STAGE.holderX + WORLD.levelLabelX + levelFrame.offsetX;
-    const levelY = STAGE.holderY + WORLD.levelLabelY + levelFrame.offsetY;
+    this.drawLimitSign();
+
+    // Modern level/score cards in the right rail.
+    const cards = scene.add.graphics().setDepth(30);
+    drawPanel(cards, {
+      x: CARD_X,
+      y: LEVEL_CARD_Y,
+      width: CARD_WIDTH,
+      height: CARD_HEIGHT,
+      radius: 10,
+      fillTop: COLORS.surfaceLight,
+      fillBottom: COLORS.surfaceDeep,
+      fillAlpha: 0.94,
+      border: COLORS.brass,
+      borderAlpha: 0.9,
+      borderWidth: 1.4,
+    });
+    drawPanel(cards, {
+      x: CARD_X,
+      y: SCORE_CARD_Y,
+      width: CARD_WIDTH,
+      height: CARD_HEIGHT,
+      radius: 10,
+      fillTop: COLORS.surfaceLight,
+      fillBottom: COLORS.surfaceDeep,
+      fillAlpha: 0.94,
+      border: COLORS.brass,
+      borderAlpha: 0.9,
+      borderWidth: 1.4,
+    });
+    cards.fillStyle(COLORS.amber, 0.95);
+    cards.fillRoundedRect(CARD_X + 7, LEVEL_CARD_Y + 9, 3, CARD_HEIGHT - 18, 2);
+    cards.fillStyle(COLORS.teal, 0.95);
+    cards.fillRoundedRect(CARD_X + 7, SCORE_CARD_Y + 9, 3, CARD_HEIGHT - 18, 2);
+
+    const labelStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+      fontFamily: FONTS.ui,
+      fontSize: '9px',
+      fontStyle: 'bold',
+      color: CSS.muted,
+      letterSpacing: 1.4,
+    };
     scene.add
-      .image(levelX, levelY, originalSpriteKey('ui.levelLabel'))
-      .setOrigin(0, 0)
-      .setDepth(30);
-    this.addLabelCover(levelX + 14, levelY + 7, 88, 39);
-    const labelFont = `"${originalFontFamily('chaparralProBold')}", Georgia, serif`;
-    scene.add
-      .text(levelX + 57.5, levelY + 17, 'LEVEL', {
-        fontFamily: labelFont,
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: '#5a2d18',
-      })
-      .setOrigin(0.5)
+      .text(CARD_X + 18, LEVEL_CARD_Y + 13, this.texts.game.Level, labelStyle)
+      .setOrigin(0, 0.5)
       .setDepth(31);
     this.levelText = scene.add
-      .text(levelX + 57.5, levelY + 32.5, '1', {
-        fontFamily: labelFont,
-        fontSize: '18px',
-        fontStyle: 'bold',
-        color: '#5a2d18',
+      .text(CARD_X + 18, LEVEL_CARD_Y + 31, '1', {
+        fontFamily: FONTS.display,
+        fontSize: '19px',
+        color: CSS.brassBright,
       })
-      .setOrigin(0.5)
+      .setOrigin(0, 0.5)
       .setDepth(31);
 
-    // Score label plate at world (300, -153).
-    const scoreFrame = ORIGINAL_SPRITE_FRAMES['ui.scoreLabel'];
-    const scoreX = STAGE.holderX + WORLD.scoreLabelX + scoreFrame.offsetX;
-    const scoreY = STAGE.holderY + WORLD.scoreLabelY + scoreFrame.offsetY;
     scene.add
-      .image(scoreX, scoreY, originalSpriteKey('ui.scoreLabel'))
-      .setOrigin(0, 0)
-      .setDepth(30);
-    this.addLabelCover(scoreX + 13, scoreY + 7, 88, 39);
-    scene.add
-      .text(scoreX + 57.5, scoreY + 17, 'SCORE', {
-        fontFamily: labelFont,
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: '#5a2d18',
-      })
-      .setOrigin(0.5)
+      .text(CARD_X + 18, SCORE_CARD_Y + 13, this.texts.game.Points, labelStyle)
+      .setOrigin(0, 0.5)
       .setDepth(31);
     this.scoreText = scene.add
-      .text(scoreX + 57.5, scoreY + 33, '0', {
-        fontFamily: labelFont,
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: '#421a13',
+      .text(CARD_X + 18, SCORE_CARD_Y + 31, '0', {
+        fontFamily: FONTS.display,
+        fontSize: '19px',
+        color: CSS.paper,
       })
-      .setOrigin(0.5)
+      .setOrigin(0, 0.5)
       .setDepth(31);
 
     // Good paper tower at world (267, 196).
@@ -190,7 +208,7 @@ export class OriginalHud {
       .setAlpha(0);
 
     const arrowTextStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: CALC_FONT,
+      fontFamily: FONTS.ui,
       fontSize: '11px',
       fontStyle: 'bold',
       color: '#c8ff00',
@@ -220,15 +238,62 @@ export class OriginalHud {
     this.updateArrowPositions(1, 1);
   }
 
-  private arrowGoodBaseX: number;
-  private arrowGoodBaseY: number;
-  private arrowBadBaseX: number;
-  private arrowBadBaseY: number;
+  private drawLimitSign(): void {
+    const sign = this.scene.add
+      .container(STAGE.holderX + WORLD.limitSignX, STAGE.holderY)
+      .setDepth(4);
 
-  private addLabelCover(x: number, y: number, width: number, height: number): void {
-    const graphics = this.scene.add.graphics().setDepth(30.5);
-    graphics.fillStyle(LABEL_COVER_COLOR, 1);
-    graphics.fillRoundedRect(x, y, width, height, 5);
+    const post = this.scene.add.graphics();
+    // Soft icy glow behind the post.
+    post.lineStyle(10, COLORS.teal, 0.1);
+    post.lineBetween(0, 40, 0, 184);
+    post.lineStyle(4, COLORS.teal, 0.24);
+    post.lineBetween(0, 40, 0, 184);
+    // Post body + highlight + outline.
+    post.fillStyle(0x0c2229, 0.96);
+    post.fillRoundedRect(-3.2, 38, 6.4, 146, 3);
+    post.fillStyle(COLORS.teal, 0.35);
+    post.fillRoundedRect(-3.2, 38, 1.8, 146, 1);
+    post.lineStyle(1, COLORS.inkDeep, 0.9);
+    post.strokeRoundedRect(-3.2, 38, 6.4, 146, 3);
+    // Base cap.
+    post.fillStyle(0x142d35, 0.96);
+    post.fillEllipse(0, 185, 26, 7);
+    post.lineStyle(1, COLORS.teal, 0.3);
+    post.strokeEllipse(0, 185, 26, 7);
+    sign.add(post);
+
+    const plaque = this.scene.add.container(0, 19).setRotation(-0.045);
+    const plate = this.scene.add.graphics();
+    plate.lineStyle(7, COLORS.teal, 0.14);
+    plate.strokeRoundedRect(-38, -16, 76, 30, 7);
+    drawPanel(plate, {
+      x: -37,
+      y: -15,
+      width: 74,
+      height: 28,
+      radius: 7,
+      fillTop: 0x1a3943,
+      fillBottom: 0x08171d,
+      fillAlpha: 0.97,
+      border: COLORS.brass,
+      borderAlpha: 0.95,
+      borderWidth: 1.5,
+      shadowAlpha: 0.35,
+    });
+    plate.fillStyle(COLORS.brassBright, 0.85);
+    plate.fillCircle(-31, -1, 1.4);
+    plate.fillCircle(31, -1, 1.4);
+    const label = this.scene.add
+      .text(0, -1, 'LIMIT', {
+        fontFamily: FONTS.display,
+        fontSize: '13px',
+        color: CSS.brassBright,
+        letterSpacing: 1.2,
+      })
+      .setOrigin(0.5);
+    plaque.add([plate, label]);
+    sign.add(plaque);
   }
 
   setLevel(level: number): void {

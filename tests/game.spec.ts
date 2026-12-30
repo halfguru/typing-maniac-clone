@@ -8,6 +8,11 @@ import { expect, type Page, test } from '@playwright/test';
 const STAGE_WIDTH = 625;
 const STAGE_HEIGHT = 510;
 const PLAY_BUTTON = { x: 320, y: 258 };
+const CONTROLS = {
+  music: { x: 534, y: 24 },
+  effects: { x: 566, y: 24 },
+  abort: { x: 598, y: 24 },
+} as const;
 const SEEDED_URL = '/?seed=1';
 
 const LEVEL_1_WORDS = ['RUSH', 'HILL', 'PITS', 'RATE', 'MONK', 'SPUN', 'WELL', 'ILLE'];
@@ -147,6 +152,23 @@ test.describe('Typing Maniac original recreation', () => {
 
     await typeWord(page, 'wind');
     await expect(status(page)).toHaveAttribute('data-books', '0');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('chrome controls toggle audio and abort returns to menu', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await openMenu(page);
+    await clickCanvas(page, CONTROLS.music.x, CONTROLS.music.y);
+    await clickCanvas(page, CONTROLS.effects.x, CONTROLS.effects.y);
+    await startPlaying(page);
+
+    await clickCanvas(page, CONTROLS.music.x, CONTROLS.music.y);
+    await clickCanvas(page, CONTROLS.effects.x, CONTROLS.effects.y);
+    await clickCanvas(page, CONTROLS.abort.x, CONTROLS.abort.y);
+    await expect(status(page)).toHaveAttribute('data-phase', 'menu', { timeout: 5000 });
 
     expect(errors).toEqual([]);
   });

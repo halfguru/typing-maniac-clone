@@ -1,33 +1,96 @@
 import type Phaser from 'phaser';
 
-import { ORIGINAL_SPRITE_FRAMES, originalSpriteKey } from '../assets/manifest';
 import { GAME_CONFIG, STAGE, WORLD } from '../config/constants';
+import { FONTS } from '../ui/theme';
 import type { WordTypeDefinition } from '../words/wordTypes';
 import { type GameRect, wordCollisionRect } from './geometry';
 
-const PARCHMENT = ORIGINAL_SPRITE_FRAMES['parchment.normal'];
-const TEXT_CENTER_X = 2.7;
-const TEXT_CENTER_Y = -0.4;
-const PARCHMENT_FILL = 0xfff6d2;
+const CARD_HEIGHT = 26;
+const CARD_MIN_WIDTH = 62;
 const FROZEN_NORMAL_COLOR = 0xffffff;
 const FROZEN_HIGHLIGHT_COLOR = 0x0f367b;
-const FROZEN_COVER_COLOR = 0x3f6fa8;
 
-const WORD_COVER_COLORS: Record<string, number> = {
-  NORMAL: PARCHMENT_FILL,
-  NEGRA: 0x3c3c3c,
-  FUEGO: 0x8b2c16,
-  FRIO: 0x2a5b8c,
-  LENTO: 0xfff2a0,
-  VIDA: 0x4b3f99,
+type WordCardState = 'normal' | 'matched' | 'frozen' | 'frozenMatched' | 'correct' | 'burnt';
+
+interface CardPalette {
+  readonly top: number;
+  readonly bottom: number;
+  readonly border: number;
+  readonly accent: number;
+  readonly textStroke?: string;
+  readonly textStrokeThickness?: number;
+}
+
+const NORMAL_PALETTE: CardPalette = {
+  top: 0xfff5dc,
+  bottom: 0xe9cfa0,
+  border: 0xb9874a,
+  accent: 0x0099ff,
 };
 
-const WORD_TINTS: Record<string, number> = {
-  NEGRA: 0x666666,
-  FUEGO: 0xff8888,
-  FRIO: 0x88bbff,
-  LENTO: 0xffee66,
-  VIDA: 0xaaaaff,
+const CARD_PALETTES: Record<string, CardPalette> = {
+  NORMAL: NORMAL_PALETTE,
+  NEGRA: {
+    top: 0x474c56,
+    bottom: 0x252830,
+    border: 0x9aa3b2,
+    accent: 0x0099ff,
+    textStroke: '#080a0c',
+    textStrokeThickness: 2,
+  },
+  FUEGO: {
+    top: 0xff9b74,
+    bottom: 0xd94f3e,
+    border: 0x982f22,
+    accent: 0xffd27a,
+    textStroke: '#6e1c12',
+    textStrokeThickness: 2,
+  },
+  FRIO: {
+    top: 0x9dd9fc,
+    bottom: 0x5ba6d9,
+    border: 0x2b6b9e,
+    accent: 0xe6f7ff,
+    textStroke: '#1a4266',
+    textStrokeThickness: 2,
+  },
+  LENTO: {
+    top: 0xfff3a8,
+    bottom: 0xeed06a,
+    border: 0xb9862b,
+    accent: 0x014b26,
+  },
+  VIDA: {
+    top: 0xb6a1ff,
+    bottom: 0x7860cf,
+    border: 0x4933a0,
+    accent: 0xff9900,
+    textStroke: '#2b1a63',
+    textStrokeThickness: 2,
+  },
+};
+
+const FROZEN_PALETTE: CardPalette = {
+  top: 0xdff3ff,
+  bottom: 0x8fc3e8,
+  border: 0xf4fbff,
+  accent: 0x4fc7c6,
+  textStroke: '#1c4a6e',
+  textStrokeThickness: 2,
+};
+
+const CORRECT_PALETTE: CardPalette = {
+  top: 0xfff5cf,
+  bottom: 0xf2c879,
+  border: 0xffe2a6,
+  accent: 0xffe9b0,
+};
+
+const BURNT_PALETTE: CardPalette = {
+  top: 0x3a3330,
+  bottom: 0x1a1513,
+  border: 0x5c4a42,
+  accent: 0x8a4a2e,
 };
 
 function cssColor(color: number): string {
@@ -64,11 +127,12 @@ export class FallingWord {
   private active = true;
   private matched = false;
   private prefixLength = 0;
+  private cardState: WordCardState = 'normal';
+  private cardWidth = CARD_MIN_WIDTH;
 
   private readonly scene: Phaser.Scene;
   private readonly container: Phaser.GameObjects.Container;
-  private readonly parchment: Phaser.GameObjects.Image;
-  private readonly cover: Phaser.GameObjects.Rectangle;
+  private readonly card: Phaser.GameObjects.Graphics;
   private readonly prefixText: Phaser.GameObjects.Text;
   private readonly suffixText: Phaser.GameObjects.Text;
   private readonly onGround: (word: FallingWord) => void;
@@ -86,30 +150,17 @@ export class FallingWord {
     this.container = this.scene.add.container(STAGE.holderX + this.x, STAGE.holderY + this.y);
     this.container.setDepth(10);
 
-    this.parchment = this.scene.add
-      .image(PARCHMENT.offsetX, PARCHMENT.offsetY, originalSpriteKey('parchment.normal'))
-      .setOrigin(0, 0)
-      .setAlpha(0.98);
-    const tint = WORD_TINTS[this.definition.kind];
-    if (tint !== undefined) {
-      this.parchment.setTint(tint);
-    }
-
-    this.cover = this.scene.add
-      .rectangle(TEXT_CENTER_X, TEXT_CENTER_Y, 138, 14, this.coverColor())
-      .setOrigin(0.5, 0.5);
-
+    this.card = this.scene.add.graphics();
     const textStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: 'Arial, Helvetica, sans-serif',
-      fontSize: '13px',
+      fontFamily: FONTS.ui,
+      fontSize: '14px',
       fontStyle: 'bold',
       color: cssColor(this.definition.normalColor),
     };
-
     this.prefixText = this.scene.add.text(0, 0, '', textStyle).setOrigin(0, 0.5);
     this.suffixText = this.scene.add.text(0, 0, this.word, textStyle).setOrigin(0, 0.5);
 
-    this.container.add([this.parchment, this.cover, this.prefixText, this.suffixText]);
+    this.container.add([this.card, this.prefixText, this.suffixText]);
     this.layoutText(0);
   }
 
@@ -216,14 +267,14 @@ export class FallingWord {
     }
     this.active = false;
     this.falling = false;
-    this.parchment.setTexture(originalSpriteKey('parchment.correct'));
-    this.cover.setFillStyle(PARCHMENT_FILL);
-    this.cover.setVisible(true);
-    this.prefixText.setVisible(false);
-    this.suffixText.setVisible(false);
+    this.hideText();
+    this.cardState = 'correct';
+    this.drawCard();
     this.scene.tweens.add({
       targets: this.container,
       alpha: 0,
+      scaleX: 1.06,
+      scaleY: 1.06,
       duration: 180,
       ease: 'Quad.easeIn',
       onComplete: () => this.container.destroy(),
@@ -249,13 +300,11 @@ export class FallingWord {
     }
     this.active = false;
     this.falling = false;
+    this.hideText();
     if (burnt) {
-      this.parchment.setTexture(originalSpriteKey('parchment.burnt'));
+      this.cardState = 'burnt';
+      this.drawCard();
     }
-    this.cover.setFillStyle(PARCHMENT_FILL);
-    this.cover.setVisible(true);
-    this.prefixText.setVisible(false);
-    this.suffixText.setVisible(false);
     this.scene.tweens.add({
       targets: this.container,
       alpha: 0,
@@ -271,11 +320,9 @@ export class FallingWord {
     }
     this.falling = false;
     this.active = false;
-    this.parchment.setTexture(originalSpriteKey('parchment.burnt'));
-    this.cover.setFillStyle(PARCHMENT_FILL);
-    this.cover.setVisible(true);
-    this.prefixText.setVisible(false);
-    this.suffixText.setVisible(false);
+    this.hideText();
+    this.cardState = 'burnt';
+    this.drawCard();
     this.onGround(this);
     this.scene.tweens.add({
       targets: this.container,
@@ -294,23 +341,32 @@ export class FallingWord {
     if (!this.active) {
       return;
     }
-    const spriteName = this.frozen
+    this.cardState = this.frozen
       ? this.matched
-        ? 'parchment.frozenHighlighted'
-        : 'parchment.frozen'
+        ? 'frozenMatched'
+        : 'frozen'
       : this.matched
-        ? 'parchment.typing'
-        : 'parchment.normal';
-    this.parchment.setTexture(originalSpriteKey(spriteName));
-    this.cover.setFillStyle(this.coverColor());
+        ? 'matched'
+        : 'normal';
     this.layoutText(this.prefixLength);
   }
 
-  private coverColor(): number {
-    if (this.frozen) {
-      return FROZEN_COVER_COLOR;
+  private paletteForState(): CardPalette {
+    if (this.cardState === 'frozen' || this.cardState === 'frozenMatched') {
+      return FROZEN_PALETTE;
     }
-    return WORD_COVER_COLORS[this.definition.kind] ?? PARCHMENT_FILL;
+    if (this.cardState === 'correct') {
+      return CORRECT_PALETTE;
+    }
+    if (this.cardState === 'burnt') {
+      return BURNT_PALETTE;
+    }
+    return CARD_PALETTES[this.definition.kind] ?? NORMAL_PALETTE;
+  }
+
+  private hideText(): void {
+    this.prefixText.setVisible(false);
+    this.suffixText.setVisible(false);
   }
 
   private layoutText(prefixLength: number): void {
@@ -319,17 +375,95 @@ export class FallingWord {
 
     const normalColor = this.frozen ? FROZEN_NORMAL_COLOR : this.definition.normalColor;
     const highlightColor = this.frozen ? FROZEN_HIGHLIGHT_COLOR : this.definition.highlightColor;
+    const palette = this.paletteForState();
+    const stroke = palette.textStroke;
+    const strokeThickness = palette.textStrokeThickness ?? 0;
 
-    this.prefixText.setText(prefix).setColor(cssColor(highlightColor));
-    this.suffixText.setText(suffix).setColor(cssColor(normalColor));
+    const applyStyle = (text: Phaser.GameObjects.Text, color: number): void => {
+      text.setColor(cssColor(color));
+      if (stroke && strokeThickness > 0) {
+        text.setStroke(stroke, strokeThickness);
+      } else {
+        text.setStroke('transparent', 0);
+      }
+    };
 
-    const prefixWidth = this.prefixText.width;
-    const totalWidth = prefixWidth + this.suffixText.width;
-    const startX = TEXT_CENTER_X - totalWidth / 2;
-    this.prefixText.setPosition(startX, TEXT_CENTER_Y);
-    this.suffixText.setPosition(startX + prefixWidth, TEXT_CENTER_Y);
+    this.prefixText.setText(prefix);
+    this.suffixText.setText(suffix);
+    applyStyle(this.prefixText, highlightColor);
+    applyStyle(this.suffixText, normalColor);
+    this.prefixText.setVisible(true);
+    this.suffixText.setVisible(true);
 
-    this.cover.setPosition(TEXT_CENTER_X, TEXT_CENTER_Y);
-    this.cover.setSize(Math.max(138, totalWidth + 26), 14);
+    const prefixWidth = prefix.length > 0 ? this.prefixText.width : 0;
+    const suffixWidth = suffix.length > 0 ? this.suffixText.width : 0;
+    const totalWidth = prefixWidth + suffixWidth;
+    const startX = -totalWidth / 2;
+    this.prefixText.setPosition(startX, 0);
+    this.suffixText.setPosition(startX + prefixWidth, 0);
+
+    this.cardWidth = Math.max(CARD_MIN_WIDTH, totalWidth + 28);
+    this.drawCard();
+  }
+
+  private drawCard(): void {
+    const palette = this.paletteForState();
+    const halfWidth = this.cardWidth / 2;
+    const halfHeight = CARD_HEIGHT / 2;
+    const highlighted = this.cardState === 'matched' || this.cardState === 'frozenMatched';
+
+    this.card.clear();
+
+    // Drop shadow.
+    this.card.fillStyle(0x000000, this.cardState === 'burnt' ? 0.2 : 0.3);
+    this.card.fillRoundedRect(-halfWidth + 2, -halfHeight + 3, this.cardWidth, CARD_HEIGHT, 7);
+
+    // Soft outer glow when the typed prefix matches.
+    if (highlighted || this.cardState === 'frozen' || this.cardState === 'frozenMatched') {
+      this.card.lineStyle(highlighted ? 5 : 3, palette.accent, highlighted ? 0.24 : 0.16);
+      this.card.strokeRoundedRect(
+        -halfWidth - 2,
+        -halfHeight - 2,
+        this.cardWidth + 4,
+        CARD_HEIGHT + 4,
+        9,
+      );
+    }
+
+    // Paper card body with a subtle vertical gradient.
+    this.card.fillGradientStyle(
+      palette.top,
+      palette.top,
+      palette.bottom,
+      palette.bottom,
+      1,
+      1,
+      1,
+      1,
+    );
+    this.card.fillRoundedRect(-halfWidth, -halfHeight, this.cardWidth, CARD_HEIGHT, 7);
+
+    // Top gloss.
+    this.card.fillStyle(0xffffff, 0.16);
+    this.card.fillRoundedRect(-halfWidth + 3, -halfHeight + 2, this.cardWidth - 6, 8, 4);
+
+    // Border.
+    this.card.lineStyle(highlighted ? 2.1 : 1.4, palette.border, 0.95);
+    this.card.strokeRoundedRect(-halfWidth, -halfHeight, this.cardWidth, CARD_HEIGHT, 7);
+
+    if (this.cardState === 'correct') {
+      this.card.lineStyle(2.6, 0x6b4a17, 0.95);
+      this.card.beginPath();
+      this.card.moveTo(-7, 0);
+      this.card.lineTo(-2, 5);
+      this.card.lineTo(8, -5);
+      this.card.strokePath();
+    } else if (this.cardState === 'burnt') {
+      this.card.fillStyle(0x000000, 0.25);
+      this.card.fillRoundedRect(-halfWidth + 5, -halfHeight + 5, this.cardWidth - 10, 5, 3);
+      this.card.lineStyle(1.2, 0x8a4a2e, 0.55);
+      this.card.lineBetween(-halfWidth + 12, -2, 0, 4);
+      this.card.lineBetween(halfWidth - 12, -4, 3, 3);
+    }
   }
 }

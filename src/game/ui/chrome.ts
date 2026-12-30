@@ -1,0 +1,194 @@
+import type Phaser from 'phaser';
+
+import {
+  isEffectsEnabled,
+  isMusicEnabled,
+  setEffectsEnabled,
+  setMusicEnabled,
+} from '../audio/audioSettings';
+import { STAGE } from '../config/constants';
+import { COLORS, drawPanel } from './theme';
+
+type ToggleKind = 'music' | 'effects';
+type ControlKind = ToggleKind | 'abort';
+
+export interface StageChromeOptions {
+  readonly showAbort?: boolean;
+  readonly onAbort?: () => void;
+  readonly onMusicToggle?: (enabled: boolean) => void;
+  readonly onEffectsToggle?: (enabled: boolean) => void;
+}
+
+const BUTTON_SIZE = 26;
+const BUTTON_Y = 24;
+const BUTTON_X: Record<ControlKind, number> = {
+  music: 534,
+  effects: 566,
+  abort: 598,
+};
+
+function isEnabled(kind: ToggleKind): boolean {
+  return kind === 'music' ? isMusicEnabled() : isEffectsEnabled();
+}
+
+/**
+ * Draws the modern stage frame/border and top-right control buttons
+ * (music, effects, and optional abort). Controls are vector graphics so they
+ * stay crisp at the HD render scale.
+ */
+export function createStageChrome(scene: Phaser.Scene, options: StageChromeOptions = {}): void {
+  drawFrame(scene);
+
+  createControlButton(scene, 'music', options);
+  createControlButton(scene, 'effects', options);
+  if (options.showAbort) {
+    createControlButton(scene, 'abort', options);
+  }
+}
+
+function drawFrame(scene: Phaser.Scene): void {
+  const frame = scene.add.graphics().setDepth(55);
+  const { width, height } = STAGE;
+
+  // Soft edge shading for depth over both vector and original gameplay art.
+  frame.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.34, 0.34, 0, 0);
+  frame.fillRect(0, 0, width, 20);
+  frame.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.34, 0.34);
+  frame.fillRect(0, height - 22, width, 22);
+  frame.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.3, 0, 0.3, 0);
+  frame.fillRect(0, 0, 18, height);
+  frame.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0.3, 0, 0.3);
+  frame.fillRect(width - 18, 0, 18, height);
+
+  // Rounded brass/glass border.
+  frame.lineStyle(2, COLORS.brass, 0.82);
+  frame.strokeRoundedRect(7, 7, width - 14, height - 14, 18);
+  frame.lineStyle(1, COLORS.inkDeep, 0.95);
+  frame.strokeRoundedRect(9, 9, width - 18, height - 18, 16);
+  frame.lineStyle(1, COLORS.brassBright, 0.16);
+  frame.strokeRoundedRect(10, 10, width - 20, height - 20, 15);
+
+  // Small corner rivets.
+  frame.fillStyle(COLORS.brass, 0.7);
+  for (const [x, y] of [
+    [14, 14],
+    [width - 14, 14],
+    [14, height - 14],
+    [width - 14, height - 14],
+  ] as const) {
+    frame.fillCircle(x, y, 1.6);
+  }
+}
+
+function drawButtonBackground(
+  graphics: Phaser.GameObjects.Graphics,
+  hover: boolean,
+  active: boolean,
+): void {
+  graphics.clear();
+  drawPanel(graphics, {
+    x: -BUTTON_SIZE / 2,
+    y: -BUTTON_SIZE / 2,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
+    radius: 7,
+    fillTop: hover ? 0x2b515f : 0x1b3844,
+    fillBottom: hover ? 0x17323d : 0x0c1c24,
+    fillAlpha: 0.96,
+    border: active ? COLORS.brass : 0x6d675d,
+    borderAlpha: active ? 0.9 : 0.55,
+    borderWidth: 1.2,
+    shadowAlpha: 0.3,
+    highlight: false,
+  });
+}
+
+function drawIcon(icon: Phaser.GameObjects.Graphics, kind: ControlKind, enabled: boolean): void {
+  icon.clear();
+  const color = enabled ? COLORS.brassBright : COLORS.muted;
+  const alpha = enabled ? 1 : 0.72;
+
+  if (kind === 'music') {
+    icon.fillStyle(color, alpha);
+    icon.fillCircle(-5.2, 4.6, 2.7);
+    icon.fillCircle(4.4, 2.8, 2.7);
+    icon.fillRect(-3.2, -6.4, 1.8, 11);
+    icon.fillRect(6.4, -8.2, 1.8, 11);
+    icon.fillTriangle(-3.2, -6.6, 8.2, -8.6, 8.2, -5.4);
+    icon.fillRect(-3.2, -6.4, 11.4, 2.4);
+  } else if (kind === 'effects') {
+    icon.fillStyle(color, alpha);
+    icon.fillRect(-8.5, -2.8, 4, 5.6);
+    icon.fillTriangle(-4.5, -2.8, 0.4, -6.8, 0.4, 6.8);
+    icon.fillTriangle(-4.5, 2.8, -4.5, -2.8, 0.4, 6.8);
+    icon.lineStyle(1.6, color, alpha);
+    icon.beginPath();
+    icon.arc(1.4, 0, 4.6, -0.85, 0.85);
+    icon.strokePath();
+    icon.beginPath();
+    icon.arc(1.4, 0, 8, -0.8, 0.8);
+    icon.strokePath();
+  } else {
+    icon.lineStyle(2.4, color, 1);
+    icon.lineBetween(-5, -5, 5, 5);
+    icon.lineBetween(5, -5, -5, 5);
+  }
+
+  if (!enabled && (kind === 'music' || kind === 'effects')) {
+    icon.lineStyle(2, COLORS.bad, 0.95);
+    icon.lineBetween(-8, 8, 8, -8);
+  }
+}
+
+function createControlButton(
+  scene: Phaser.Scene,
+  kind: ControlKind,
+  options: StageChromeOptions,
+): void {
+  const x = BUTTON_X[kind];
+  const y = BUTTON_Y;
+  const container = scene.add.container(x, y).setDepth(62);
+
+  const background = scene.add.graphics();
+  const icon = scene.add.graphics();
+  container.add([background, icon]);
+
+  const getActive = (): boolean => (kind === 'abort' ? true : isEnabled(kind));
+
+  const redraw = (hover = false): void => {
+    const active = getActive();
+    drawButtonBackground(background, hover, active);
+    drawIcon(icon, kind, active);
+  };
+  redraw();
+
+  const hitZone = scene.add
+    .zone(0, 0, BUTTON_SIZE + 6, BUTTON_SIZE + 6)
+    .setOrigin(0.5)
+    .setInteractive({ useHandCursor: true });
+  container.add(hitZone);
+
+  hitZone.on('pointerover', () => {
+    container.setScale(1.06);
+    redraw(true);
+  });
+  hitZone.on('pointerout', () => {
+    container.setScale(1);
+    redraw(false);
+  });
+  hitZone.on('pointerdown', () => {
+    if (kind === 'abort') {
+      options.onAbort?.();
+      return;
+    }
+    const next = !isEnabled(kind);
+    if (kind === 'music') {
+      setMusicEnabled(next);
+      options.onMusicToggle?.(next);
+    } else {
+      setEffectsEnabled(next);
+      options.onEffectsToggle?.(next);
+    }
+    redraw(true);
+  });
+}

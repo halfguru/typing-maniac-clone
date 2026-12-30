@@ -2,12 +2,13 @@ import Phaser from 'phaser';
 
 import type { OriginalTexts } from '../assets/data';
 import {
+  modernAssetKey,
   ORIGINAL_SPRITE_FRAMES,
   originalSoundKey,
   originalSpriteKey,
   type OriginalSpriteName,
 } from '../assets/manifest';
-import { originalFontFamily } from '../assets/phaserLoader';
+import { isEffectsEnabled, isMusicEnabled } from '../audio/audioSettings';
 import { ACTIVE_WORD, GAME_CONFIG, STAGE, WORLD } from '../config/constants';
 import { maxWordsOnScreen, Rules, wordsToLevelUp, wordsToLose } from '../config/levelRules';
 import type { WordDictionary } from '../core/dictionary';
@@ -28,8 +29,11 @@ import { rectsIntersect, wordCollisionRect } from '../gameplay/geometry';
 import { freezeWindow, slowWindow } from '../gameplay/powerRules';
 import { computeLevelSummary, type LevelSummary } from '../scoring/levelSummary';
 import { type StreakDisplay, StreakModel } from '../scoring/streak';
+import { createStageChrome } from '../ui/chrome';
 import { OriginalHud } from '../ui/Hud';
+import { configureStageCamera } from '../ui/stage';
 import { publishGameStatus } from '../ui/status';
+import { COLORS, CSS, drawPanel, FONTS } from '../ui/theme';
 import { chooseWordKind } from '../words/weightedPicker';
 import { BOOK_LABELS, type BookKind, WORD_TYPES } from '../words/wordTypes';
 import { REGISTRY_DICTIONARY, REGISTRY_TEXTS } from './BootScene';
@@ -66,17 +70,6 @@ const HAND_ANIMS: Record<
 };
 
 type GameState = 'countdown' | 'playing' | 'levelComplete' | 'gameOver';
-
-const UI_FONT = 'Arial, Helvetica, sans-serif';
-
-function boldFont(size: number, color = '#421a13'): Phaser.Types.GameObjects.Text.TextStyle {
-  return {
-    fontFamily: UI_FONT,
-    fontSize: `${size}px`,
-    fontStyle: 'bold',
-    color,
-  };
-}
 
 const MUSIC_PRIORITY = {
   'typing maniac musica': 1,
@@ -172,10 +165,16 @@ export class GameScene extends Phaser.Scene {
     this.currentMusicCue = null;
     this.rng = new ParkMillerRng(this.readSeed());
 
-    this.cameras.main.setBackgroundColor('#000000');
+    configureStageCamera(this);
+    this.cameras.main.setBackgroundColor('#071014');
     this.createWorld();
     this.hud = new OriginalHud(this, this.texts, {
       onBadAlarmChange: (active) => this.handleBadAlarmChange(active),
+    });
+    createStageChrome(this, {
+      showAbort: true,
+      onAbort: () => this.returnToMenu(),
+      onMusicToggle: () => this.refreshMusic(),
     });
     this.attachInput();
     this.refreshHud();
@@ -221,14 +220,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createWorld(): void {
-    const background = ORIGINAL_SPRITE_FRAMES['screen.background'];
     this.add
-      .image(
-        STAGE.holderX + background.offsetX,
-        STAGE.holderY + background.offsetY,
-        originalSpriteKey('screen.background'),
-      )
+      .image(0, 0, modernAssetKey('modern.gameBackground'))
       .setOrigin(0, 0)
+      .setDisplaySize(STAGE.width, STAGE.height)
       .setDepth(0);
 
     const desk = ORIGINAL_SPRITE_FRAMES['world.desk'];
@@ -286,7 +281,7 @@ export class GameScene extends Phaser.Scene {
       this.activeLetters.push(
         this.add
           .text(0, 0, '', {
-            fontFamily: `"${originalFontFamily('chaparralProBold')}", Georgia, serif`,
+            fontFamily: FONTS.serif,
             fontSize: '16px',
             fontStyle: 'bold',
             color: '#f2e3b6',
@@ -426,11 +421,19 @@ export class GameScene extends Phaser.Scene {
     this.state = 'countdown';
     this.countdownText = this.add
       .text(STAGE.holderX + WORLD.countdownX, STAGE.holderY + WORLD.countdownY, '', {
-        fontFamily: `"${originalFontFamily('helveticaRoundedBlack')}", Arial, sans-serif`,
-        fontSize: '48px',
-        color: '#fff4d6',
-        stroke: '#3b1a0b',
-        strokeThickness: 8,
+        fontFamily: FONTS.display,
+        fontSize: '46px',
+        color: CSS.brassBright,
+        stroke: CSS.ink,
+        strokeThickness: 7,
+        shadow: {
+          offsetX: 0,
+          offsetY: 5,
+          color: '#000000',
+          blur: 12,
+          fill: true,
+          stroke: true,
+        },
       })
       .setOrigin(0.5)
       .setDepth(100);
@@ -1157,27 +1160,100 @@ export class GameScene extends Phaser.Scene {
     const overlay = this.add.container(0, 0).setDepth(100);
     const centerX = STAGE.width / 2;
     const centerY = STAGE.height / 2;
-    const image = this.add
-      .image(centerX, centerY, originalSpriteKey('ui.levelComplete'))
-      .setDisplaySize(625, 533);
-    overlay.add(image);
 
-    // Coordinates in the source frame (725x633) mapped to the displayed 625x533 panel.
-    const fromImage = (imgX: number, imgY: number): { x: number; y: number } => ({
-      x: centerX + ((imgX - 362.5) * 625) / 725,
-      y: centerY + ((imgY - 316.5) * 533) / 633,
+    overlay.add(this.add.rectangle(centerX, centerY, STAGE.width, STAGE.height, 0x000000, 0.62));
+
+    const panelWidth = 390;
+    const panelHeight = 342;
+    const panelX = centerX - panelWidth / 2;
+    const panelY = centerY - panelHeight / 2;
+    const panel = this.add.graphics();
+    drawPanel(panel, {
+      x: panelX,
+      y: panelY,
+      width: panelWidth,
+      height: panelHeight,
+      radius: 22,
+      fillTop: COLORS.surfaceLight,
+      fillBottom: COLORS.surfaceDeep,
+      fillAlpha: 0.97,
+      border: COLORS.brass,
+      borderAlpha: 0.95,
+      borderWidth: 2,
+      shadowAlpha: 0.5,
     });
+    panel.lineStyle(1, COLORS.brassBright, 0.22);
+    panel.lineBetween(panelX + 46, panelY + 66, panelX + panelWidth - 46, panelY + 66);
+    panel.lineStyle(1, COLORS.brass, 0.45);
+    panel.lineBetween(panelX + 46, panelY + 190, panelX + panelWidth - 46, panelY + 190);
+    overlay.add(panel);
 
-    const valueStyle = boldFont(15, '#421a13');
-    const addValue = (imgX: number, imgY: number, text: string): void => {
-      const position = fromImage(imgX, imgY);
-      overlay.add(this.add.text(position.x, position.y, text, valueStyle).setOrigin(1, 0.5));
+    overlay.add(
+      this.add
+        .text(centerX, panelY + 38, 'LEVEL COMPLETE', {
+          fontFamily: FONTS.display,
+          fontSize: '24px',
+          color: CSS.brassBright,
+          letterSpacing: 1.5,
+        })
+        .setOrigin(0.5),
+    );
+
+    const labelStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+      fontFamily: FONTS.ui,
+      fontSize: '12px',
+      fontStyle: 'bold',
+      color: CSS.muted,
+      letterSpacing: 1.2,
     };
+    const valueStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+      fontFamily: FONTS.display,
+      fontSize: '18px',
+      color: CSS.paper,
+    };
+    const rows: Array<{ label: string; value: string; y: number }> = [
+      { label: 'ACCURACY', value: `${summary.accuracy}%`, y: panelY + 96 },
+      { label: 'ACCURACY BONUS', value: `${summary.accuracyBonus}`, y: panelY + 132 },
+      { label: 'ERROR FREE BONUS', value: `${summary.perfectBonus}`, y: panelY + 168 },
+    ];
+    for (const row of rows) {
+      overlay.add(this.add.text(panelX + 46, row.y, row.label, labelStyle).setOrigin(0, 0.5));
+      overlay.add(
+        this.add.text(panelX + panelWidth - 46, row.y, row.value, valueStyle).setOrigin(1, 0.5),
+      );
+    }
 
-    addValue(442, 271, `${summary.accuracy}%`);
-    addValue(442, 291, `${summary.accuracyBonus}`);
-    addValue(442, 342, `${summary.perfectBonus}`);
-    addValue(442, 392, `${summary.total}`);
+    overlay.add(
+      this.add
+        .text(panelX + 46, panelY + 224, 'TOTAL', {
+          ...labelStyle,
+          fontSize: '14px',
+          color: CSS.brassBright,
+        })
+        .setOrigin(0, 0.5),
+    );
+    overlay.add(
+      this.add
+        .text(panelX + panelWidth - 46, panelY + 224, `${summary.total}`, {
+          fontFamily: FONTS.display,
+          fontSize: '28px',
+          color: CSS.amber,
+          shadow: { offsetX: 0, offsetY: 2, color: '#000000', blur: 4, fill: true },
+        })
+        .setOrigin(1, 0.5),
+    );
+
+    overlay.add(
+      this.add
+        .text(centerX, panelY + panelHeight - 34, 'PRESS ENTER TO CONTINUE', {
+          fontFamily: FONTS.ui,
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: CSS.muted,
+          letterSpacing: 1.6,
+        })
+        .setOrigin(0.5),
+    );
 
     this.overlay = overlay;
   }
@@ -1237,43 +1313,102 @@ export class GameScene extends Phaser.Scene {
     this.playSfx('cae cartel perdes');
 
     const overlay = this.add.container(0, 0).setDepth(100);
-    overlay.add(
-      this.add.rectangle(
-        STAGE.width / 2,
-        STAGE.height / 2,
-        STAGE.width,
-        STAGE.height,
-        0x000000,
-        0.25,
-      ),
-    );
+    const centerX = STAGE.width / 2;
+    const centerY = STAGE.height / 2;
+    overlay.add(this.add.rectangle(centerX, centerY, STAGE.width, STAGE.height, 0x000000, 0.66));
+
+    const panelWidth = 360;
+    const panelHeight = 272;
+    const panelX = centerX - panelWidth / 2;
+    const panelY = centerY - panelHeight / 2;
+    const panel = this.add.graphics();
+    drawPanel(panel, {
+      x: panelX,
+      y: panelY,
+      width: panelWidth,
+      height: panelHeight,
+      radius: 22,
+      fillTop: COLORS.surfaceLight,
+      fillBottom: COLORS.surfaceDeep,
+      fillAlpha: 0.97,
+      border: COLORS.bad,
+      borderAlpha: 0.72,
+      borderWidth: 2,
+      shadowAlpha: 0.5,
+    });
+    panel.lineStyle(1, COLORS.bad, 0.35);
+    panel.lineBetween(panelX + 46, panelY + 78, panelX + panelWidth - 46, panelY + 78);
+    overlay.add(panel);
+
     overlay.add(
       this.add
-        .text(STAGE.width / 2, 200, this.texts.game.HasPerdido, {
-          fontFamily: `"${originalFontFamily('helveticaRoundedBlack')}", Arial, sans-serif`,
-          fontSize: '54px',
-          color: '#ffe9b8',
-          stroke: '#3b1a0b',
-          strokeThickness: 9,
+        .text(centerX, panelY + 46, this.texts.game.HasPerdido, {
+          fontFamily: FONTS.display,
+          fontSize: '36px',
+          color: '#ffe1d6',
+          stroke: CSS.inkDeep,
+          strokeThickness: 6,
+          shadow: { offsetX: 0, offsetY: 4, color: '#000000', blur: 10, fill: true },
         })
         .setOrigin(0.5),
     );
+
+    const statWidth = 126;
+    const statHeight = 68;
+    const statY = panelY + 102;
+    const stats: Array<{ label: string; value: string; x: number }> = [
+      { label: this.texts.game.Level, value: String(this.level), x: centerX - statWidth - 9 },
+      { label: this.texts.game.Points, value: String(this.score), x: centerX + 9 },
+    ];
+    for (const stat of stats) {
+      const card = this.add.graphics();
+      drawPanel(card, {
+        x: stat.x,
+        y: statY,
+        width: statWidth,
+        height: statHeight,
+        radius: 12,
+        fillTop: COLORS.surfaceLight,
+        fillBottom: COLORS.ink,
+        fillAlpha: 0.9,
+        border: COLORS.brass,
+        borderAlpha: 0.6,
+        borderWidth: 1.2,
+        shadowAlpha: 0.25,
+      });
+      overlay.add(card);
+      overlay.add(
+        this.add
+          .text(stat.x + statWidth / 2, statY + 20, stat.label, {
+            fontFamily: FONTS.ui,
+            fontSize: '9px',
+            fontStyle: 'bold',
+            color: CSS.muted,
+            letterSpacing: 1.5,
+          })
+          .setOrigin(0.5),
+      );
+      overlay.add(
+        this.add
+          .text(stat.x + statWidth / 2, statY + 44, stat.value, {
+            fontFamily: FONTS.display,
+            fontSize: '22px',
+            color: CSS.paper,
+          })
+          .setOrigin(0.5),
+      );
+    }
+
     overlay.add(
       this.add
-        .text(
-          STAGE.width / 2,
-          330,
-          `LEVEL ${this.level}   ${this.texts.game.Points} ${this.score}`,
-          boldFont(22, '#fff1c9'),
-        )
-        .setOrigin(0.5)
-        .setStroke('#3b1a0b', 4),
-    );
-    overlay.add(
-      this.add
-        .text(STAGE.width / 2, 380, 'PRESS ENTER TO CONTINUE', boldFont(16, '#fff1c9'))
-        .setOrigin(0.5)
-        .setStroke('#3b1a0b', 3),
+        .text(centerX, panelY + panelHeight - 36, 'PRESS ENTER TO CONTINUE', {
+          fontFamily: FONTS.ui,
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: CSS.muted,
+          letterSpacing: 1.6,
+        })
+        .setOrigin(0.5),
     );
     this.overlay = overlay;
   }
@@ -1319,16 +1454,17 @@ export class GameScene extends Phaser.Scene {
         bestPriority = priority;
       }
     }
-    if (bestCue === this.currentMusicCue) {
+    const activeCue = isMusicEnabled() ? bestCue : null;
+    if (activeCue === this.currentMusicCue) {
       return;
     }
 
     this.stopMusicInternal();
-    this.currentMusicCue = bestCue;
-    if (bestCue === null) {
+    this.currentMusicCue = activeCue;
+    if (activeCue === null) {
       return;
     }
-    const key = originalSoundKey(bestCue);
+    const key = originalSoundKey(activeCue);
     if (!this.cache.audio.exists(key)) {
       return;
     }
@@ -1345,6 +1481,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private playSfx(cue: string, volume = 1): void {
+    if (!isEffectsEnabled()) {
+      return;
+    }
     const key = originalSoundKey(cue);
     if (!this.cache.audio.exists(key)) {
       return;

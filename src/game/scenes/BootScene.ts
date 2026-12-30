@@ -1,8 +1,15 @@
 import Phaser from 'phaser';
 
 import { loadOriginalDictionary, loadOriginalTexts } from '../assets/data';
-import { preloadOriginalAssets } from '../assets/phaserLoader';
+import {
+  loadOriginalFonts,
+  preloadModernAssets,
+  preloadOriginalAssets,
+} from '../assets/phaserLoader';
+import { STAGE } from '../config/constants';
+import { configureStageCamera } from '../ui/stage';
 import { publishGameStatus } from '../ui/status';
+import { CSS, FONTS } from '../ui/theme';
 
 export const REGISTRY_TEXTS = 'original.texts';
 export const REGISTRY_DICTIONARY = 'original.dictionary';
@@ -14,16 +21,21 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     preloadOriginalAssets(this);
+    preloadModernAssets(this);
   }
 
   create(): void {
+    configureStageCamera(this);
     publishGameStatus({ phase: 'loading' });
+    this.cameras.main.setBackgroundColor('#071014');
+
     const loadingText = this.add
-      .text(this.scale.width / 2, this.scale.height / 2, 'LOADING', {
-        fontFamily: 'Arial, Helvetica, sans-serif',
-        fontSize: '22px',
+      .text(STAGE.width / 2, STAGE.height / 2, 'LOADING', {
+        fontFamily: FONTS.ui,
+        fontSize: '18px',
         fontStyle: 'bold',
-        color: '#fff6d2',
+        color: CSS.paper,
+        letterSpacing: 3,
       })
       .setOrigin(0.5);
 
@@ -35,6 +47,7 @@ export class BootScene extends Phaser.Scene {
       const [texts, dictionary] = await Promise.all([
         loadOriginalTexts(),
         loadOriginalDictionary(),
+        loadOriginalFonts(),
       ]);
       this.registry.set(REGISTRY_TEXTS, texts);
       this.registry.set(REGISTRY_DICTIONARY, dictionary);

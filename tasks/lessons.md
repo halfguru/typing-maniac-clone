@@ -49,3 +49,10 @@ continueAfterLevelComplete() {
 - Stat animations should have proper cleanup before starting new ones
 - Kill tweens and destroy timers before recreating overlays
 - Reset internal state variables when instant-reset is needed
+
+## Phaser 4 High-DPI Rendering
+
+- Phaser 4 removed the v3 `resolution` config setting; FIT with a larger backing canvas is the supported way to get crisp rendering
+- Keep logical 625×510 coordinates by setting game size to `width * renderScale` / `height * renderScale`, then `camera.setZoom(renderScale)` and `camera.centerOn(STAGE.width / 2, STAGE.height / 2)`
+- 2D vector/SVG backgrounds loaded at `1250×1020` must use `setDisplaySize(625, 510)` in logical world coordinates so they map 1:1 to backing pixels after the camera zoom
+- E2E logical-coordinate clicks map through the canvas box, so CSS FIT scaling + camera zoom keep the same click helper working

@@ -4,11 +4,12 @@ Project guidance for coding agents working in this repository.
 
 ## Project
 
-**Typing Maniac** — a faithful modern recreation of the original Flash game, built with Phaser 4, TypeScript, and Vite.
+**Typing Maniac** — a faithful original-mechanics recreation of the Flash game with a modern HD presentation, built with Phaser 4, TypeScript, and Vite.
 
-- The original game's decompiled ActionScript and extracted assets are the **source of truth**.
-- Gameplay, timings, scoring, wording, layout, and audio should match the original, not "improve" on it.
-- Stage is **625×510** (scaled with `Phaser.Scale.FIT`), 30 FPS timing.
+- The original game's decompiled ActionScript and extracted assets are the **source of truth for gameplay** (mechanics, timings, scoring, wording, word data, audio).
+- Presentation is a **hybrid HD update**: modern vector backgrounds, crisp UI, glass/brass HUD, word cards, and overlays are original to this project; original character/typewriter/effect sprites are retained where animation fidelity matters.
+- Keep gameplay coordinates matching the original 625×510 layout and the curated original sprites/sounds/fonts; do not pixel-chase old Flash export artifacts for new UI.
+- Logical stage is **625×510**, rendered at **1250×1020** (`STAGE.renderScale = 2`) and scaled with `Phaser.Scale.FIT`; 30 FPS timing.
 - Target experience: desktop keyboard play; no backend required.
 
 See `docs/ORIGINAL_SPEC.md` for reverse-engineered mechanics, constants, formulas, and asset notes.
@@ -65,10 +66,12 @@ src/
     words/                    # wordTypes.ts, weightedPicker.ts
     scoring/                  # streak.ts, levelSummary.ts
     gameplay/                 # FallingWord, BookTag, BonusFlight, FrameEffect, bookStack, powerRules, geometry
-    ui/                       # Hud.ts (original HUD), status.ts (accessible DOM status mirror)
+    audio/                    # audioSettings.ts (music/effects toggles shared by scenes)
+    ui/                       # chrome.ts, Hud.ts, theme.ts, stage.ts, status.ts
     assets/                   # manifest.ts, phaserLoader.ts, data.ts, generated/
 public/assets/original/       # Curated original sprites, sounds, fonts, data
-scripts/                      # Asset curation/cleaning scripts (dev-only)
+public/assets/modern/         # Generated modern HD vector backgrounds
+scripts/                      # Asset curation/cleaning + modern background generator (dev-only)
 tests/unit/                   # Vitest pure-logic tests
 tests/game.spec.ts            # Playwright smoke tests
 reference/                    # Local-only SWF/decompiled source/raw exports (git-ignored)
@@ -81,7 +84,9 @@ docs/ORIGINAL_SPEC.md         # Source-of-truth game spec
 - Pure game logic (`config/`, `core/`, `words/`, `scoring/`, `gameplay/geometry`) must stay framework-independent and unit-testable.
 - Scenes/views own Phaser objects and presentation.
 - Original balance/constants live in `src/game/config/levelRules.ts` and `constants.ts`; do not scatter magic numbers.
-- Use `originalSpriteKey(...)`, `originalSoundKey(...)`, `originalAssetUrl(...)` from `src/game/assets/manifest.ts` for asset paths/keys.
+- Use `originalSpriteKey(...)`, `originalSoundKey(...)`, `originalAssetUrl(...)`, `modernAssetKey(...)`, `modernAssetUrl(...)` from `src/game/assets/manifest.ts` for asset paths/keys.
+- Phaser 4 has no `resolution` config: HD sharpness comes from the larger backing canvas + `configureStageCamera()` zoom. Keep all scene objects authored in logical 625x510 coordinates.
+- Modern presentation lives in `src/game/ui/` (`theme.ts`, `chrome.ts`, `stage.ts`, `Hud.ts`), modern SVG backgrounds in `public/assets/modern/` (regenerate with `node scripts/generate-modern-assets.mjs`), and audio toggles in `src/game/audio/audioSettings.ts`.
 
 ## Assets & Reference Material
 
@@ -119,7 +124,7 @@ Playwright's preview test build sets `VITE_ENABLE_DEBUG_HOOKS=true` (see `playwr
 - Use `Phaser` modern APIs compatible with v4:
   - Existing v3 scenes/game objects/tweens/audio mostly work unchanged.
   - Do **not** use removed v3 APIs: `Pipeline`/`postFX`/`preFX`/`BitmapMask`/`Mesh`/`Plane`/`Phaser.Geom.Point`/`setTintFill()`.
-  - Use v4 filters (`enableFilters()`, `filters.internal/external`) only where they add real value; this is a faithful recreation, so prefer original sprite art over added effects.
+  - Use v4 filters (`enableFilters()`, `filters.internal/external`) only where they add real value; prefer vector graphics/crisp text for new UI and overlays over bitmap effects.
 - Preserve deterministic behavior (RNG order matters for `?seed=` tests).
 - Clean up timers, tweens, and input listeners on scene shutdown.
 - No new runtime dependencies without a clear need; the game has zero backend/env requirements.

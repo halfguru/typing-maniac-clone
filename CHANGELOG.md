@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Hybrid HD presentation layer: generated vector library backgrounds for the menu and gameplay, glass-and-brass frame, modern HUD level/score cards, `LIMIT` sign, paper word cards, vector level-complete summary, and game-over overlay
+- Crisp 2× internal rendering (`1250×1020` canvas, 2× camera zoom) while preserving the original `625×510` logical gameplay coordinates
+- Interactive top-right chrome controls for music, sound effects, and abort-to-menu (with shared audio toggle state)
+- `scripts/generate-modern-assets.mjs` to regenerate the modern SVG backgrounds
+
+### Changed
+
+- `FallingWord` now renders vector word cards with type-specific palettes and matched/frozen/correct/burnt states instead of the original parchment bitmaps
+- Fonts are now loaded before the menu starts, enabling crisp loaded typography across the UI
+- README, AGENTS.md, `docs/ORIGINAL_SPEC.md`, and third-party notices document the hybrid fidelity approach and original modern assets
+
 ## [2.0.0] - 2026-12-30
 
 ### Changed

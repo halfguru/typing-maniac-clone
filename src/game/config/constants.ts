@@ -8,6 +8,8 @@ export const STAGE = {
   width: 625,
   height: 510,
   fps: 30,
+  /** Internal HD render multiplier; logical coordinates stay at 625x510. */
+  renderScale: 2,
   /** Position of the `holderDelAreaSuperior` container in stage pixels. */
   holderX: 314,
   holderY: 260,

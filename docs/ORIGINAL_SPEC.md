@@ -451,7 +451,17 @@ The old clone (now removed from this branch) added or changed many things that a
 - Different scoring/combo formula and `words.json` — replace with original dictionary (27,963 words) and original formulas.
 - Original is keyboard-only during gameplay (Enter/Space submit, Backspace, A–Z + Ñ Ä Ö Ü Å).
 
-## 16. Remaining Open Items Before Full Parity
+## 16. Hybrid HD Presentation Layer
+
+The project intentionally keeps **gameplay/spec fidelity** while modernizing presentation:
+
+- Logical stage remains **625x510**; the canvas renders at **1250x1020** (`STAGE.renderScale = 2`) with a 2x camera zoom and `Phaser.Scale.FIT` downscaling.
+- Menu/gameplay library backgrounds (`public/assets/modern/*.svg`), the frame/chrome controls, HUD stat cards, `LIMIT` sign, word cards, level-complete panel, and game-over panel are modern vector/text implementations.
+- Original character, hands, desk, typewriter keys, paper towers, arrows, indicators, book conversion flights, and burst effects remain from curated original sprites for gameplay fidelity.
+- Top-right controls expose music/effects toggles and (in gameplay) an `X` abort button returning to the menu.
+- Gameplay rules, RNG order, word data, scoring, timings, and audio cues remain unchanged from the sections above.
+
+## 17. Remaining Open Items Before Full Parity
 
 - [ ] Establish exact registration offsets for extracted sprite frames (compare Ruffle screenshots vs code coordinates).
 - [ ] Confirm integer truncation vs decimal behavior for `ReglaDeTiempoDeBajada` by observing the original in Ruffle.

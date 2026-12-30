@@ -138,3 +138,14 @@
 - Supabase auth/leaderboard, Sentry, PostHog, themes, tutorial/settings removed from the game (clone-only extras)
 - Extracted original assets curated into `public/assets/original/`; raw SWF/decompiled reference kept git-ignored
 - Facebook/MindJolt online integration omitted; offline flow returns to menu after game over
+- Hybrid HD direction adopted: keep original gameplay rules/coordinates/data/audio fidelity, modernize presentation with HD vector backgrounds/UI instead of pixel-chasing old Flash export artifacts
+
+## Hybrid HD Modernization (Post-v2.0)
+
+- [x] Switch presentation to modern HD vector UI/backgrounds while preserving 625×510 logical gameplay coordinates and 30 FPS timing
+- [x] Render at 2× internal resolution (1250×1020) via Phaser 4 camera zoom (`STAGE.renderScale = 2`) + `Phaser.Scale.FIT`
+- [x] Generate modern vector menu/gameplay backgrounds (`scripts/generate-modern-assets.mjs` → `public/assets/modern/*.svg`)
+- [x] Add modern theme/chrome/frame, top-right music/effects/abort controls, glass HUD cards, vector LIMIT sign, paper word cards, level-complete and game-over panels
+- [x] Load curated fonts before menu via FontFace API so UI typography is crisp
+- [x] Update README, AGENTS.md, ORIGINAL_SPEC, CHANGELOG, THIRD_PARTY_NOTICES and add e2e coverage for chrome controls/abort
+- [x] Regenerate README screenshot and verify format/lint/typecheck/unit coverage/build/e2e

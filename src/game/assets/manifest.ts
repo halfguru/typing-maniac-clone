@@ -25,6 +25,14 @@ export const ORIGINAL_DATA = {
   textsMode: 'data/texts-mode.json',
 } as const;
 
+/** Modern HD presentation assets (vector-based, original for this recreation). */
+export const MODERN_ASSETS = {
+  'modern.menuBackground': { file: 'menu-background.svg', width: 1250, height: 1020 },
+  'modern.gameBackground': { file: 'game-background.svg', width: 1250, height: 1020 },
+} as const;
+
+export type ModernAssetName = keyof typeof MODERN_ASSETS;
+
 export const ORIGINAL_FONTS = {
   arial: 'fonts/arial.ttf',
   arial12pt: 'fonts/arial_12pt_st.ttf',
@@ -41,6 +49,16 @@ export function originalAssetUrl(relativePath: string): string {
   const base = import.meta.env.BASE_URL || './';
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
   return `${normalizedBase}${ORIGINAL_ASSET_ROOT}/${relativePath}`;
+}
+
+export function modernAssetUrl(file: string): string {
+  const base = import.meta.env.BASE_URL || './';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  return `${normalizedBase}assets/modern/${file}`;
+}
+
+export function modernAssetKey(name: ModernAssetName): ModernAssetName {
+  return name;
 }
 
 export function originalSoundKey(cue: string): string {

@@ -9,9 +9,10 @@ export function startTypingManiac(): Phaser.Game {
   const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
     parent: 'game-container',
-    width: STAGE.width,
-    height: STAGE.height,
-    backgroundColor: '#000000',
+    // Phaser 4 has no `resolution` setting; draw at HD scale and FIT down.
+    width: STAGE.width * STAGE.renderScale,
+    height: STAGE.height * STAGE.renderScale,
+    backgroundColor: '#071014',
     antialias: true,
     roundPixels: false,
     scale: {
