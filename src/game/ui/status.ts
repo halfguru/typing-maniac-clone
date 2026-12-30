@@ -7,8 +7,11 @@
 export type GamePhase =
   'loading' | 'menu' | 'countdown' | 'playing' | 'paused' | 'levelComplete' | 'gameOver';
 
+export type GameOverlay = 'settings' | 'help';
+
 export interface GameStatusSnapshot {
   readonly phase: GamePhase;
+  readonly overlay?: GameOverlay;
   readonly level?: number;
   readonly score?: number;
   readonly streak?: number;
@@ -39,6 +42,7 @@ export function publishGameStatus(snapshot: GameStatusSnapshot): void {
   }
 
   setData(element, 'phase', snapshot.phase);
+  setData(element, 'overlay', snapshot.overlay);
   setData(element, 'level', snapshot.level === undefined ? undefined : String(snapshot.level));
   setData(element, 'score', snapshot.score === undefined ? undefined : String(snapshot.score));
   setData(element, 'streak', snapshot.streak === undefined ? undefined : String(snapshot.streak));
@@ -67,6 +71,11 @@ export function publishGameStatus(snapshot: GameStatusSnapshot): void {
   const parts: string[] = [];
   if (snapshot.phase === 'paused') {
     parts.push('Paused');
+  }
+  if (snapshot.overlay === 'settings') {
+    parts.push('Settings open');
+  } else if (snapshot.overlay === 'help') {
+    parts.push('How to Play open');
   }
   if (
     snapshot.phase === 'playing' ||

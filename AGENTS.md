@@ -64,12 +64,12 @@ src/
     bootstrap.ts              # Phaser config (1250x1020 backing / 625x510 logical, FIT scaling)
     scenes/                   # BootScene, MenuScene, GameScene
     config/                   # constants.ts, levelRules.ts
-    core/                     # rng.ts, events.ts, stateMachine.ts, dictionary.ts, records.ts, storage.ts
+    core/                     # rng.ts, events.ts, stateMachine.ts, dictionary.ts, records.ts, stats.ts, displaySettings.ts, storage.ts
     words/                    # wordTypes.ts, weightedPicker.ts
     scoring/                  # streak.ts, levelSummary.ts, wordScore.ts
     gameplay/                 # FallingWord, wordMotion, BookTag, BonusFlight, FrameEffect, bookStack, powerRules, geometry
-    audio/                    # GameAudio.ts, audioSettings.ts (music priorities/SFX + persisted toggles)
-    ui/                       # CharacterView.ts, chrome.ts, Hud.ts, theme.ts, stage.ts, overlays, PressEnterPrompt, PauseOverlay, PowerBookShelf, status.ts
+    audio/                    # GameAudio.ts, audioSettings.ts (music priorities/SFX + persisted toggles/volumes)
+    ui/                       # CharacterView.ts, chrome.ts, Hud.ts, theme.ts, stage.ts, overlays (Pause/Settings/Help/GameLoading), PillButton, PressEnterPrompt, PowerBookShelf, status.ts
     assets/                   # manifest.ts, phaserLoader.ts, data.ts, generated/
 public/assets/original/       # Curated original sprites, sounds, fonts, data (used subset only)
 public/assets/modern/         # Generated modern HD vector backgrounds
@@ -89,7 +89,8 @@ docs/ORIGINAL_SPEC.md         # Source-of-truth game spec
 - Use `originalSpriteTexture(...)`, `originalSpriteSheetKey(...)`, `originalSoundKey(...)`, `originalAssetUrl(...)`, `modernAssetKey(...)`, `modernAssetUrl(...)` from `src/game/assets/manifest.ts` for asset paths/keys. Sprite frames live in packed 2x supersampled spritesheets (`ORIGINAL_SPRITE_SHEETS`), so every `scene.add.image` needs texture key, frame index, and `.setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)` (0.5) to render at logical size.
 - Menu-critical assets (menu background + menu music) load in `BootScene` via `preloadMenuAssets`; gameplay spritesheets, background, and sounds load lazily in `GameScene.preload` via `preloadGameAssets`. When `needsGameAssetLoad` is true, `GameScene.preload` shows `GameLoadingOverlay` (and publishes `phase: 'loading'`) with load progress; replays from cache skip it.
 - Phaser 4 has no `resolution` config: HD sharpness comes from the larger backing canvas + `configureStageCamera()` zoom. Keep all scene objects authored in logical 625x510 coordinates.
-- Modern presentation lives in `src/game/ui/` (`theme.ts`, `chrome.ts`, `stage.ts`, `Hud.ts`), modern SVG backgrounds in `public/assets/modern/` (regenerate with `node scripts/generate-modern-assets.mjs`), and audio toggles in `src/game/audio/audioSettings.ts`.
+- Modern presentation lives in `src/game/ui/` (`theme.ts`, `chrome.ts`, `stage.ts`, `Hud.ts`), modern SVG backgrounds in `public/assets/modern/` (regenerate with `node scripts/generate-modern-assets.mjs`), audio toggles/volumes in `src/game/audio/audioSettings.ts`, and accessibility toggles in `src/game/core/displaySettings.ts`. Letter/typing keys must stay reserved for gameplay: `Esc` and the chrome pause button pause; never bind a letter key (e.g. `P`) as a gameplay shortcut.
+- `PauseOverlay` actions (Resume/Restart/Settings/How to Play/Quit) are wired from `GameScene`; `SettingsPanel` and `HelpOverlay` are shared modal overlays used by both `MenuScene` and the paused `GameScene`. Reduced-motion skips big intros/pulses/wiggles; high contrast refreshes live via `Hud.refreshTheme()`, `BookTag.refreshTheme()`, and `FallingWord.refreshTheme()`.
 
 ## Assets & Reference Material
 
@@ -119,9 +120,9 @@ Playwright's preview test build sets `VITE_ENABLE_DEBUG_HOOKS=true` (see `playwr
 
 ## Accessible Status Mirror
 
-`#game-status` is a visually hidden `aria-live` output updated via `publishGameStatus()` with data attributes: `data-phase` (including `paused`/`loading`), `data-level`, `data-score`, `data-streak`, `data-streak-state`, `data-books`, `data-active-words`, `data-active-word-list`, `data-frozen`, `data-slowed`, `data-level-complete-ready`. Use it for Playwright assertions instead of fixed sleeps or canvas pixel checks. `data-active-word-list` is space-separated active words; use it when typing a word whose RNG state depends on spawn-vs-type timing.
+`#game-status` is a visually hidden `aria-live` output updated via `publishGameStatus()` with data attributes: `data-phase` (including `paused`/`loading`), `data-overlay` (`settings`/`help`), `data-level`, `data-score`, `data-streak`, `data-streak-state`, `data-books`, `data-active-words`, `data-active-word-list`, `data-frozen`, `data-slowed`, `data-level-complete-ready`. Use it for Playwright assertions instead of fixed sleeps or canvas pixel checks. `data-active-word-list` is space-separated active words; use it when typing a word whose RNG state depends on spawn-vs-type timing.
 
-Modern QoL state lives in small guarded localStorage helpers (`src/game/core/storage.ts`): best score/level records (`records.ts`) and audio toggles (`audioSettings.ts`). Gameplay auto-pauses on window blur/tab hide via `PauseOverlay` and resumes with Enter/Space/Escape or click.
+Modern QoL state lives in small guarded localStorage helpers (`src/game/core/storage.ts`): best score/level records (`records.ts`), lifetime stats (`stats.ts`), audio toggles/volumes (`audioSettings.ts`, key `typing-maniac:audio:v1`), and display preferences (`displaySettings.ts`, key `typing-maniac:display:v1`). `SettingsPanel` is available from the menu gear and the pause menu; `HelpOverlay` opens from the menu button, `?`/`F1`, and the pause menu. Gameplay auto-pauses on window blur/tab hide and manually via `Esc` or the pause button, and resumes with Enter/Space/Escape or click; `R` retries directly from game over.
 
 ## Coding Conventions
 
@@ -138,7 +139,7 @@ Modern QoL state lives in small guarded localStorage helpers (`src/game/core/sto
 
 ## Testing
 
-- Unit-test pure models/rules (RNG, level rules, dictionary, word types, book stack, power windows, level summary, streak states, records/storage helpers) with Vitest; keep pure logic at ≥80% coverage (`npm run test:coverage`).
+- Unit-test pure models/rules (RNG, level rules, dictionary, word types, book stack, power windows, level summary, streak states, records/stats/settings/storage helpers) with Vitest; keep pure logic at ≥80% coverage (`npm run test:coverage`).
 - Playwright runs against a real preview build (`npm run build` with debug hooks enabled for tests); tests render to a canvas, so interact via logical 625×510 coordinates mapped to the canvas box.
 - Assert through `#game-status` data attributes and prefer `expect(...).toHaveAttribute(...)` over fixed sleeps.
 - Use `?seed=1` and (in test/dev builds) `?debugBooks=` / `?debugFlight=` / `?debugFast=1` for deterministic fast flows; verify visuals via screenshots when needed. With `debugFast` cap spawns at 900ms and descent at 3s so level-complete typing tests need `data-active-words > 0` rather than exactly `1`; keep descent >=3s so words do not expire mid-assertion on slow CI runners.

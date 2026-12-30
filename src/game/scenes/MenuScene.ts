@@ -1,10 +1,14 @@
 import Phaser from 'phaser';
 
 import { modernAssetKey, originalSoundKey } from '../assets/manifest';
-import { isMusicEnabled } from '../audio/audioSettings';
+import { getMusicVolume, isMusicEnabled } from '../audio/audioSettings';
 import { STAGE } from '../config/constants';
 import { loadGameRecords } from '../core/records';
+import { loadGameStats } from '../core/stats';
 import { createStageChrome } from '../ui/chrome';
+import { HelpOverlay } from '../ui/HelpOverlay';
+import { createPillButton } from '../ui/PillButton';
+import { SettingsPanel } from '../ui/SettingsPanel';
 import { configureStageCamera } from '../ui/stage';
 import { publishGameStatus } from '../ui/status';
 import { CSS, drawPanel, FONTS, hdTextStyle, PRIMARY_BUTTON } from '../ui/theme';
@@ -24,6 +28,8 @@ type AdjustableSound = Phaser.Sound.BaseSound & { setVolume(value: number): unkn
 export class MenuScene extends Phaser.Scene {
   private menuMusic?: AdjustableSound;
   private starting = false;
+  private settingsPanel?: SettingsPanel;
+  private helpOverlay?: HelpOverlay;
 
   constructor() {
     super('MenuScene');
@@ -31,6 +37,8 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     this.starting = false;
+    this.settingsPanel = undefined;
+    this.helpOverlay = undefined;
     configureStageCamera(this);
     publishGameStatus({ phase: 'menu' });
     this.cameras.main.setBackgroundColor('#071014');
@@ -43,9 +51,9 @@ export class MenuScene extends Phaser.Scene {
 
     this.createHero();
     createStageChrome(this, {
-      onMusicToggle: (enabled) => {
-        this.menuMusic?.setVolume(enabled ? MENU_MUSIC_VOLUME : 0);
-      },
+      showSettings: true,
+      onSettings: () => this.openSettings(),
+      onMusicToggle: () => this.updateMenuMusicVolume(),
     });
     this.attachInput();
     this.startMenuMusic();
@@ -209,10 +217,47 @@ export class MenuScene extends Phaser.Scene {
         .setDepth(2)
         .setAlpha(0.95);
     }
+
+    const stats = loadGameStats();
+    if (stats.gamesPlayed > 0) {
+      this.add
+        .text(
+          centerX,
+          344,
+          `GAMES ${stats.gamesPlayed}  ·  WORDS ${stats.totalWords}  ·  BEST STREAK ${stats.bestStreak}  ·  ACC ${stats.bestAccuracy}%`,
+          hdTextStyle({
+            fontFamily: FONTS.ui,
+            fontSize: '9px',
+            color: CSS.paperDim,
+            letterSpacing: 0.8,
+          }),
+        )
+        .setOrigin(0.5)
+        .setDepth(2)
+        .setAlpha(0.9);
+    }
+
+    createPillButton(this, {
+      x: centerX,
+      y: 390,
+      width: 158,
+      height: 30,
+      label: 'HOW TO PLAY',
+      fontSize: '10px',
+      onClick: () => this.openHelp(),
+    }).setDepth(10);
   }
 
   private attachInput(): void {
     const startOnKey = (event: KeyboardEvent): void => {
+      if (this.settingsPanel || this.helpOverlay) {
+        return;
+      }
+      if (event.key === '?' || event.key === 'F1') {
+        event.preventDefault();
+        this.openHelp();
+        return;
+      }
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         this.startGame();
@@ -221,10 +266,46 @@ export class MenuScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', startOnKey);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.keyboard?.off('keydown', startOnKey);
+      this.settingsPanel?.destroy();
+      this.settingsPanel = undefined;
+      this.helpOverlay?.destroy();
+      this.helpOverlay = undefined;
       this.menuMusic?.stop();
       this.menuMusic?.destroy();
       this.menuMusic = undefined;
     });
+  }
+
+  private openSettings(): void {
+    if (this.settingsPanel || this.helpOverlay) {
+      return;
+    }
+    this.settingsPanel = new SettingsPanel(this, {
+      onChange: () => this.updateMenuMusicVolume(),
+      onClose: () => {
+        this.settingsPanel = undefined;
+        publishGameStatus({ phase: 'menu' });
+      },
+    });
+    publishGameStatus({ phase: 'menu', overlay: 'settings' });
+  }
+
+  private openHelp(): void {
+    if (this.settingsPanel || this.helpOverlay) {
+      return;
+    }
+    this.helpOverlay = new HelpOverlay(this, {
+      onClose: () => {
+        this.helpOverlay = undefined;
+        publishGameStatus({ phase: 'menu' });
+      },
+    });
+    publishGameStatus({ phase: 'menu', overlay: 'help' });
+  }
+
+  private updateMenuMusicVolume(): void {
+    const volume = isMusicEnabled() ? MENU_MUSIC_VOLUME * getMusicVolume() : 0;
+    this.menuMusic?.setVolume(volume);
   }
 
   private startMenuMusic(): void {
@@ -234,7 +315,7 @@ export class MenuScene extends Phaser.Scene {
     }
     this.menuMusic = this.sound.add(key, {
       loop: true,
-      volume: isMusicEnabled() ? MENU_MUSIC_VOLUME : 0,
+      volume: isMusicEnabled() ? MENU_MUSIC_VOLUME * getMusicVolume() : 0,
     }) as AdjustableSound;
     this.menuMusic.play();
   }

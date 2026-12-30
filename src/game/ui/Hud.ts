@@ -8,6 +8,7 @@ import {
   originalSpriteTexture,
 } from '../assets/manifest';
 import { GAME_CONFIG, STAGE, WORLD } from '../config/constants';
+import { isHighContrast, isReducedMotion } from '../core/displaySettings';
 import { COLORS, CSS, drawPanel, FONTS, hdTextStyle } from './theme';
 
 const TOWER_GOOD_FRAMES = 15;
@@ -65,6 +66,8 @@ export class OriginalHud {
 
   private readonly goodBadge: Phaser.GameObjects.Container;
   private readonly badBadge: Phaser.GameObjects.Container;
+  private readonly goodBadgeGraphics: Phaser.GameObjects.Graphics;
+  private readonly badBadgeGraphics: Phaser.GameObjects.Graphics;
   private readonly arrowGoodText: Phaser.GameObjects.Text;
   private readonly arrowBadText: Phaser.GameObjects.Text;
 
@@ -147,6 +150,7 @@ export class OriginalHud {
       'good',
     );
     this.goodBadge = goodBadge.container;
+    this.goodBadgeGraphics = goodBadge.graphics;
     this.arrowGoodText = goodBadge.text;
     const badBadge = this.createPercentBadge(
       postX - BADGE_GAP - BADGE_WIDTH / 2,
@@ -154,6 +158,7 @@ export class OriginalHud {
       'bad',
     );
     this.badBadge = badBadge.container;
+    this.badBadgeGraphics = badBadge.graphics;
     this.arrowBadText = badBadge.text;
 
     const indicatorGoodFrame = ORIGINAL_SPRITE_FRAMES['indicatorGood.1'];
@@ -247,14 +252,47 @@ export class OriginalHud {
     x: number,
     y: number,
     kind: 'good' | 'bad',
-  ): { container: Phaser.GameObjects.Container; text: Phaser.GameObjects.Text } {
+  ): {
+    container: Phaser.GameObjects.Container;
+    text: Phaser.GameObjects.Text;
+    graphics: Phaser.GameObjects.Graphics;
+  } {
     const container = this.scene.add.container(x, y).setDepth(8);
     const graphics = this.scene.add.graphics();
-    const accent = kind === 'good' ? COLORS.good : COLORS.bad;
-    const fillTop = kind === 'good' ? 0x17382b : 0x3a1d1b;
-    const fillBottom = kind === 'good' ? 0x0a1b15 : 0x1d0c0b;
+    this.drawPercentBadge(graphics, kind);
 
-    graphics.lineStyle(6, accent, 0.14);
+    const text = this.scene.add
+      .text(
+        0,
+        0,
+        '%0',
+        hdTextStyle({
+          fontFamily: FONTS.display,
+          fontSize: '12px',
+          color: this.percentBadgeTextColor(kind),
+          letterSpacing: 0.4,
+        }),
+      )
+      .setOrigin(0.5);
+    container.add([graphics, text]);
+    return { container, text, graphics };
+  }
+
+  private drawPercentBadge(graphics: Phaser.GameObjects.Graphics, kind: 'good' | 'bad'): void {
+    const highContrast = isHighContrast();
+    const accent =
+      kind === 'good'
+        ? highContrast
+          ? 0x00ff66
+          : COLORS.good
+        : highContrast
+          ? 0xff3333
+          : COLORS.bad;
+    const fillTop = highContrast ? 0x000000 : kind === 'good' ? 0x17382b : 0x3a1d1b;
+    const fillBottom = highContrast ? 0x000000 : kind === 'good' ? 0x0a1b15 : 0x1d0c0b;
+
+    graphics.clear();
+    graphics.lineStyle(6, accent, highContrast ? 0.25 : 0.14);
     graphics.strokeRoundedRect(
       -BADGE_WIDTH / 2 - 2,
       -BADGE_HEIGHT / 2 - 2,
@@ -270,33 +308,32 @@ export class OriginalHud {
       radius: 8,
       fillTop,
       fillBottom,
-      fillAlpha: 0.96,
+      fillAlpha: highContrast ? 1 : 0.96,
       border: accent,
-      borderAlpha: 0.88,
-      borderWidth: 1.4,
-      shadowAlpha: 0.35,
-      highlight: false,
+      borderAlpha: highContrast ? 1 : 0.88,
+      borderWidth: highContrast ? 2.4 : 1.4,
+      shadowAlpha: highContrast ? 0 : 0.35,
+      highlight: !highContrast,
     });
     // Accent strip on the side facing the LIMIT post.
-    graphics.fillStyle(accent, 0.9);
+    graphics.fillStyle(accent, highContrast ? 1 : 0.9);
     const stripX = kind === 'good' ? -BADGE_WIDTH / 2 + 4 : BADGE_WIDTH / 2 - 6.5;
     graphics.fillRoundedRect(stripX, -BADGE_HEIGHT / 2 + 6, 2.5, BADGE_HEIGHT - 12, 1.25);
+  }
 
-    const text = this.scene.add
-      .text(
-        0,
-        0,
-        '%0',
-        hdTextStyle({
-          fontFamily: FONTS.display,
-          fontSize: '12px',
-          color: kind === 'good' ? '#dcff8c' : '#ff9d90',
-          letterSpacing: 0.4,
-        }),
-      )
-      .setOrigin(0.5);
-    container.add([graphics, text]);
-    return { container, text };
+  private percentBadgeTextColor(kind: 'good' | 'bad'): string {
+    if (isHighContrast()) {
+      return '#ffffff';
+    }
+    return kind === 'good' ? '#dcff8c' : '#ff9d90';
+  }
+
+  /** Re-applies the current high-contrast palette to existing LIMIT badges. */
+  refreshTheme(): void {
+    this.drawPercentBadge(this.goodBadgeGraphics, 'good');
+    this.drawPercentBadge(this.badBadgeGraphics, 'bad');
+    this.arrowGoodText.setColor(this.percentBadgeTextColor('good'));
+    this.arrowBadText.setColor(this.percentBadgeTextColor('bad'));
   }
 
   private drawLimitSign(): void {
@@ -384,6 +421,11 @@ export class OriginalHud {
     if (this.displayedScore === score) {
       return;
     }
+    if (isReducedMotion()) {
+      this.displayedScore = score;
+      this.scoreText.setText(String(score));
+      return;
+    }
     const proxy = { value: this.displayedScore };
     this.scoreTween = this.scene.tweens.add({
       targets: proxy,
@@ -436,6 +478,10 @@ export class OriginalHud {
     const updateBlink = !decreasing;
     if (decreasing) {
       this.stopBlinking();
+    }
+    if (isReducedMotion()) {
+      this.applyRatios(goodRatio, badRatio, updateBlink);
+      return;
     }
 
     const fromGood = this.goodRatio;
@@ -531,6 +577,9 @@ export class OriginalHud {
       previous.remove();
     }
     container.x = baseX;
+    if (isReducedMotion()) {
+      return;
+    }
     const proxy = { t: 0 };
     const tween = this.scene.tweens.add({
       targets: proxy,

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 
 import { STAGE } from '../config/constants';
+import { isReducedMotion } from '../core/displaySettings';
 import type { LevelSummary } from '../scoring/levelSummary';
 import { PressEnterPrompt } from './PressEnterPrompt';
 import { COLORS, CSS, drawPanel, FONTS, hdTextStyle } from './theme';
@@ -179,8 +180,12 @@ export class LevelCompleteOverlay {
     this.values.perfectBonus.setText(padValue(0, summary.perfectBonus));
     this.values.total.setText(padValue(0, summary.total));
 
-    this.startIntro();
-    this.startCountUp();
+    if (isReducedMotion()) {
+      this.skip();
+    } else {
+      this.startIntro();
+      this.startCountUp();
+    }
   }
 
   get isReady(): boolean {

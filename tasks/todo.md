@@ -23,6 +23,9 @@
 - QoL fixes: `LIMIT` towers/bars/badges animate on increase (250ms) and decrease (800ms); power-book stack spacing increased to 20px so labels no longer overlap; shelf/hint repositioned to fit.
 - Loading card: first Play click shows a modern `LOADING LIBRARY` progress card (`GameLoadingOverlay`) while gameplay assets lazy-load; skipped on replays when cached.
 - HD sprites: original gameplay sprites upscaled 2x with Lanczos + 256-colour quantization, packed into 14 sheets (4096px-capped, characters split into 3 parts) at ~1.4 MB total; drawn at 0.5 scale to match the 2x backing canvas.
+- Pause & overlays: manual pause (`Esc` / chrome button, never letter keys) with Resume/Restart/Settings/How to Play/Quit, shared `PillButton`, `SettingsPanel` (menu gear + pause), `HelpOverlay` (menu button, `?`/`F1`, pause), and `R` retry on game over.
+- Settings & accessibility: persisted music/effects volume sliders alongside quick toggles (`typing-maniac:audio:v1`), reduced-motion (skips big intros/bounces/pulses/wiggles), high-contrast word cards/LIMIT badges/power-book labels applied live (`typing-maniac:display:v1`).
+- Lifetime stats: persisted games played, total words, best streak, best accuracy, total score (`typing-maniac:stats:v1`); shown on menu and game-over run summary with `+X over previous best`.
 
 ## Verification
 

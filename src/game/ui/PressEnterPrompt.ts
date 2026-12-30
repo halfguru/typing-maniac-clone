@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 
+import { isReducedMotion } from '../core/displaySettings';
 import { CSS, FONTS, hdTextStyle } from './theme';
 
 /**
@@ -58,7 +59,8 @@ export class PressEnterPrompt {
   }
 
   private startPulse(trackTween: (tween: Phaser.Tweens.Tween) => void): void {
-    if (this.pulseTween) {
+    if (this.pulseTween || isReducedMotion()) {
+      this.keyText.setAlpha(1);
       return;
     }
     this.keyText.setAlpha(1);

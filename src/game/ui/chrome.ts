@@ -10,11 +10,15 @@ import { STAGE } from '../config/constants';
 import { COLORS, drawPanel } from './theme';
 
 type ToggleKind = 'music' | 'effects';
-type ControlKind = ToggleKind | 'fullscreen' | 'abort';
+type ControlKind = ToggleKind | 'fullscreen' | 'pause' | 'settings' | 'abort';
 
 export interface StageChromeOptions {
   readonly showAbort?: boolean;
+  readonly showPause?: boolean;
+  readonly showSettings?: boolean;
   readonly onAbort?: () => void;
+  readonly onPause?: () => void;
+  readonly onSettings?: () => void;
   readonly onMusicToggle?: (enabled: boolean) => void;
   readonly onEffectsToggle?: (enabled: boolean) => void;
 }
@@ -22,6 +26,9 @@ export interface StageChromeOptions {
 const BUTTON_SIZE = 26;
 const BUTTON_Y = 25;
 const BUTTON_X: Record<ControlKind, number> = {
+  // Pause is shown in gameplay and Settings in the menu, sharing this slot.
+  pause: 470,
+  settings: 470,
   fullscreen: 502,
   music: 534,
   effects: 566,
@@ -46,12 +53,18 @@ function isEnabled(kind: ToggleKind): boolean {
 
 /**
  * Draws the modern stage frame/border and top-right control buttons
- * (music, effects, and optional abort). Controls are vector graphics so they
- * stay crisp at the HD render scale.
+ * (pause/settings, fullscreen, music, effects, and optional abort). Controls
+ * are vector graphics so they stay crisp at the HD render scale.
  */
 export function createStageChrome(scene: Phaser.Scene, options: StageChromeOptions = {}): void {
   drawFrame(scene);
 
+  if (options.showPause) {
+    createControlButton(scene, 'pause', options);
+  }
+  if (options.showSettings) {
+    createControlButton(scene, 'settings', options);
+  }
   createControlButton(scene, 'fullscreen', options);
   createControlButton(scene, 'music', options);
   createControlButton(scene, 'effects', options);
@@ -158,6 +171,26 @@ function drawIcon(icon: Phaser.GameObjects.Graphics, kind: ControlKind, enabled:
     icon.lineBetween(-8, 8, -3.5, 8);
     icon.lineBetween(8, 3.5, 8, 8);
     icon.lineBetween(8, 8, 3.5, 8);
+  } else if (kind === 'pause') {
+    icon.fillStyle(color, 1);
+    icon.fillRoundedRect(-6.5, -7.5, 4.2, 15, 1.5);
+    icon.fillRoundedRect(2.3, -7.5, 4.2, 15, 1.5);
+  } else if (kind === 'settings') {
+    icon.lineStyle(1.8, color, 1);
+    icon.strokeCircle(0, 0, 4.2);
+    icon.fillStyle(color, 1);
+    icon.fillCircle(0, 0, 1.6);
+    for (let index = 0; index < 8; index += 1) {
+      const angle = (index / 8) * Math.PI * 2;
+      const inner = 5.8;
+      const outer = 8.2;
+      icon.lineBetween(
+        Math.cos(angle) * inner,
+        Math.sin(angle) * inner,
+        Math.cos(angle) * outer,
+        Math.sin(angle) * outer,
+      );
+    }
   } else {
     icon.lineStyle(2.4, color, 1);
     icon.lineBetween(-5, -5, 5, 5);
@@ -184,7 +217,9 @@ function createControlButton(
   container.add([background, icon]);
 
   const getActive = (): boolean =>
-    kind === 'abort' || kind === 'fullscreen' ? true : isEnabled(kind);
+    kind === 'abort' || kind === 'fullscreen' || kind === 'pause' || kind === 'settings'
+      ? true
+      : isEnabled(kind);
 
   const redraw = (hover = false): void => {
     const active = getActive();
@@ -210,6 +245,14 @@ function createControlButton(
   hitZone.on('pointerdown', () => {
     if (kind === 'abort') {
       options.onAbort?.();
+      return;
+    }
+    if (kind === 'pause') {
+      options.onPause?.();
+      return;
+    }
+    if (kind === 'settings') {
+      options.onSettings?.();
       return;
     }
     if (kind === 'fullscreen') {

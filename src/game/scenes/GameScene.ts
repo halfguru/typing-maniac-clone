@@ -12,8 +12,10 @@ import { GameAudio, MUSIC_PRIORITY, musicCueForLevel } from '../audio/GameAudio'
 import { ACTIVE_WORD, STAGE, WORLD } from '../config/constants';
 import { maxWordsOnScreen, Rules, wordsToLevelUp, wordsToLose } from '../config/levelRules';
 import type { WordDictionary } from '../core/dictionary';
+import { isReducedMotion } from '../core/displaySettings';
 import { loadGameRecords, saveGameRecords, updateGameRecords } from '../core/records';
 import { ParkMillerRng } from '../core/rng';
+import { loadGameStats, saveGameStats, updateGameStats } from '../core/stats';
 import { BonusFlight } from '../gameplay/BonusFlight';
 import {
   BONUS_CRASH_X,
@@ -35,10 +37,12 @@ import { CharacterView } from '../ui/CharacterView';
 import { createStageChrome } from '../ui/chrome';
 import { GameLoadingOverlay } from '../ui/GameLoadingOverlay';
 import { GameOverOverlay } from '../ui/GameOverOverlay';
+import { HelpOverlay } from '../ui/HelpOverlay';
 import { OriginalHud } from '../ui/Hud';
 import { LevelCompleteOverlay } from '../ui/LevelCompleteOverlay';
 import { PauseOverlay } from '../ui/PauseOverlay';
 import { PowerBookShelf } from '../ui/PowerBookShelf';
+import { SettingsPanel } from '../ui/SettingsPanel';
 import { configureStageCamera } from '../ui/stage';
 import { publishGameStatus } from '../ui/status';
 import { CSS, FONTS, hdTextStyle } from '../ui/theme';
@@ -64,6 +68,9 @@ export class GameScene extends Phaser.Scene {
   private lostCount = 0;
   private wordsGeneratedThisLevel = 0;
   private pendingLevelBonus = 0;
+  private runWordsTyped = 0;
+  private runWrongSubmits = 0;
+  private runBestStreak = 0;
 
   private streak = new StreakModel();
 
@@ -88,6 +95,9 @@ export class GameScene extends Phaser.Scene {
   private bookHintDismissed = false;
   private pausedOverlay?: PauseOverlay;
   private resumeState: 'playing' | 'countdown' | null = null;
+  private settingsPanel?: SettingsPanel;
+  private helpOverlay?: HelpOverlay;
+  private activeOverlay?: 'settings' | 'help';
   private debugFast = false;
   private loadingOverlay?: GameLoadingOverlay;
   private keyHandler?: (event: KeyboardEvent) => void;
@@ -127,6 +137,9 @@ export class GameScene extends Phaser.Scene {
     this.lostCount = 0;
     this.wordsGeneratedThisLevel = 0;
     this.pendingLevelBonus = 0;
+    this.runWordsTyped = 0;
+    this.runWrongSubmits = 0;
+    this.runBestStreak = 0;
     this.streak = new StreakModel();
     this.books = [];
     this.pendingBonuses = 0;
@@ -141,6 +154,9 @@ export class GameScene extends Phaser.Scene {
     this.levelCompleteReady = false;
     this.bookHintDismissed = false;
     this.pausedOverlay = undefined;
+    this.settingsPanel = undefined;
+    this.helpOverlay = undefined;
+    this.activeOverlay = undefined;
     this.resumeState = null;
     this.time.paused = false;
     this.tweens.resumeAll();
@@ -157,7 +173,9 @@ export class GameScene extends Phaser.Scene {
     });
     createStageChrome(this, {
       showAbort: true,
+      showPause: true,
       onAbort: () => this.returnToMenu(),
+      onPause: () => this.pauseGame(false),
       onMusicToggle: () => this.audio.refreshMusic(),
     });
     this.attachInput();
@@ -186,6 +204,7 @@ export class GameScene extends Phaser.Scene {
     const streakState = streak.kind === 'none' ? '' : streak.label;
     publishGameStatus({
       phase: this.state,
+      overlay: this.activeOverlay,
       level: this.level,
       score: this.score,
       streak: this.streak.streak,
@@ -267,6 +286,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private pauseForFocusLoss(): void {
+    this.pauseGame(true);
+  }
+
+  private pauseGame(autoPaused: boolean): void {
     if (this.state !== 'playing' && this.state !== 'countdown') {
       return;
     }
@@ -275,7 +298,15 @@ export class GameScene extends Phaser.Scene {
     this.time.paused = true;
     this.tweens.pauseAll();
     this.sound.pauseAll();
-    this.pausedOverlay = new PauseOverlay(this, () => this.resumeFromPause());
+    this.pausedOverlay?.destroy();
+    this.pausedOverlay = new PauseOverlay(this, {
+      autoPaused,
+      onResume: () => this.resumeFromPause(),
+      onRestart: () => this.restartGame(),
+      onQuit: () => this.returnToMenu(),
+      onSettings: () => this.openPauseSettings(),
+      onHelp: () => this.openPauseHelp(),
+    });
     this.publishStatus();
   }
 
@@ -283,6 +314,9 @@ export class GameScene extends Phaser.Scene {
     if (this.state !== 'paused' || !this.resumeState) {
       return;
     }
+    this.closeSettingsPanels();
+    this.closeHelpOverlays();
+    this.activeOverlay = undefined;
     const nextState = this.resumeState;
     this.resumeState = null;
     this.pausedOverlay?.destroy();
@@ -292,6 +326,64 @@ export class GameScene extends Phaser.Scene {
     this.sound.resumeAll();
     this.state = nextState;
     this.publishStatus();
+  }
+
+  private restartGame(): void {
+    this.closeSettingsPanels();
+    this.closeHelpOverlays();
+    this.scene.restart();
+  }
+
+  private openPauseSettings(): void {
+    if (this.state !== 'paused' || !this.pausedOverlay || this.activeOverlay) {
+      return;
+    }
+    this.settingsPanel = new SettingsPanel(this, {
+      onChange: () => this.applySettingsChange(),
+      onClose: () => {
+        this.settingsPanel = undefined;
+        this.activeOverlay = undefined;
+        this.publishStatus();
+      },
+    });
+    this.activeOverlay = 'settings';
+    this.publishStatus();
+  }
+
+  private openPauseHelp(): void {
+    if (this.state !== 'paused' || !this.pausedOverlay || this.activeOverlay) {
+      return;
+    }
+    this.helpOverlay = new HelpOverlay(this, {
+      onClose: () => {
+        this.helpOverlay = undefined;
+        this.activeOverlay = undefined;
+        this.publishStatus();
+      },
+    });
+    this.activeOverlay = 'help';
+    this.publishStatus();
+  }
+
+  private applySettingsChange(): void {
+    this.audio.refreshMusic();
+    this.hud.refreshTheme();
+    for (const book of this.books) {
+      book.refreshTheme();
+    }
+    for (const word of this.words) {
+      word.refreshTheme();
+    }
+  }
+
+  private closeSettingsPanels(): void {
+    this.settingsPanel?.destroy();
+    this.settingsPanel = undefined;
+  }
+
+  private closeHelpOverlays(): void {
+    this.helpOverlay?.destroy();
+    this.helpOverlay = undefined;
   }
 
   private cleanup(): void {
@@ -310,6 +402,9 @@ export class GameScene extends Phaser.Scene {
     this.tweens.resumeAll();
     this.pausedOverlay?.destroy();
     this.pausedOverlay = undefined;
+    this.closeSettingsPanels();
+    this.closeHelpOverlays();
+    this.activeOverlay = undefined;
     this.resumeState = null;
     if (this.keyHandler) {
       this.input.keyboard?.off('keydown', this.keyHandler);
@@ -498,7 +593,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleKeyDown(event: KeyboardEvent): void {
+    if (this.activeOverlay) {
+      return;
+    }
+
     if (this.state === 'paused') {
+      if (event.key === '?' || event.key === 'F1') {
+        event.preventDefault();
+        this.openPauseHelp();
+        return;
+      }
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
         event.preventDefault();
         this.resumeFromPause();
@@ -519,9 +623,22 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.state === 'gameOver') {
+      if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        this.restartGame();
+        return;
+      }
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         this.returnToMenu();
+      }
+      return;
+    }
+
+    if (this.state === 'countdown') {
+      if (!(event.ctrlKey || event.metaKey || event.altKey) && event.key === 'Escape') {
+        event.preventDefault();
+        this.pauseGame(false);
       }
       return;
     }
@@ -531,6 +648,13 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+
+    // Escape pauses; letter keys must stay reserved for typing words.
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.pauseGame(false);
       return;
     }
 
@@ -696,8 +820,10 @@ export class GameScene extends Phaser.Scene {
 
     this.words = this.words.filter((candidate) => candidate !== word);
     this.correctCount += 1;
+    this.runWordsTyped += 1;
 
     const streakState = this.streak.notifyCorrectWord();
+    this.runBestStreak = Math.max(this.runBestStreak, this.streak.streak);
     const gained = computeWordScore(this.level, word.word.length, streakState.extraPoints);
     this.score += gained;
     this.audio.playSfx(streakState.sound);
@@ -714,6 +840,7 @@ export class GameScene extends Phaser.Scene {
 
   private handleWrongSubmission(typed: string): void {
     this.wrongSubmitCount += 1;
+    this.runWrongSubmits += 1;
     this.audio.playSfx('erra palabra b');
     const streakState = this.streak.notifyWrongSubmission();
 
@@ -1127,9 +1254,11 @@ export class GameScene extends Phaser.Scene {
     this.clearPowerEffects();
     this.clearAllWords();
     this.clearActiveInput();
-    const lossDelayMs = this.characterView.playLossAnimation(this.rng.nextIntRange(0, 1), (cue) =>
-      this.audio.playSfx(cue),
-    );
+    const lossDelayMs = isReducedMotion()
+      ? 0
+      : this.characterView.playLossAnimation(this.rng.nextIntRange(0, 1), (cue) =>
+          this.audio.playSfx(cue),
+        );
     this.characterView.hideHands();
 
     const goodTarget = Rules.wordsToLevelUp.valueWithoutDeviation(this.level);
@@ -1147,6 +1276,23 @@ export class GameScene extends Phaser.Scene {
       saveGameRecords(updated.records);
     }
 
+    const accuracy =
+      this.runWordsTyped + this.runWrongSubmits > 0
+        ? Math.round((this.runWordsTyped / (this.runWordsTyped + this.runWrongSubmits)) * 100)
+        : 0;
+    const previousStats = loadGameStats();
+    const updatedStats = updateGameStats(previousStats, {
+      score: this.score,
+      wordsTyped: this.runWordsTyped,
+      bestStreak: this.runBestStreak,
+      accuracy,
+    });
+    saveGameStats(updatedStats);
+    const scoreDelta =
+      previousRecords.bestScore > 0 && this.score > previousRecords.bestScore
+        ? this.score - previousRecords.bestScore
+        : 0;
+
     this.gameOverOverlay?.destroy();
     this.gameOverOverlay = new GameOverOverlay(
       this,
@@ -1155,6 +1301,12 @@ export class GameScene extends Phaser.Scene {
       this.score,
       updated.isNewBestScore,
       lossDelayMs,
+      {
+        scoreDelta,
+        wordsTyped: this.runWordsTyped,
+        bestStreak: this.runBestStreak,
+        accuracy,
+      },
     );
   }
 

@@ -29,8 +29,10 @@ Words fall from the top of the library. Type them before they hit the floor!
 - **Submit:** `Enter` or `Space`
 - **Delete:** `Backspace`
 - Max active input: 10 letters
-- **Controls:** top-right buttons toggle fullscreen, music/effects; the `X` button aborts a run back to the menu
-- **Auto-pause:** switching tabs or losing window focus pauses the game; press `Enter`/`Space`/`Escape` or click to resume
+- **Pause:** `Esc` or the pause button opens Resume / Restart / Settings / How to Play / Quit; `Enter`/`Space`/`Escape` resumes
+- **Retry:** press `R` on the Game Over screen to retry instantly
+- **Controls:** top-right buttons open Settings (menu) or Pause (gameplay), toggle fullscreen and music/effects; the `X` button aborts a run back to the menu
+- **Auto-pause:** switching tabs or losing window focus also pauses the game
 
 ### Modern HD Presentation
 
@@ -41,7 +43,7 @@ The gameplay rules and timings stay faithful to the original Flash game, while t
 - Modern glass-and-brass HUD cards, frame, control buttons, `LIMIT` sign, vector keycaps, paper word cards, `SPECIAL` power-book shelf/callout, animated level-complete summary (with happy/sad face beat), and animated game-over panel
 - Original-style transition animations: level card wiggle, score count-up, and HUD progress retraction when starting the next level
 - Original character/hand/typewriter animations, book tags, paper towers, arrows, indicators, and effects retained for gameplay fidelity
-- Modern quality-of-life: persistent personal best score/level, `NEW BEST!` game-over badge, auto-pause on focus loss, remembered audio settings, and a fullscreen toggle
+- Modern quality-of-life: persistent personal bests and lifetime stats (games, words, best streak, accuracy), `NEW BEST!` badge and `+X over previous best`, Settings panel with volume sliders, reduced-motion and high-contrast modes, How to Play overlay, manual pause menu with restart/quit, `R` retry, auto-pause on focus loss, remembered audio settings, and a fullscreen toggle
 
 ### Original Mechanics
 

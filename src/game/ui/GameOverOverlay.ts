@@ -2,10 +2,18 @@ import type Phaser from 'phaser';
 
 import type { OriginalTexts } from '../assets/data';
 import { STAGE } from '../config/constants';
+import { isReducedMotion } from '../core/displaySettings';
 import { PressEnterPrompt } from './PressEnterPrompt';
 import { COLORS, CSS, drawPanel, FONTS, hdTextStyle } from './theme';
 
 const DROP_DURATION_MS = 680;
+
+export interface GameOverRunSummary {
+  readonly scoreDelta: number;
+  readonly wordsTyped: number;
+  readonly bestStreak: number;
+  readonly accuracy: number;
+}
 
 /**
  * Modern equivalent of the original `MCHasPerdidoCartel` game-over sign:
@@ -28,6 +36,7 @@ export class GameOverOverlay {
     score: number,
     newBest = false,
     delayMs = 0,
+    runSummary?: GameOverRunSummary,
   ) {
     this.scene = scene;
     const centerX = STAGE.width / 2;
@@ -167,8 +176,60 @@ export class GameOverOverlay {
       );
     }
 
-    this.prompt = new PressEnterPrompt(scene, panelY + panelHeight - 36);
+    if (runSummary) {
+      if (runSummary.scoreDelta > 0) {
+        this.panel.add(
+          scene.add
+            .text(
+              0,
+              panelY + 180,
+              `+${runSummary.scoreDelta.toLocaleString('en-US')} OVER PREVIOUS BEST`,
+              hdTextStyle({
+                fontFamily: FONTS.ui,
+                fontSize: '9px',
+                fontStyle: 'bold',
+                color: CSS.amber,
+                letterSpacing: 1.1,
+              }),
+            )
+            .setOrigin(0.5),
+        );
+      }
+      this.panel.add(
+        scene.add
+          .text(
+            0,
+            panelY + 198,
+            `WORDS ${runSummary.wordsTyped}  ·  BEST STREAK ${runSummary.bestStreak}  ·  ACCURACY ${runSummary.accuracy}%`,
+            hdTextStyle({
+              fontFamily: FONTS.ui,
+              fontSize: '9px',
+              color: CSS.paperDim,
+              letterSpacing: 0.5,
+            }),
+          )
+          .setOrigin(0.5),
+      );
+    }
+
+    this.prompt = new PressEnterPrompt(scene, panelY + panelHeight - 48);
     this.panel.add(this.prompt.container);
+    this.panel.add(
+      scene.add
+        .text(
+          0,
+          panelY + panelHeight - 22,
+          'OR PRESS R TO RETRY',
+          hdTextStyle({
+            fontFamily: FONTS.ui,
+            fontSize: '8px',
+            fontStyle: 'bold',
+            color: CSS.muted,
+            letterSpacing: 1.2,
+          }),
+        )
+        .setOrigin(0.5),
+    );
 
     this.startIntro(centerX, centerY, delayMs);
   }
@@ -187,6 +248,12 @@ export class GameOverOverlay {
   }
 
   private startIntro(centerX: number, centerY: number, delayMs: number): void {
+    if (isReducedMotion()) {
+      this.backdrop.setAlpha(0.66);
+      this.panel.setAlpha(1).setPosition(centerX, centerY);
+      this.prompt.show(true, (tween) => this.track(tween));
+      return;
+    }
     this.panel.setAlpha(0);
     this.track(
       this.scene.tweens.add({

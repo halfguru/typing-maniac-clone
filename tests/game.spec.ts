@@ -9,10 +9,27 @@ const STAGE_WIDTH = 625;
 const STAGE_HEIGHT = 510;
 const PLAY_BUTTON = { x: 320, y: 258 };
 const CONTROLS = {
+  settings: { x: 470, y: 24 },
+  pause: { x: 470, y: 24 },
   music: { x: 534, y: 24 },
   effects: { x: 566, y: 24 },
   abort: { x: 598, y: 24 },
 } as const;
+const PAUSE_BUTTONS = {
+  resume: { x: 312, y: 197 },
+  restart: { x: 312, y: 241 },
+  settings: { x: 312, y: 283 },
+  help: { x: 312, y: 325 },
+  quit: { x: 312, y: 367 },
+} as const;
+const SETTINGS_UI = {
+  musicHalf: { x: 312, y: 173 },
+  effectsQuarter: { x: 230, y: 231 },
+  reducedMotion: { x: 446, y: 283 },
+  highContrast: { x: 446, y: 337 },
+  close: { x: 312, y: 413 },
+} as const;
+const MENU_HELP_BUTTON = { x: 312, y: 390 };
 const SEEDED_URL = '/?seed=1&debugFast=1';
 const REAL_TIMING_URL = '/?seed=1';
 
@@ -208,13 +225,118 @@ test.describe('Typing Maniac original recreation', () => {
     await openMenu(page);
     await clickCanvas(page, CONTROLS.music.x, CONTROLS.music.y);
     await clickCanvas(page, CONTROLS.effects.x, CONTROLS.effects.y);
-    await expect.poll(audioSettings).toEqual({ music: false, effects: false });
+    await expect.poll(audioSettings).toMatchObject({ music: false, effects: false });
 
     await startPlaying(page);
     await clickCanvas(page, CONTROLS.music.x, CONTROLS.music.y);
     await clickCanvas(page, CONTROLS.effects.x, CONTROLS.effects.y);
-    await expect.poll(audioSettings).toEqual({ music: true, effects: true });
+    await expect.poll(audioSettings).toMatchObject({ music: true, effects: true });
     await clickCanvas(page, CONTROLS.abort.x, CONTROLS.abort.y);
+    await expect(status(page)).toHaveAttribute('data-phase', 'menu', { timeout: 5000 });
+
+    expect(errors).toEqual([]);
+  });
+
+  test('menu help overlay opens from button and F1, closes with Escape/Enter', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await openMenu(page);
+    await clickCanvas(page, MENU_HELP_BUTTON.x, MENU_HELP_BUTTON.y);
+    await expect(status(page)).toHaveAttribute('data-overlay', 'help');
+    await page.screenshot({ path: 'tests/screenshots/help.png' });
+
+    await page.keyboard.press('Escape');
+    await expect.poll(() => status(page).getAttribute('data-overlay')).toBeNull();
+    await expect(status(page)).toHaveAttribute('data-phase', 'menu');
+
+    await page.keyboard.press('F1');
+    await expect(status(page)).toHaveAttribute('data-overlay', 'help');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => status(page).getAttribute('data-overlay')).toBeNull();
+    await expect(status(page)).toHaveAttribute('data-phase', 'menu');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('settings panel adjusts volumes/accessibility and persists', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const audioSettings = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('typing-maniac:audio:v1') ?? 'null'));
+    const displaySettings = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('typing-maniac:display:v1') ?? 'null'));
+
+    await openMenu(page);
+    await clickCanvas(page, CONTROLS.settings.x, CONTROLS.settings.y);
+    await expect(status(page)).toHaveAttribute('data-overlay', 'settings');
+
+    await clickCanvas(page, SETTINGS_UI.musicHalf.x, SETTINGS_UI.musicHalf.y);
+    await clickCanvas(page, SETTINGS_UI.effectsQuarter.x, SETTINGS_UI.effectsQuarter.y);
+    await clickCanvas(page, SETTINGS_UI.highContrast.x, SETTINGS_UI.highContrast.y);
+    await clickCanvas(page, SETTINGS_UI.reducedMotion.x, SETTINGS_UI.reducedMotion.y);
+    await expect.poll(audioSettings).toEqual({
+      music: true,
+      effects: true,
+      musicVolume: 0.5,
+      effectsVolume: 0.25,
+    });
+    await expect.poll(displaySettings).toEqual({ reducedMotion: true, highContrast: true });
+    await page.screenshot({ path: 'tests/screenshots/settings.png' });
+
+    await clickCanvas(page, SETTINGS_UI.close.x, SETTINGS_UI.close.y);
+    await expect.poll(() => status(page).getAttribute('data-overlay')).toBeNull();
+    await expect(status(page)).toHaveAttribute('data-phase', 'menu');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('manual pause supports settings/help overlays, restart, quit, and resume', async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await openMenu(page);
+    await startPlaying(page);
+    await expect(status(page)).toHaveAttribute('data-active-words', '1', { timeout: 8000 });
+
+    await clickCanvas(page, CONTROLS.pause.x, CONTROLS.pause.y);
+    await expect(status(page)).toHaveAttribute('data-phase', 'paused');
+    await page.screenshot({ path: 'tests/screenshots/paused.png' });
+
+    await clickCanvas(page, PAUSE_BUTTONS.settings.x, PAUSE_BUTTONS.settings.y);
+    await expect(status(page)).toHaveAttribute('data-overlay', 'settings');
+    await clickCanvas(page, SETTINGS_UI.highContrast.x, SETTINGS_UI.highContrast.y);
+    await clickCanvas(page, SETTINGS_UI.close.x, SETTINGS_UI.close.y);
+    await expect.poll(() => status(page).getAttribute('data-overlay')).toBeNull();
+    await expect(status(page)).toHaveAttribute('data-phase', 'paused');
+
+    await clickCanvas(page, PAUSE_BUTTONS.help.x, PAUSE_BUTTONS.help.y);
+    await expect(status(page)).toHaveAttribute('data-overlay', 'help');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => status(page).getAttribute('data-overlay')).toBeNull();
+    await expect(status(page)).toHaveAttribute('data-phase', 'paused');
+
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveAttribute('data-phase', 'playing');
+
+    await typeWord(page, await waitForActiveWord(page));
+    await expect
+      .poll(async () => Number(await status(page).getAttribute('data-score')))
+      .toBeGreaterThan(0);
+
+    await page.keyboard.press('Escape');
+    await expect(status(page)).toHaveAttribute('data-phase', 'paused');
+    await clickCanvas(page, PAUSE_BUTTONS.restart.x, PAUSE_BUTTONS.restart.y);
+    await expect(status(page)).toHaveAttribute('data-phase', 'playing', { timeout: 10000 });
+    await expect(status(page)).toHaveAttribute('data-score', '0');
+    await expect(status(page)).toHaveAttribute('data-level', '1');
+
+    await page.keyboard.press('Escape');
+    await expect(status(page)).toHaveAttribute('data-phase', 'paused');
+    await clickCanvas(page, PAUSE_BUTTONS.quit.x, PAUSE_BUTTONS.quit.y);
     await expect(status(page)).toHaveAttribute('data-phase', 'menu', { timeout: 5000 });
 
     expect(errors).toEqual([]);
@@ -256,11 +378,37 @@ test.describe('Typing Maniac original recreation', () => {
       JSON.parse(localStorage.getItem('typing-maniac:records:v1') ?? 'null'),
     );
     expect(saved).toEqual({ bestScore: 402, bestLevel: 1 });
+    const stats = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('typing-maniac:stats:v1') ?? 'null'),
+    );
+    expect(stats).toEqual({
+      gamesPlayed: 1,
+      totalWords: 1,
+      bestStreak: 1,
+      bestAccuracy: 100,
+      totalScore: 402,
+    });
     await page.screenshot({ path: 'tests/screenshots/game-over.png' });
 
     await page.keyboard.press('Enter');
     await expect(status(page)).toHaveAttribute('data-phase', 'menu', { timeout: 5000 });
     await page.screenshot({ path: 'tests/screenshots/menu-best.png' });
+
+    expect(errors).toEqual([]);
+  });
+
+  test('R retries directly from the game-over screen', async ({ page }) => {
+    test.setTimeout(45000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await openMenu(page);
+    await startPlaying(page);
+    await expect(status(page)).toHaveAttribute('data-phase', 'gameOver', { timeout: 25000 });
+    await page.keyboard.press('r');
+    await expect(status(page)).toHaveAttribute('data-phase', 'playing', { timeout: 10000 });
+    await expect(status(page)).toHaveAttribute('data-score', '0');
+    await expect(status(page)).toHaveAttribute('data-level', '1');
 
     expect(errors).toEqual([]);
   });

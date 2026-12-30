@@ -37,6 +37,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a modern `LOADING LIBRARY` progress card (`GameLoadingOverlay`) during the first Play click lazy-load; skipped on cached replays
 - Upscaled curated original gameplay sprites 2x (Lanczos, 256-colour palette) and packed them into 14 sheets capped at 4096px (`characters` split into `characters_1..3`); drawn at 0.5 scale for sharper HD rendering at ~1.4 MB total
 - Added `#game-status` `data-active-word-list` and stabilized the level/streak e2e test against spawn-vs-type RNG timing; `?debugFast=1` now caps descent at 3s
+
+### Added (QoL batch)
+
+- Manual pause via `Esc` or the chrome pause button with Resume, Restart, Settings, How to Play, and Quit to Menu actions; `R` retries directly from Game Over (letter keys like `P` remain reserved for typing)
+- Settings panel (menu gear and pause menu) with persisted music/effects volume sliders alongside the quick toggles, plus reduced-motion and high-contrast accessibility toggles applied live (`Hud`, `BookTag`, `FallingWord`, and overlays)
+- How to Play overlay (`HelpOverlay`) reachable from the menu button, `?`/`F1`, and the pause menu
+- Lifetime stats (`typing-maniac:stats:v1`): games played, total words, best streak, best accuracy, total score; menu stats line, game-over run summary, and `+X over previous best`
+- Shared `PillButton` UI helper and `#game-status` `data-overlay` (`settings`/`help`) for e2e assertions; unit tests for audio/display settings and stats (58 unit tests, 13 e2e tests)
 - Refactored `GameScene`: extracted `GameAudio` (music priority/SFX) and `CharacterView` (character/hands/keycaps/loss animations); extracted pure `WordMotion` + `computeWordScore` with unit tests
 - Rewrote `tasks/todo.md` / `tasks/lessons.md` and refreshed AGENTS/CONTRIBUTING/ORIGINAL_SPEC to match the current hybrid HD codebase
 - Successful-word scoring now counts up over the original 10-frame duration and wiggles the score card (restarting cleanly if more points arrive mid-count); level-complete prompt renders `PRESS <ENTER> TO CONTINUE` with a pulsing highlighted `<ENTER>`

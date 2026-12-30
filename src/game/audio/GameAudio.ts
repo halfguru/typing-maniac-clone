@@ -1,7 +1,12 @@
 import type Phaser from 'phaser';
 
 import { originalSoundKey } from '../assets/manifest';
-import { isEffectsEnabled, isMusicEnabled } from './audioSettings';
+import {
+  getEffectsVolume,
+  getMusicVolume,
+  isEffectsEnabled,
+  isMusicEnabled,
+} from './audioSettings';
 
 export const MUSIC_PRIORITY = {
   'typing maniac musica': 1,
@@ -66,6 +71,7 @@ export class GameAudio {
 
     const activeCue = isMusicEnabled() ? bestCue : null;
     if (activeCue === this.currentMusicCue) {
+      this.applyMusicVolume();
       return;
     }
 
@@ -78,8 +84,19 @@ export class GameAudio {
     if (!this.scene.cache.audio.exists(key)) {
       return;
     }
-    this.music = this.scene.sound.add(key, { loop: true, volume: 0.2 });
+    this.music = this.scene.sound.add(key, { loop: true, volume: 0.2 * getMusicVolume() });
     this.music.play();
+  }
+
+  private applyMusicVolume(): void {
+    if (!this.music || this.currentMusicCue === null) {
+      return;
+    }
+    const adjustable = this.music as Phaser.Sound.BaseSound & {
+      setVolume?: (value: number) => unknown;
+    };
+    const volume = isMusicEnabled() ? 0.2 * getMusicVolume() : 0;
+    adjustable.setVolume?.(volume);
   }
 
   stopMusic(): void {
@@ -98,7 +115,7 @@ export class GameAudio {
     if (!this.scene.cache.audio.exists(key)) {
       return;
     }
-    this.scene.sound.play(key, { volume });
+    this.scene.sound.play(key, { volume: volume * getEffectsVolume() });
   }
 
   destroy(): void {

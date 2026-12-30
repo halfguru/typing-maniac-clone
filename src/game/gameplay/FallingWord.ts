@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 
 import { GAME_CONFIG, STAGE } from '../config/constants';
+import { isHighContrast } from '../core/displaySettings';
 import { FONTS, hdTextStyle } from '../ui/theme';
 import type { WordTypeDefinition } from '../words/wordTypes';
 import { type GameRect, wordCollisionRect } from './geometry';
@@ -92,6 +93,13 @@ const BURNT_PALETTE: CardPalette = {
   bottom: 0x1a1513,
   border: 0x5c4a42,
   accent: 0x8a4a2e,
+};
+
+const HIGH_CONTRAST_PALETTE: CardPalette = {
+  top: 0x141414,
+  bottom: 0x000000,
+  border: 0xffffff,
+  accent: 0xffe600,
 };
 
 function cssColor(color: number): string {
@@ -346,6 +354,14 @@ export class FallingWord {
     this.layoutText(this.prefixLength);
   }
 
+  /** Re-reads the high-contrast preference for an existing falling word. */
+  refreshTheme(): void {
+    if (!this.active) {
+      return;
+    }
+    this.refreshAppearance();
+  }
+
   private paletteForState(): CardPalette {
     if (this.cardState === 'frozen' || this.cardState === 'frozenMatched') {
       return FROZEN_PALETTE;
@@ -355,6 +371,9 @@ export class FallingWord {
     }
     if (this.cardState === 'burnt') {
       return BURNT_PALETTE;
+    }
+    if (isHighContrast()) {
+      return HIGH_CONTRAST_PALETTE;
     }
     return CARD_PALETTES[this.definition.kind] ?? NORMAL_PALETTE;
   }
@@ -368,13 +387,20 @@ export class FallingWord {
     const prefix = this.word.slice(0, prefixLength);
     const suffix = this.word.slice(prefixLength);
 
-    const normalColor = this.motion.frozen ? FROZEN_NORMAL_COLOR : this.definition.normalColor;
+    const highContrast = isHighContrast() && !this.motion.frozen;
+    const normalColor = this.motion.frozen
+      ? FROZEN_NORMAL_COLOR
+      : highContrast
+        ? 0xffffff
+        : this.definition.normalColor;
     const highlightColor = this.motion.frozen
       ? FROZEN_HIGHLIGHT_COLOR
-      : this.definition.highlightColor;
+      : highContrast
+        ? 0xffe600
+        : this.definition.highlightColor;
     const palette = this.paletteForState();
-    const stroke = palette.textStroke;
-    const strokeThickness = palette.textStrokeThickness ?? 0;
+    const stroke = highContrast ? '#000000' : palette.textStroke;
+    const strokeThickness = highContrast ? 2 : (palette.textStrokeThickness ?? 0);
 
     const applyStyle = (text: Phaser.GameObjects.Text, color: number): void => {
       text.setColor(cssColor(color));
@@ -445,7 +471,12 @@ export class FallingWord {
     this.card.fillRoundedRect(-halfWidth + 3, -halfHeight + 2, this.cardWidth - 6, 8, 4);
 
     // Border.
-    this.card.lineStyle(highlighted ? 2.1 : 1.4, palette.border, 0.95);
+    const highContrastBorder = isHighContrast() && this.cardState !== 'burnt';
+    this.card.lineStyle(
+      highContrastBorder ? 2.6 : highlighted ? 2.1 : 1.4,
+      palette.border,
+      highContrastBorder || highlighted ? 1 : 0.95,
+    );
     this.card.strokeRoundedRect(-halfWidth, -halfHeight, this.cardWidth, CARD_HEIGHT, 7);
 
     if (this.cardState === 'correct') {

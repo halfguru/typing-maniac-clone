@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 
 import { STAGE } from '../config/constants';
+import { isHighContrast } from '../core/displaySettings';
 import { FONTS, hdTextStyle } from '../ui/theme';
 import type { BookKind } from '../words/wordTypes';
 import { BOOK_FLY_TARGET_X } from './bookStack';
@@ -16,6 +17,13 @@ const BOOK_STYLES: Record<BookKind, BookStyle> = {
   ICE: { fill: 0x00a8ee, stroke: 0x006b9e, text: '#ffffff' },
   SLOW: { fill: 0xff9d1a, stroke: 0xb35f00, text: '#ffffff' },
   WIND: { fill: 0x8f5cff, stroke: 0x4e2aa8, text: '#ffe95c' },
+};
+
+const HIGH_CONTRAST_BOOK_STYLES: Record<BookKind, BookStyle> = {
+  FIRE: { fill: 0xc40000, stroke: 0xffffff, text: '#ffffff' },
+  ICE: { fill: 0x0057b8, stroke: 0xffffff, text: '#ffffff' },
+  SLOW: { fill: 0xffe600, stroke: 0x000000, text: '#000000' },
+  WIND: { fill: 0x7a1fd1, stroke: 0xffffff, text: '#ffffff' },
 };
 
 export const BOOK_NORMAL_WIDTH = 72;
@@ -143,12 +151,18 @@ export class BookTag {
     });
   }
 
+  /** Re-applies the current high-contrast palette to an existing book. */
+  refreshTheme(): void {
+    this.redraw();
+  }
+
   destroy(): void {
     this.container.destroy();
   }
 
   private redraw(): void {
-    const style = BOOK_STYLES[this.kind];
+    const highContrast = isHighContrast();
+    const style = highContrast ? HIGH_CONTRAST_BOOK_STYLES[this.kind] : BOOK_STYLES[this.kind];
     const width = this.selected ? BOOK_SELECTED_WIDTH : BOOK_NORMAL_WIDTH;
     const height = this.selected ? BOOK_SELECTED_HEIGHT : BOOK_NORMAL_HEIGHT;
 
@@ -163,7 +177,7 @@ export class BookTag {
     this.graphics.fillRoundedRect(-width / 2, -height / 2, width, height, 4);
 
     // Top gloss highlight.
-    this.graphics.fillStyle(0xffffff, 0.18);
+    this.graphics.fillStyle(0xffffff, highContrast ? 0.1 : 0.18);
     this.graphics.fillRoundedRect(
       -width / 2 + 3,
       -height / 2 + 2,
@@ -172,15 +186,23 @@ export class BookTag {
       3,
     );
 
-    // Border (brighter when selected/matched).
+    // Border (brighter when selected/matched; thicker in high contrast).
+    const borderWidth = highContrast ? (this.selected ? 3 : 2.4) : this.selected ? 2.5 : 1.5;
     this.graphics.lineStyle(
-      this.selected ? 2.5 : 1.5,
-      this.selected ? 0xffffff : style.stroke,
-      this.selected ? 0.95 : 1,
+      borderWidth,
+      highContrast ? style.stroke : this.selected ? 0xffffff : style.stroke,
+      highContrast || this.selected ? 0.98 : 1,
     );
     this.graphics.strokeRoundedRect(-width / 2, -height / 2, width, height, 4);
 
     this.label.setFontSize(this.selected ? 15 : 14);
     this.label.setColor(style.text);
+    if (highContrast && style.text === '#000000') {
+      this.label.setStroke('#ffffff', 0);
+    } else if (highContrast) {
+      this.label.setStroke('#000000', 2);
+    } else {
+      this.label.setStroke('transparent', 0);
+    }
   }
 }
