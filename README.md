@@ -171,7 +171,7 @@ pip install pillow   # required by scripts/pack-original-sprites.py
 node scripts/curate-original-assets.mjs
 ```
 
-The curation script packs curated frames into 12 spritesheets under `public/assets/original/sprites/sheets/`.
+The curation script packs curated frames into 2x-upscaled spritesheets under `public/assets/original/sprites/sheets/` (14 sheets, split where needed to stay under 4096px).
 
 FFDec's baked dynamic-text placeholder glyphs (such as the `M`s in the original typewriter-key frames) are avoided by not shipping those key sprites: the active-word display is drawn with modern vector keycaps in code.
 

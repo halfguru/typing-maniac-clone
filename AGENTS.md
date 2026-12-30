@@ -86,7 +86,7 @@ docs/ORIGINAL_SPEC.md         # Source-of-truth game spec
 - Pure game logic (`config/`, `core/`, `words/`, `scoring/`, `gameplay/geometry`) must stay framework-independent and unit-testable.
 - Scenes/views own Phaser objects and presentation.
 - Original balance/constants live in `src/game/config/levelRules.ts` and `constants.ts`; do not scatter magic numbers.
-- Use `originalSpriteTexture(...)`, `originalSpriteSheetKey(...)`, `originalSoundKey(...)`, `originalAssetUrl(...)`, `modernAssetKey(...)`, `modernAssetUrl(...)` from `src/game/assets/manifest.ts` for asset paths/keys. Sprite frames live in packed spritesheets (`ORIGINAL_SPRITE_SHEETS`), so every `scene.add.image` needs both texture key and frame index.
+- Use `originalSpriteTexture(...)`, `originalSpriteSheetKey(...)`, `originalSoundKey(...)`, `originalAssetUrl(...)`, `modernAssetKey(...)`, `modernAssetUrl(...)` from `src/game/assets/manifest.ts` for asset paths/keys. Sprite frames live in packed 2x supersampled spritesheets (`ORIGINAL_SPRITE_SHEETS`), so every `scene.add.image` needs texture key, frame index, and `.setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)` (0.5) to render at logical size.
 - Menu-critical assets (menu background + menu music) load in `BootScene` via `preloadMenuAssets`; gameplay spritesheets, background, and sounds load lazily in `GameScene.preload` via `preloadGameAssets`. When `needsGameAssetLoad` is true, `GameScene.preload` shows `GameLoadingOverlay` (and publishes `phase: 'loading'`) with load progress; replays from cache skip it.
 - Phaser 4 has no `resolution` config: HD sharpness comes from the larger backing canvas + `configureStageCamera()` zoom. Keep all scene objects authored in logical 625x510 coordinates.
 - Modern presentation lives in `src/game/ui/` (`theme.ts`, `chrome.ts`, `stage.ts`, `Hud.ts`), modern SVG backgrounds in `public/assets/modern/` (regenerate with `node scripts/generate-modern-assets.mjs`), and audio toggles in `src/game/audio/audioSettings.ts`.
@@ -101,7 +101,7 @@ docs/ORIGINAL_SPEC.md         # Source-of-truth game spec
   node scripts/curate-original-assets.mjs
   ```
 
-  Requires Python 3 with Pillow (`pip install pillow`), which `scripts/pack-original-sprites.py` uses to pack curated frames into 12 dimension-based spritesheets under `public/assets/original/sprites/sheets/`. Do not hand-edit generated manifests or curated files; change the curation/curation spec instead.
+  Requires Python 3 with Pillow (`pip install pillow`), which `scripts/pack-original-sprites.py` uses to pack curated frames into 2x Lanczos-upsampled, 256-colour palette spritesheets under `public/assets/original/sprites/sheets/` (14 sheets; sheets over 4096px are split into numbered parts such as `characters_1..3`). Do not hand-edit generated manifests or curated files; change the curation/curation spec instead.
 
 - FFDec bakes dynamic-text placeholder glyphs (`M`, `MMMM`, Spanish authoring text) into some exported PNGs (notably the original `teclas_*` typewriter-key frames). Those key frames are no longer curated; the active-word display uses modern vector keycaps drawn in code, which avoids the placeholder artifact entirely. Other dynamic text is overlaid/covered in code.
 - Original book sprites contain baked Spanish labels; `BookTag` renders English labels in code. Preserve English runtime text.

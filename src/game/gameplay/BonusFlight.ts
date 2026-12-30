@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 
 import {
+  ORIGINAL_SPRITE_DISPLAY_SCALE,
   ORIGINAL_SPRITE_FRAMES,
   originalSoundKey,
   type OriginalSpriteName,
@@ -44,7 +45,8 @@ export class BonusFlight {
     const texture = originalSpriteTexture('bonusPlane.1');
     this.image = scene.add
       .image(meta.offsetX, meta.offsetY, texture.key, texture.frame)
-      .setOrigin(0, 0);
+      .setOrigin(0, 0)
+      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE);
     this.container = scene.add
       .container(STAGE.holderX + options.worldX, STAGE.holderY + options.worldY, [this.image])
       .setDepth(25);

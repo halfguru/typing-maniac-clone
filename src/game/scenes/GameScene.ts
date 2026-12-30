@@ -1,7 +1,12 @@
 import Phaser from 'phaser';
 
 import type { OriginalTexts } from '../assets/data';
-import { modernAssetKey, ORIGINAL_SPRITE_FRAMES, originalSpriteTexture } from '../assets/manifest';
+import {
+  modernAssetKey,
+  ORIGINAL_SPRITE_DISPLAY_SCALE,
+  ORIGINAL_SPRITE_FRAMES,
+  originalSpriteTexture,
+} from '../assets/manifest';
 import { needsGameAssetLoad, preloadGameAssets } from '../assets/phaserLoader';
 import { GameAudio, MUSIC_PRIORITY, musicCueForLevel } from '../audio/GameAudio';
 import { ACTIVE_WORD, STAGE, WORLD } from '../config/constants';
@@ -226,6 +231,7 @@ export class GameScene extends Phaser.Scene {
         deskTexture.frame,
       )
       .setOrigin(0, 0)
+      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
       .setDepth(1);
 
     const typewriter = ORIGINAL_SPRITE_FRAMES['world.typewriter'];
@@ -238,6 +244,7 @@ export class GameScene extends Phaser.Scene {
         typewriterTexture.frame,
       )
       .setOrigin(0, 0)
+      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
       .setDepth(1);
 
     this.characterView = new CharacterView(this);

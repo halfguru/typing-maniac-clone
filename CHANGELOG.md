@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added dev-only `?debugFast=1` hook (shorter countdown, capped spawn/descent; RNG order preserved) to speed e2e runs
 - Animated `LIMIT` towers/bars/badges on increase (250ms) and decrease (800ms); increased power-book stack spacing to 20px and repositioned shelf/hint to stop stacked labels overlapping
 - Added a modern `LOADING LIBRARY` progress card (`GameLoadingOverlay`) during the first Play click lazy-load; skipped on cached replays
+- Upscaled curated original gameplay sprites 2x (Lanczos, 256-colour palette) and packed them into 14 sheets capped at 4096px (`characters` split into `characters_1..3`); drawn at 0.5 scale for sharper HD rendering at ~1.4 MB total
+- Added `#game-status` `data-active-word-list` and stabilized the level/streak e2e test against spawn-vs-type RNG timing; `?debugFast=1` now caps descent at 3s
 - Refactored `GameScene`: extracted `GameAudio` (music priority/SFX) and `CharacterView` (character/hands/keycaps/loss animations); extracted pure `WordMotion` + `computeWordScore` with unit tests
 - Rewrote `tasks/todo.md` / `tasks/lessons.md` and refreshed AGENTS/CONTRIBUTING/ORIGINAL_SPEC to match the current hybrid HD codebase
 - Successful-word scoring now counts up over the original 10-frame duration and wiggles the score card (restarting cleanly if more points arrive mid-count); level-complete prompt renders `PRESS <ENTER> TO CONTINUE` with a pulsing highlighted `<ENTER>`

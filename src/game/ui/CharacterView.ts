@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 
 import {
+  ORIGINAL_SPRITE_DISPLAY_SCALE,
   ORIGINAL_SPRITE_FRAMES,
   type OriginalSpriteName,
   originalSpriteTexture,
@@ -78,6 +79,7 @@ export class CharacterView {
         characterTexture.frame,
       )
       .setOrigin(0, 0)
+      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
       .setDepth(2);
 
     const hands = ORIGINAL_SPRITE_FRAMES['handLeft.1'];
@@ -90,6 +92,7 @@ export class CharacterView {
         handsTexture.frame,
       )
       .setOrigin(0, 0)
+      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
       .setDepth(3);
 
     this.activeKeys = scene.add.graphics().setDepth(20);

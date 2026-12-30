@@ -8,6 +8,7 @@ import {
   modernAssetUrl,
   ORIGINAL_FONTS,
   ORIGINAL_SOUNDS,
+  ORIGINAL_SPRITE_PIXEL_SCALE,
   ORIGINAL_SPRITE_SHEETS,
   originalAssetUrl,
   type OriginalFontName,
@@ -72,9 +73,9 @@ export function needsGameAssetLoad(scene: Phaser.Scene): boolean {
 }
 
 /**
- * Registers gameplay spritesheets (12 packed sheets instead of 600+ PNGs),
- * the gameplay background, and audio. Missing items are loaded on GameScene
- * entry; already-cached items are skipped on scene restarts.
+ * Registers gameplay spritesheets (14 packed 2x supersampled sheets instead
+ * of 600+ 1x PNGs), the gameplay background, and audio. Missing items are
+ * loaded on GameScene entry; already-cached items are skipped on scene restarts.
  */
 export function preloadGameAssets(scene: Phaser.Scene): void {
   for (const name of Object.keys(ORIGINAL_SPRITE_SHEETS) as OriginalSpriteSheetName[]) {
@@ -84,8 +85,8 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
     }
     const sheet = ORIGINAL_SPRITE_SHEETS[name];
     scene.load.spritesheet(key, originalAssetUrl(sheet.file), {
-      frameWidth: sheet.frameWidth,
-      frameHeight: sheet.frameHeight,
+      frameWidth: sheet.frameWidth * ORIGINAL_SPRITE_PIXEL_SCALE,
+      frameHeight: sheet.frameHeight * ORIGINAL_SPRITE_PIXEL_SCALE,
     });
   }
 

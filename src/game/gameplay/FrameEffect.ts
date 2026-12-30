@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 
 import {
+  ORIGINAL_SPRITE_DISPLAY_SCALE,
   ORIGINAL_SPRITE_FRAMES,
   type OriginalSpriteName,
   originalSpriteTexture,
@@ -45,6 +46,7 @@ export function playFrameEffect(
       firstTexture.frame,
     )
     .setOrigin(0, 0)
+    .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
     .setDepth(options.depth ?? 11);
 
   let current = options.from;

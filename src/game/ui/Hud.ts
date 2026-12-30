@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 
 import type { OriginalTexts } from '../assets/data';
 import {
+  ORIGINAL_SPRITE_DISPLAY_SCALE,
   ORIGINAL_SPRITE_FRAMES,
   type OriginalSpriteName,
   originalSpriteTexture,
@@ -121,6 +122,7 @@ export class OriginalHud {
         towerGoodTexture.frame,
       )
       .setOrigin(0, 0)
+      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
       .setDepth(5);
 
     // Bad paper tower at world (-19, 185).
@@ -134,6 +136,7 @@ export class OriginalHud {
         towerBadTexture.frame,
       )
       .setOrigin(0, 0)
+      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
       .setDepth(5);
 
     // Modern percentage badges flanking the LIMIT sign post.
@@ -163,6 +166,7 @@ export class OriginalHud {
         indicatorGoodTexture.frame,
       )
       .setOrigin(0, 0)
+      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
       .setDepth(6)
       .setAlpha(0);
     const indicatorBadFrame = ORIGINAL_SPRITE_FRAMES['indicatorBad.1'];
@@ -175,6 +179,7 @@ export class OriginalHud {
         indicatorBadTexture.frame,
       )
       .setOrigin(0, 0)
+      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
       .setDepth(6)
       .setAlpha(0);
 

@@ -44,7 +44,7 @@ pip install pillow   # required by scripts/pack-original-sprites.py
 node scripts/curate-original-assets.mjs
 ```
 
-Change the curation script rather than editing generated files by hand. `reference/` is required for regeneration and is intentionally git-ignored. Curated sprite frames are packed into 12 dimension-based spritesheets under `public/assets/original/sprites/sheets/`.
+Change the curation script rather than editing generated files by hand. `reference/` is required for regeneration and is intentionally git-ignored. Curated sprite frames are packed into 2x-upscaled spritesheets (14 sheets, 4096px-capped) under `public/assets/original/sprites/sheets/`; runtime images scale them by 0.5.
 
 ## Branching & Commits
 

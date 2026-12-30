@@ -10,6 +10,7 @@ import {
 } from './generated/originalSounds.generated';
 import {
   ORIGINAL_SPRITE_FRAMES,
+  ORIGINAL_SPRITE_PIXEL_SCALE,
   ORIGINAL_SPRITE_SHEETS,
   type OriginalSpriteFrame,
   type OriginalSpriteName,
@@ -17,7 +18,15 @@ import {
   type OriginalSpriteSheetName,
 } from './generated/originalSprites.generated';
 
-export { ORIGINAL_SOUNDS, ORIGINAL_SPRITE_FRAMES, ORIGINAL_SPRITE_SHEETS };
+export {
+  ORIGINAL_SOUNDS,
+  ORIGINAL_SPRITE_FRAMES,
+  ORIGINAL_SPRITE_PIXEL_SCALE,
+  ORIGINAL_SPRITE_SHEETS,
+};
+
+/** Spritesheets are packed at 2x for the HD backing canvas; draw frames at 0.5 scale. */
+export const ORIGINAL_SPRITE_DISPLAY_SCALE = 1 / ORIGINAL_SPRITE_PIXEL_SCALE;
 export type {
   OriginalSoundAsset,
   OriginalSoundKind,
