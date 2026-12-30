@@ -463,7 +463,7 @@ The project intentionally keeps **gameplay/spec fidelity** while modernizing pre
 - Game over plays one of the original character loss animations (`pierde` bend-down frames 20-50 or `pierde2` throw sequence frames 272-322 with the original loss sound cues) before the `YOU LOST!` panel drops in with a bounce and reveals the pulsing `PRESS <ENTER> TO CONTINUE` prompt (`MCHasPerdidoCartel` equivalent). The right-side power books sit in a modern `SPECIAL` bookcase niche with the first-use tutorial callout (`CartelesLibros_EN` equivalent).
 - Top-right controls expose music/effects toggles and (in gameplay) an `X` abort button returning to the menu.
 - Gameplay rules, RNG order, word data, scoring, timings, and audio cues remain unchanged from the sections above.
-- Modern quality-of-life additions (outside the original Flash scope): local best score/level via `localStorage`, menu best display and `NEW BEST!` badge, auto-pause on blur/tab hide with a resume overlay (`data-phase="paused"`), persisted music/effects toggles, and a fullscreen toggle button.
+- Modern quality-of-life additions (outside the original Flash scope): local best score/level via `localStorage`, menu best display and `NEW BEST!` badge, auto-pause on blur/tab hide with a resume overlay (`data-phase="paused"`), persisted music/effects toggles, a fullscreen toggle button, and a `LOADING LIBRARY` progress card during the first gameplay asset load (`data-phase="loading"`).
 
 ## 17. Known Optional Gaps & Modern Deviations
 
@@ -473,7 +473,7 @@ These are intentional hybrid/modern choices or optional polish items, not open b
 - The old-man tutorial animation at levels 3-6 is not implemented; bonus book rules/powers still follow the original.
 - Menu animation is replaced by the modern HD menu; original menu frame animation is not reproduced.
 - Remaining 1× original sprites (character/hands/effects/towers) are kept for gameplay animation fidelity; redrawing/upscaling them to match the HD vector UI is optional polish.
-- Curated frames are packed into 12 spritesheets and gameplay assets/sounds load lazily on `GameScene` entry; pressing play shows a brief load before the countdown.
+- Curated frames are packed into 12 spritesheets and gameplay assets/sounds load lazily on `GameScene` entry; pressing play the first time shows a modern `LOADING LIBRARY` progress card (`data-phase="loading"`) before the countdown.
 - Power-book stack spacing uses 20px instead of the original 14.5px so stacked English labels no longer overlap slightly; book count, order, and activation rules are unchanged.
 - The `LIMIT` towers, bars, indicators, and percentage badges ease on changes (250ms increase, 800ms decrease) instead of snapping per event, while the underlying counters and rules stay identical.
 - Original audio alternates/cheat cues and UI click/over sounds are not shipped since the modern runtime does not play them.

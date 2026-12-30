@@ -22,5 +22,5 @@
 - Phaser views/controllers (`CharacterView`, `GameAudio`, HUD/overlays) own presentation and timers; `GameScene` should orchestrate game flow, not implement every subsystem.
 - Preserve RNG call order for `?seed=1` determinism; add pure tests instead of fixed sleeps.
 - `public/assets/original/` is curated output - prune unused groups via `scripts/curate-original-assets.mjs`, never hand-edit generated manifests. Sprite frames are packed into 12 dimension-based sheets by `scripts/pack-original-sprites.py` (needs Python 3 + Pillow); always pass both sheet key and frame index to Phaser.
-- `?debugFast=1` must only clamp already-computed RNG delays (never skip RNG calls) so `?seed=1` word sequence stays deterministic. Keep spawn caps >=900ms: faster spawns pile up words in e2e and cause misses unless tests poll `data-active-words > 0`.
+- `?debugFast=1` must only clamp already-computed RNG delays (never skip RNG calls) so `?seed=1` word sequence stays deterministic. Keep spawn caps >=900ms and descent caps >=3s: tighter values pile up or expire words during e2e polling and break deterministic typing assertions; tests should poll `data-active-words > 0`.
 - Playwright config reuses an existing preview server; kill stale preview processes before rerunning e2e if a build change is not picked up.

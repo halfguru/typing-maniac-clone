@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Extracted shared `PressEnterPrompt` used by level-complete and game-over overlays
 - Added dev-only `?debugFast=1` hook (shorter countdown, capped spawn/descent; RNG order preserved) to speed e2e runs
 - Animated `LIMIT` towers/bars/badges on increase (250ms) and decrease (800ms); increased power-book stack spacing to 20px and repositioned shelf/hint to stop stacked labels overlapping
+- Added a modern `LOADING LIBRARY` progress card (`GameLoadingOverlay`) during the first Play click lazy-load; skipped on cached replays
 - Refactored `GameScene`: extracted `GameAudio` (music priority/SFX) and `CharacterView` (character/hands/keycaps/loss animations); extracted pure `WordMotion` + `computeWordScore` with unit tests
 - Rewrote `tasks/todo.md` / `tasks/lessons.md` and refreshed AGENTS/CONTRIBUTING/ORIGINAL_SPEC to match the current hybrid HD codebase
 - Successful-word scoring now counts up over the original 10-frame duration and wiggles the score card (restarting cleanly if more points arrive mid-count); level-complete prompt renders `PRESS <ENTER> TO CONTINUE` with a pulsing highlighted `<ENTER>`

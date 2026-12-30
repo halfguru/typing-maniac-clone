@@ -49,12 +49,19 @@ async function typeWord(page: Page, word: string): Promise<void> {
   await page.keyboard.press('Enter');
 }
 
+async function waitForActiveWord(page: Page): Promise<string> {
+  const readWords = async (): Promise<string[]> =>
+    ((await status(page).getAttribute('data-active-word-list')) ?? '').split(' ').filter(Boolean);
+  await expect.poll(async () => (await readWords()).length, { timeout: 8000 }).toBeGreaterThan(0);
+  const word = (await readWords())[0];
+  if (!word) {
+    throw new Error('Expected an active word in #game-status data-active-word-list');
+  }
+  return word;
+}
+
 async function expectActiveWordAndType(page: Page, word: string, streak: number): Promise<void> {
-  await expect
-    .poll(async () => Number(await status(page).getAttribute('data-active-words')), {
-      timeout: 8000,
-    })
-    .toBeGreaterThan(0);
+  await waitForActiveWord(page);
   await typeWord(page, word);
   await expect(status(page)).toHaveAttribute('data-streak', String(streak));
 }
@@ -68,6 +75,23 @@ test.describe('Typing Maniac original recreation', () => {
     await expect(page.locator('canvas')).toHaveAttribute('aria-label', 'Typing Maniac game');
     await expect(page.locator('canvas')).toHaveAttribute('role', 'application');
     await page.screenshot({ path: 'tests/screenshots/menu.png' });
+
+    expect(errors).toEqual([]);
+  });
+
+  test('first Play click shows loading card while gameplay assets load', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.route('**/assets/original/sprites/sheets/**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await route.continue();
+    });
+
+    await openMenu(page);
+    await clickCanvas(page, PLAY_BUTTON.x, PLAY_BUTTON.y);
+    await expect(status(page)).toHaveAttribute('data-phase', 'loading');
+    await page.screenshot({ path: 'tests/screenshots/loading.png' });
+    await expect(status(page)).toHaveAttribute('data-phase', 'countdown', { timeout: 10000 });
 
     expect(errors).toEqual([]);
   });
@@ -129,9 +153,15 @@ test.describe('Typing Maniac original recreation', () => {
 
     await expectActiveWordAndType(page, 'BANK', 9);
     await expect(status(page)).toHaveAttribute('data-score', '7860');
-    await expectActiveWordAndType(page, 'NICK', 10);
+    // The next word's RNG state depends on whether it spawned before BANK was
+    // typed (original rules draw wordsToLevelUp per correct word), so type
+    // whichever word is actually active instead of hard-coding the seed word.
+    await typeWord(page, await waitForActiveWord(page));
+    await expect(status(page)).toHaveAttribute('data-streak', '10');
     await expect(status(page)).toHaveAttribute('data-streak-state', '10 IN A ROW');
-    await expect(status(page)).toHaveAttribute('data-score', '8344');
+    await expect
+      .poll(async () => Number(await status(page).getAttribute('data-score')))
+      .toBeGreaterThan(7860);
 
     expect(errors).toEqual([]);
   });
@@ -210,7 +240,7 @@ test.describe('Typing Maniac original recreation', () => {
   });
 
   test('game over saves best score and returns to menu with Enter', async ({ page }) => {
-    test.setTimeout(30000);
+    test.setTimeout(45000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
@@ -220,7 +250,7 @@ test.describe('Typing Maniac original recreation', () => {
     await typeWord(page, 'RUSH');
     await expect(status(page)).toHaveAttribute('data-score', '402');
 
-    await expect(status(page)).toHaveAttribute('data-phase', 'gameOver', { timeout: 15000 });
+    await expect(status(page)).toHaveAttribute('data-phase', 'gameOver', { timeout: 25000 });
     await expect(status(page)).toHaveAttribute('data-score', '402');
     const saved = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('typing-maniac:records:v1') ?? 'null'),

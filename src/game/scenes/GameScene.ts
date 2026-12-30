@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 
 import type { OriginalTexts } from '../assets/data';
 import { modernAssetKey, ORIGINAL_SPRITE_FRAMES, originalSpriteTexture } from '../assets/manifest';
-import { preloadGameAssets } from '../assets/phaserLoader';
+import { needsGameAssetLoad, preloadGameAssets } from '../assets/phaserLoader';
 import { GameAudio, MUSIC_PRIORITY, musicCueForLevel } from '../audio/GameAudio';
 import { ACTIVE_WORD, STAGE, WORLD } from '../config/constants';
 import { maxWordsOnScreen, Rules, wordsToLevelUp, wordsToLose } from '../config/levelRules';
@@ -28,6 +28,7 @@ import { type StreakDisplay, StreakModel } from '../scoring/streak';
 import { computeWordScore } from '../scoring/wordScore';
 import { CharacterView } from '../ui/CharacterView';
 import { createStageChrome } from '../ui/chrome';
+import { GameLoadingOverlay } from '../ui/GameLoadingOverlay';
 import { GameOverOverlay } from '../ui/GameOverOverlay';
 import { OriginalHud } from '../ui/Hud';
 import { LevelCompleteOverlay } from '../ui/LevelCompleteOverlay';
@@ -83,6 +84,7 @@ export class GameScene extends Phaser.Scene {
   private pausedOverlay?: PauseOverlay;
   private resumeState: 'playing' | 'countdown' | null = null;
   private debugFast = false;
+  private loadingOverlay?: GameLoadingOverlay;
   private keyHandler?: (event: KeyboardEvent) => void;
   private onWindowBlur?: () => void;
   private onVisibilityChange?: () => void;
@@ -92,10 +94,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload(): void {
+    if (needsGameAssetLoad(this)) {
+      configureStageCamera(this);
+      this.cameras.main.setBackgroundColor('#071014');
+      publishGameStatus({ phase: 'loading' });
+      this.loadingOverlay = new GameLoadingOverlay(this);
+      const overlay = this.loadingOverlay;
+      this.load.on('progress', (value: number) => overlay.setProgress(value));
+    }
     preloadGameAssets(this);
   }
 
   create(): void {
+    this.loadingOverlay?.destroy();
+    this.loadingOverlay = undefined;
+
     this.texts = this.registry.get(REGISTRY_TEXTS) as OriginalTexts;
     this.dictionary = this.registry.get(REGISTRY_DICTIONARY) as WordDictionary;
 
@@ -174,6 +187,7 @@ export class GameScene extends Phaser.Scene {
       streakState,
       books: this.books.length,
       activeWords: this.words.length,
+      activeWordList: this.words.filter((word) => word.isAlive).map((word) => word.word),
       frozen: this.freezeActive,
       slowed: this.slowUses > 0,
       levelCompleteReady: this.state === 'levelComplete' ? this.levelCompleteReady : undefined,
@@ -444,7 +458,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     const rawDuration = Rules.descentTime.valueWithDeviation(this.level, this.rng);
-    const durationSeconds = this.debugFast ? Math.min(rawDuration, 1.6) : rawDuration;
+    const durationSeconds = this.debugFast ? Math.min(rawDuration, 3) : rawDuration;
     const fallingWord = new FallingWord({
       scene: this,
       word: rawWord,

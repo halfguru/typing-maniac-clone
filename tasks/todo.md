@@ -7,7 +7,6 @@
 
 ## Current Priorities
 
-- [ ] **Optional polish:** consider an explicit loading indicator during the brief lazy-load on first Play click.
 - [ ] **Optional visual polish:** redraw/upscale remaining 1× gameplay sprites (character/effects/towers) if a more unified HD look is wanted.
 
 ## Completed
@@ -22,6 +21,7 @@
 - Overlay cleanup: shared `PressEnterPrompt` used by level-complete and game-over overlays.
 - E2E speed: dev-only `?debugFast=1` shortens countdown/spawn/descent without changing RNG order; real-timing countdown test kept.
 - QoL fixes: `LIMIT` towers/bars/badges animate on increase (250ms) and decrease (800ms); power-book stack spacing increased to 20px so labels no longer overlap; shelf/hint repositioned to fit.
+- Loading card: first Play click shows a modern `LOADING LIBRARY` progress card (`GameLoadingOverlay`) while gameplay assets lazy-load; skipped on replays when cached.
 
 ## Verification
 

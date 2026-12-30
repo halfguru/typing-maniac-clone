@@ -15,6 +15,7 @@ export interface GameStatusSnapshot {
   readonly streakState?: string;
   readonly books?: number;
   readonly activeWords?: number;
+  readonly activeWordList?: readonly string[];
   readonly frozen?: boolean;
   readonly slowed?: boolean;
   readonly levelCompleteReady?: boolean;
@@ -47,6 +48,13 @@ export function publishGameStatus(snapshot: GameStatusSnapshot): void {
     element,
     'activeWords',
     snapshot.activeWords === undefined ? undefined : String(snapshot.activeWords),
+  );
+  setData(
+    element,
+    'activeWordList',
+    snapshot.activeWordList && snapshot.activeWordList.length > 0
+      ? snapshot.activeWordList.join(' ')
+      : undefined,
   );
   setData(element, 'frozen', snapshot.frozen === undefined ? undefined : String(snapshot.frozen));
   setData(element, 'slowed', snapshot.slowed === undefined ? undefined : String(snapshot.slowed));

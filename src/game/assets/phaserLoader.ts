@@ -49,6 +49,29 @@ export function preloadMenuAssets(scene: Phaser.Scene): void {
 }
 
 /**
+ * True when any gameplay spritesheet, modern asset, or sound cue is not cached
+ * yet (i.e. the first Play click after boot). Used to show a loading card.
+ */
+export function needsGameAssetLoad(scene: Phaser.Scene): boolean {
+  for (const name of Object.keys(ORIGINAL_SPRITE_SHEETS) as OriginalSpriteSheetName[]) {
+    if (!scene.textures.exists(originalSpriteSheetKey(name))) {
+      return true;
+    }
+  }
+  for (const name of Object.keys(MODERN_ASSETS) as ModernAssetName[]) {
+    if (!scene.textures.exists(modernAssetKey(name))) {
+      return true;
+    }
+  }
+  for (const cue of Object.keys(ORIGINAL_SOUNDS)) {
+    if (!scene.cache.audio.exists(originalSoundKey(cue))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Registers gameplay spritesheets (12 packed sheets instead of 600+ PNGs),
  * the gameplay background, and audio. Missing items are loaded on GameScene
  * entry; already-cached items are skipped on scene restarts.
