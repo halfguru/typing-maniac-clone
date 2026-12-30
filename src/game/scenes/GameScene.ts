@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 
 import type { OriginalTexts } from '../assets/data';
-import { modernAssetKey, ORIGINAL_SPRITE_FRAMES, originalSpriteKey } from '../assets/manifest';
+import { modernAssetKey, ORIGINAL_SPRITE_FRAMES, originalSpriteTexture } from '../assets/manifest';
+import { preloadGameAssets } from '../assets/phaserLoader';
 import { GameAudio, MUSIC_PRIORITY, musicCueForLevel } from '../audio/GameAudio';
 import { ACTIVE_WORD, STAGE, WORLD } from '../config/constants';
 import { maxWordsOnScreen, Rules, wordsToLevelUp, wordsToLose } from '../config/levelRules';
@@ -81,12 +82,17 @@ export class GameScene extends Phaser.Scene {
   private bookHintDismissed = false;
   private pausedOverlay?: PauseOverlay;
   private resumeState: 'playing' | 'countdown' | null = null;
+  private debugFast = false;
   private keyHandler?: (event: KeyboardEvent) => void;
   private onWindowBlur?: () => void;
   private onVisibilityChange?: () => void;
 
   constructor() {
     super('GameScene');
+  }
+
+  preload(): void {
+    preloadGameAssets(this);
   }
 
   create(): void {
@@ -120,6 +126,7 @@ export class GameScene extends Phaser.Scene {
     this.resumeState = null;
     this.time.paused = false;
     this.tweens.resumeAll();
+    this.debugFast = this.readDebugFlag('debugFast');
     this.rng = new ParkMillerRng(this.readSeed());
 
     configureStageCamera(this);
@@ -181,6 +188,13 @@ export class GameScene extends Phaser.Scene {
     return -1;
   }
 
+  private readDebugFlag(name: string): boolean {
+    if (!(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEBUG_HOOKS === 'true')) {
+      return false;
+    }
+    return new URLSearchParams(window.location.search).get(name) === '1';
+  }
+
   private createWorld(): void {
     this.add
       .image(0, 0, modernAssetKey('modern.gameBackground'))
@@ -189,21 +203,25 @@ export class GameScene extends Phaser.Scene {
       .setDepth(0);
 
     const desk = ORIGINAL_SPRITE_FRAMES['world.desk'];
+    const deskTexture = originalSpriteTexture('world.desk');
     this.add
       .image(
         STAGE.holderX + WORLD.deskX + desk.offsetX,
         STAGE.holderY + WORLD.deskY + desk.offsetY,
-        originalSpriteKey('world.desk'),
+        deskTexture.key,
+        deskTexture.frame,
       )
       .setOrigin(0, 0)
       .setDepth(1);
 
     const typewriter = ORIGINAL_SPRITE_FRAMES['world.typewriter'];
+    const typewriterTexture = originalSpriteTexture('world.typewriter');
     this.add
       .image(
         STAGE.holderX + WORLD.typewriterX + typewriter.offsetX,
         STAGE.holderY + WORLD.typewriterY + typewriter.offsetY,
-        originalSpriteKey('world.typewriter'),
+        typewriterTexture.key,
+        typewriterTexture.frame,
       )
       .setOrigin(0, 0)
       .setDepth(1);
@@ -329,6 +347,8 @@ export class GameScene extends Phaser.Scene {
       .setDepth(100);
 
     this.audio.playSfx('a3 2 1 start typing', 0.6);
+    const stepMs = this.debugFast ? 80 : 700;
+    const totalMs = this.debugFast ? 480 : 3100;
     const steps = [
       '3',
       '2',
@@ -337,7 +357,7 @@ export class GameScene extends Phaser.Scene {
     ];
     steps.forEach((label, index) => {
       this.countdownTimers.push(
-        this.time.delayedCall(index * 700, () => {
+        this.time.delayedCall(index * stepMs, () => {
           if (this.countdownText) {
             this.countdownText.setText(label);
           }
@@ -345,7 +365,7 @@ export class GameScene extends Phaser.Scene {
       );
     });
     this.countdownTimers.push(
-      this.time.delayedCall(3100, () => {
+      this.time.delayedCall(totalMs, () => {
         this.countdownText?.destroy();
         this.countdownText = undefined;
         this.beginPlaying();
@@ -395,7 +415,8 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.spawnTimer?.remove(false);
-    const delay = Rules.spawnInterval.valueWithDeviation(this.level, this.rng);
+    const rawDelay = Rules.spawnInterval.valueWithDeviation(this.level, this.rng);
+    const delay = this.debugFast ? Math.min(rawDelay, 900) : rawDelay;
     this.spawnTimer = this.time.delayedCall(delay, () => {
       this.spawnTimer = undefined;
       if (this.state !== 'playing') {
@@ -422,7 +443,8 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const durationSeconds = Rules.descentTime.valueWithDeviation(this.level, this.rng);
+    const rawDuration = Rules.descentTime.valueWithDeviation(this.level, this.rng);
+    const durationSeconds = this.debugFast ? Math.min(rawDuration, 1.6) : rawDuration;
     const fallingWord = new FallingWord({
       scene: this,
       word: rawWord,

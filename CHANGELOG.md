@@ -30,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added unit tests for record parsing/updating and storage-failure handling
 - Added `npm run compare` / `npm run original` dev server to run the original SWF in Ruffle side-by-side with the modern build
 - Pruned unused curated original assets: sprites 736→611 frames (removed screen/menu, parchment, legacy UI, arrows, single-frame character/hand groups), sounds 78→37 files / 95→37 cues, fonts 7→3, and removed dead constants
+- Packed curated sprite frames into 12 spritesheets (`scripts/pack-original-sprites.py`) and lazy-loaded gameplay sheets/background/sounds in `GameScene.preload`; `BootScene` now preloads only the menu background and menu music
+- Extracted shared `PressEnterPrompt` used by level-complete and game-over overlays
+- Added dev-only `?debugFast=1` hook (shorter countdown, capped spawn/descent; RNG order preserved) to speed e2e runs
+- Animated `LIMIT` towers/bars/badges on increase (250ms) and decrease (800ms); increased power-book stack spacing to 20px and repositioned shelf/hint to stop stacked labels overlapping
 - Refactored `GameScene`: extracted `GameAudio` (music priority/SFX) and `CharacterView` (character/hands/keycaps/loss animations); extracted pure `WordMotion` + `computeWordScore` with unit tests
 - Rewrote `tasks/todo.md` / `tasks/lessons.md` and refreshed AGENTS/CONTRIBUTING/ORIGINAL_SPEC to match the current hybrid HD codebase
 - Successful-word scoring now counts up over the original 10-frame duration and wiggles the score card (restarting cleanly if more points arrive mid-count); level-complete prompt renders `PRESS <ENTER> TO CONTINUE` with a pulsing highlighted `<ENTER>`

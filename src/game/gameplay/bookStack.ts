@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from '../config/constants';
 
-export const BOOK_STACK_STEP = 14.5;
+// Modern visual spacing (original 14.5 caused stacked labels to overlap).
+export const BOOK_STACK_STEP = 20;
 export const BOOK_STACK_BASE_Y = 40;
 export const BOOK_FLY_TARGET_X = 258;
 export const BOOK_FLY_TARGET_Y = -34;

@@ -13,7 +13,8 @@ const CONTROLS = {
   effects: { x: 566, y: 24 },
   abort: { x: 598, y: 24 },
 } as const;
-const SEEDED_URL = '/?seed=1';
+const SEEDED_URL = '/?seed=1&debugFast=1';
+const REAL_TIMING_URL = '/?seed=1';
 
 const LEVEL_1_WORDS = ['RUSH', 'HILL', 'PITS', 'RATE', 'MONK', 'SPUN', 'WELL', 'ILLE'];
 
@@ -49,7 +50,11 @@ async function typeWord(page: Page, word: string): Promise<void> {
 }
 
 async function expectActiveWordAndType(page: Page, word: string, streak: number): Promise<void> {
-  await expect(status(page)).toHaveAttribute('data-active-words', '1', { timeout: 8000 });
+  await expect
+    .poll(async () => Number(await status(page).getAttribute('data-active-words')), {
+      timeout: 8000,
+    })
+    .toBeGreaterThan(0);
   await typeWord(page, word);
   await expect(status(page)).toHaveAttribute('data-streak', String(streak));
 }
@@ -67,8 +72,8 @@ test.describe('Typing Maniac original recreation', () => {
     expect(errors).toEqual([]);
   });
 
-  test('countdown starts then transitions into gameplay', async ({ page }) => {
-    await openMenu(page);
+  test('countdown starts then transitions into gameplay (real timing)', async ({ page }) => {
+    await openMenu(page, REAL_TIMING_URL);
     await clickCanvas(page, PLAY_BUTTON.x, PLAY_BUTTON.y);
     await expect(status(page)).toHaveAttribute('data-phase', 'countdown');
     await page.screenshot({ path: 'tests/screenshots/countdown.png' });
@@ -137,7 +142,7 @@ test.describe('Typing Maniac original recreation', () => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
-    await openMenu(page, '/?seed=1&debugBooks=fire,ice,slow,wind');
+    await openMenu(page, '/?seed=1&debugFast=1&debugBooks=fire,ice,slow,wind');
     await startPlaying(page);
     await expect(status(page)).toHaveAttribute('data-books', '4');
     await expect(status(page)).toHaveAttribute('data-active-words', '1', { timeout: 8000 });
@@ -205,7 +210,7 @@ test.describe('Typing Maniac original recreation', () => {
   });
 
   test('game over saves best score and returns to menu with Enter', async ({ page }) => {
-    test.setTimeout(65000);
+    test.setTimeout(30000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
@@ -215,7 +220,7 @@ test.describe('Typing Maniac original recreation', () => {
     await typeWord(page, 'RUSH');
     await expect(status(page)).toHaveAttribute('data-score', '402');
 
-    await expect(status(page)).toHaveAttribute('data-phase', 'gameOver', { timeout: 55000 });
+    await expect(status(page)).toHaveAttribute('data-phase', 'gameOver', { timeout: 15000 });
     await expect(status(page)).toHaveAttribute('data-score', '402');
     const saved = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('typing-maniac:records:v1') ?? 'null'),

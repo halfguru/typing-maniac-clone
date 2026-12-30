@@ -10,12 +10,22 @@ import {
 } from './generated/originalSounds.generated';
 import {
   ORIGINAL_SPRITE_FRAMES,
+  ORIGINAL_SPRITE_SHEETS,
   type OriginalSpriteFrame,
   type OriginalSpriteName,
+  type OriginalSpriteSheet,
+  type OriginalSpriteSheetName,
 } from './generated/originalSprites.generated';
 
-export { ORIGINAL_SOUNDS, ORIGINAL_SPRITE_FRAMES };
-export type { OriginalSoundAsset, OriginalSoundKind, OriginalSpriteFrame, OriginalSpriteName };
+export { ORIGINAL_SOUNDS, ORIGINAL_SPRITE_FRAMES, ORIGINAL_SPRITE_SHEETS };
+export type {
+  OriginalSoundAsset,
+  OriginalSoundKind,
+  OriginalSpriteFrame,
+  OriginalSpriteName,
+  OriginalSpriteSheet,
+  OriginalSpriteSheetName,
+};
 
 export const ORIGINAL_ASSET_ROOT = 'assets/original';
 
@@ -61,6 +71,11 @@ export function originalSoundKey(cue: string): string {
   return `original/sound/${cue}`;
 }
 
-export function originalSpriteKey(name: OriginalSpriteName): string {
-  return `original/sprite/${name}`;
+export function originalSpriteSheetKey(sheet: OriginalSpriteSheetName): string {
+  return `original/sheet/${sheet}`;
+}
+
+export function originalSpriteTexture(name: OriginalSpriteName): { key: string; frame: number } {
+  const meta = ORIGINAL_SPRITE_FRAMES[name];
+  return { key: originalSpriteSheetKey(meta.sheet), frame: meta.frame };
 }

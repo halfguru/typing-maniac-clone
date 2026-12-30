@@ -4,11 +4,11 @@ import { COLORS, CSS, drawPanel, FONTS, hdTextStyle } from './theme';
 
 const SHELF_CENTER_X = 572;
 const SHELF_X = 529;
-const SHELF_Y = 205;
+const SHELF_Y = 184;
 const SHELF_WIDTH = 86;
-const SHELF_HEIGHT = 116;
-const HINT_X = 536;
-const HINT_Y = 169;
+const SHELF_HEIGHT = 137;
+const HINT_X = 438;
+const HINT_Y = 218;
 
 /**
  * Modern "SPECIAL" bookcase niche for power-up books plus the first-use
@@ -84,14 +84,14 @@ export class PowerBookShelf {
 
     // Bottom shelf plank where the book stack rests.
     graphics.fillStyle(0x5a2f1a, 0.96);
-    graphics.fillRoundedRect(SHELF_X - 2, 307, SHELF_WIDTH + 4, 7, 3);
+    graphics.fillRoundedRect(SHELF_X - 2, 309, SHELF_WIDTH + 4, 7, 3);
     graphics.lineStyle(1, 0x1a0c07, 0.9);
-    graphics.strokeRoundedRect(SHELF_X - 2, 307, SHELF_WIDTH + 4, 7, 3);
+    graphics.strokeRoundedRect(SHELF_X - 2, 309, SHELF_WIDTH + 4, 7, 3);
 
     // "SPECIAL" plaque above the niche.
     drawPanel(graphics, {
       x: SHELF_CENTER_X - 32,
-      y: 191,
+      y: 158,
       width: 64,
       height: 18,
       radius: 5,
@@ -110,7 +110,7 @@ export class PowerBookShelf {
       this.scene.add
         .text(
           SHELF_CENTER_X,
-          200.2,
+          167.2,
           'SPECIAL',
           hdTextStyle({
             fontFamily: FONTS.display,
@@ -127,14 +127,14 @@ export class PowerBookShelf {
     const container = this.scene.add.container(HINT_X, HINT_Y).setDepth(16).setVisible(false);
     const graphics = this.scene.add.graphics();
 
-    // Paper speech bubble with a pointer aimed at the book stack.
+    // Paper speech bubble with a pointer aimed right at the bookcase/books.
     graphics.fillStyle(0x000000, 0.32);
-    graphics.fillRoundedRect(-76, -15, 156, 38, 9);
-    graphics.fillTriangle(28, 22, 44, 22, 36, 33);
+    graphics.fillRoundedRect(-75, -18, 156, 38, 9);
+    graphics.fillTriangle(79, -6, 79, 8, 93, 1);
     graphics.fillGradientStyle(0xfff5dc, 0xfff5dc, 0xe3c48c, 0xe3c48c, 1, 1, 1, 1);
     graphics.fillRoundedRect(-78, -19, 156, 38, 9);
     graphics.fillStyle(0xe3c48c, 1);
-    graphics.fillTriangle(29, 18, 43, 18, 36, 29);
+    graphics.fillTriangle(77, -7, 77, 9, 91, 1);
     graphics.lineStyle(1.3, 0xb9874a, 0.95);
     graphics.strokeRoundedRect(-78, -19, 156, 38, 9);
     container.add(graphics);

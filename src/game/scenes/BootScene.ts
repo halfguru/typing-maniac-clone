@@ -1,11 +1,7 @@
 import Phaser from 'phaser';
 
 import { loadOriginalDictionary, loadOriginalTexts } from '../assets/data';
-import {
-  loadOriginalFonts,
-  preloadModernAssets,
-  preloadOriginalAssets,
-} from '../assets/phaserLoader';
+import { loadOriginalFonts, preloadMenuAssets } from '../assets/phaserLoader';
 import { STAGE } from '../config/constants';
 import { configureStageCamera } from '../ui/stage';
 import { publishGameStatus } from '../ui/status';
@@ -20,8 +16,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    preloadOriginalAssets(this);
-    preloadModernAssets(this);
+    preloadMenuAssets(this);
   }
 
   create(): void {

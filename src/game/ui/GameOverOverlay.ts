@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 
 import type { OriginalTexts } from '../assets/data';
 import { STAGE } from '../config/constants';
+import { PressEnterPrompt } from './PressEnterPrompt';
 import { COLORS, CSS, drawPanel, FONTS, hdTextStyle } from './theme';
 
 const DROP_DURATION_MS = 680;
@@ -16,10 +17,8 @@ export class GameOverOverlay {
   private readonly scene: Phaser.Scene;
   private readonly panel: Phaser.GameObjects.Container;
   private readonly backdrop: Phaser.GameObjects.Rectangle;
-  private readonly prompt: Phaser.GameObjects.Container;
-  private readonly promptKey: Phaser.GameObjects.Text;
+  private readonly prompt: PressEnterPrompt;
   private readonly tweens: Phaser.Tweens.Tween[] = [];
-  private promptPulse?: Phaser.Tweens.Tween;
   private destroyed = false;
 
   constructor(
@@ -168,36 +167,8 @@ export class GameOverOverlay {
       );
     }
 
-    const prompt = scene.add.container(0, panelY + panelHeight - 36).setVisible(false);
-    const promptBaseStyle = hdTextStyle({
-      fontFamily: FONTS.ui,
-      fontSize: '10px',
-      fontStyle: 'bold',
-      color: CSS.muted,
-      letterSpacing: 1.6,
-    });
-    const promptPrefix = scene.add.text(0, 0, 'PRESS ', promptBaseStyle).setOrigin(0, 0.5);
-    const promptKey = scene.add
-      .text(
-        0,
-        0,
-        '<ENTER>',
-        hdTextStyle({
-          ...promptBaseStyle,
-          color: CSS.amber,
-        }),
-      )
-      .setOrigin(0, 0.5);
-    const promptSuffix = scene.add.text(0, 0, ' TO CONTINUE', promptBaseStyle).setOrigin(0, 0.5);
-    const promptWidth = promptPrefix.width + promptKey.width + promptSuffix.width;
-    const promptStart = -promptWidth / 2;
-    promptPrefix.setX(promptStart);
-    promptKey.setX(promptStart + promptPrefix.width);
-    promptSuffix.setX(promptStart + promptPrefix.width + promptKey.width);
-    prompt.add([promptPrefix, promptKey, promptSuffix]);
-    this.prompt = prompt;
-    this.promptKey = promptKey;
-    this.panel.add(prompt);
+    this.prompt = new PressEnterPrompt(scene, panelY + panelHeight - 36);
+    this.panel.add(this.prompt.container);
 
     this.startIntro(centerX, centerY, delayMs);
   }
@@ -246,37 +217,12 @@ export class GameOverOverlay {
           if (this.destroyed) {
             return;
           }
-          this.prompt.setVisible(true).setAlpha(0);
-          this.track(
-            this.scene.tweens.add({
-              targets: this.prompt,
-              alpha: 1,
-              duration: 220,
-              ease: 'Quad.easeOut',
-              onComplete: () => this.startPromptPulse(),
-            }),
-          );
+          this.prompt.show(false, (tween) => this.track(tween));
         },
       }),
     );
     // `centerX` is the panel's fixed x; kept explicit for clarity.
     this.panel.x = centerX;
-  }
-
-  private startPromptPulse(): void {
-    if (this.destroyed || this.promptPulse) {
-      return;
-    }
-    this.promptKey.setAlpha(1);
-    this.promptPulse = this.scene.tweens.add({
-      targets: this.promptKey,
-      alpha: 0.25,
-      duration: 500,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-    this.track(this.promptPulse);
   }
 
   private track(tween: Phaser.Tweens.Tween): void {

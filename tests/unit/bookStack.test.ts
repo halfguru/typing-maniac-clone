@@ -20,15 +20,15 @@ describe('book stack rules', () => {
 
   it('stacks new books upward from the base floor position', () => {
     expect(BOOK_STACK_BASE_Y).toBe(40);
-    expect(BOOK_STACK_STEP).toBe(14.5);
+    expect(BOOK_STACK_STEP).toBe(20);
     expect(bookStackY(0)).toBe(40);
-    expect(bookStackY(1)).toBe(25.5);
-    expect(bookStackY(5)).toBeCloseTo(-32.5, 5);
+    expect(bookStackY(1)).toBe(20);
+    expect(bookStackY(5)).toBe(-60);
   });
 
   it('slides only books above a removed book downward', () => {
-    expect(bookYAfterRemoval(25.5, 40)).toBe(40);
-    expect(bookYAfterRemoval(11, 25.5)).toBe(25.5);
-    expect(bookYAfterRemoval(40, 25.5)).toBe(40);
+    expect(bookYAfterRemoval(20, 40)).toBe(40);
+    expect(bookYAfterRemoval(0, 20)).toBe(20);
+    expect(bookYAfterRemoval(40, 20)).toBe(40);
   });
 });

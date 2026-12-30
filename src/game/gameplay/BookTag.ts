@@ -19,9 +19,9 @@ const BOOK_STYLES: Record<BookKind, BookStyle> = {
 };
 
 export const BOOK_NORMAL_WIDTH = 72;
-export const BOOK_NORMAL_HEIGHT = 22;
-export const BOOK_SELECTED_WIDTH = 84;
-export const BOOK_SELECTED_HEIGHT = 26;
+export const BOOK_NORMAL_HEIGHT = 18;
+export const BOOK_SELECTED_WIDTH = 80;
+export const BOOK_SELECTED_HEIGHT = 21;
 
 /**
  * Visual tag for a library book (FIRE / ICE / SLOW / WIND).
@@ -54,7 +54,7 @@ export class BookTag {
         this.word,
         hdTextStyle({
           fontFamily: FONTS.serif,
-          fontSize: '16px',
+          fontSize: '14px',
           fontStyle: 'bold',
           color: BOOK_STYLES[kind].text,
         }),
@@ -180,7 +180,7 @@ export class BookTag {
     );
     this.graphics.strokeRoundedRect(-width / 2, -height / 2, width, height, 4);
 
-    this.label.setFontSize(this.selected ? 17 : 16);
+    this.label.setFontSize(this.selected ? 15 : 14);
     this.label.setColor(style.text);
   }
 }

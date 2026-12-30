@@ -69,7 +69,7 @@ src/
     scoring/                  # streak.ts, levelSummary.ts, wordScore.ts
     gameplay/                 # FallingWord, wordMotion, BookTag, BonusFlight, FrameEffect, bookStack, powerRules, geometry
     audio/                    # GameAudio.ts, audioSettings.ts (music priorities/SFX + persisted toggles)
-    ui/                       # CharacterView.ts, chrome.ts, Hud.ts, theme.ts, stage.ts, overlays, PauseOverlay, PowerBookShelf, status.ts
+    ui/                       # CharacterView.ts, chrome.ts, Hud.ts, theme.ts, stage.ts, overlays, PressEnterPrompt, PauseOverlay, PowerBookShelf, status.ts
     assets/                   # manifest.ts, phaserLoader.ts, data.ts, generated/
 public/assets/original/       # Curated original sprites, sounds, fonts, data (used subset only)
 public/assets/modern/         # Generated modern HD vector backgrounds
@@ -86,7 +86,8 @@ docs/ORIGINAL_SPEC.md         # Source-of-truth game spec
 - Pure game logic (`config/`, `core/`, `words/`, `scoring/`, `gameplay/geometry`) must stay framework-independent and unit-testable.
 - Scenes/views own Phaser objects and presentation.
 - Original balance/constants live in `src/game/config/levelRules.ts` and `constants.ts`; do not scatter magic numbers.
-- Use `originalSpriteKey(...)`, `originalSoundKey(...)`, `originalAssetUrl(...)`, `modernAssetKey(...)`, `modernAssetUrl(...)` from `src/game/assets/manifest.ts` for asset paths/keys.
+- Use `originalSpriteTexture(...)`, `originalSpriteSheetKey(...)`, `originalSoundKey(...)`, `originalAssetUrl(...)`, `modernAssetKey(...)`, `modernAssetUrl(...)` from `src/game/assets/manifest.ts` for asset paths/keys. Sprite frames live in packed spritesheets (`ORIGINAL_SPRITE_SHEETS`), so every `scene.add.image` needs both texture key and frame index.
+- Menu-critical assets (menu background + menu music) load in `BootScene` via `preloadMenuAssets`; gameplay spritesheets, background, and sounds load lazily in `GameScene.preload` via `preloadGameAssets`.
 - Phaser 4 has no `resolution` config: HD sharpness comes from the larger backing canvas + `configureStageCamera()` zoom. Keep all scene objects authored in logical 625x510 coordinates.
 - Modern presentation lives in `src/game/ui/` (`theme.ts`, `chrome.ts`, `stage.ts`, `Hud.ts`), modern SVG backgrounds in `public/assets/modern/` (regenerate with `node scripts/generate-modern-assets.mjs`), and audio toggles in `src/game/audio/audioSettings.ts`.
 
@@ -100,7 +101,7 @@ docs/ORIGINAL_SPEC.md         # Source-of-truth game spec
   node scripts/curate-original-assets.mjs
   ```
 
-  Do not hand-edit generated manifests or curated files; change the curation script/spec instead.
+  Requires Python 3 with Pillow (`pip install pillow`), which `scripts/pack-original-sprites.py` uses to pack curated frames into 12 dimension-based spritesheets under `public/assets/original/sprites/sheets/`. Do not hand-edit generated manifests or curated files; change the curation/curation spec instead.
 
 - FFDec bakes dynamic-text placeholder glyphs (`M`, `MMMM`, Spanish authoring text) into some exported PNGs (notably the original `teclas_*` typewriter-key frames). Those key frames are no longer curated; the active-word display uses modern vector keycaps drawn in code, which avoids the placeholder artifact entirely. Other dynamic text is overlaid/covered in code.
 - Original book sprites contain baked Spanish labels; `BookTag` renders English labels in code. Preserve English runtime text.
@@ -112,6 +113,7 @@ Stripped from normal production builds (`import.meta.env.DEV` or `VITE_ENABLE_DE
 - `?seed=1` — deterministic Park–Miller RNG sequence (works in all builds)
 - `?debugBooks=fire,ice,slow,wind` — preload books for HUD/power checks
 - `?debugFlight=FIRE` — trigger bonus scroll → plane → book conversion flight
+- `?debugFast=1` — shorten countdown, cap spawn interval at 900ms and descent at 1.6s (RNG call order unchanged)
 
 Playwright's preview test build sets `VITE_ENABLE_DEBUG_HOOKS=true` (see `playwright.config.ts`); regular `npm run build` does not.
 
@@ -139,7 +141,7 @@ Modern QoL state lives in small guarded localStorage helpers (`src/game/core/sto
 - Unit-test pure models/rules (RNG, level rules, dictionary, word types, book stack, power windows, level summary, streak states, records/storage helpers) with Vitest; keep pure logic at ≥80% coverage (`npm run test:coverage`).
 - Playwright runs against a real preview build (`npm run build` with debug hooks enabled for tests); tests render to a canvas, so interact via logical 625×510 coordinates mapped to the canvas box.
 - Assert through `#game-status` data attributes and prefer `expect(...).toHaveAttribute(...)` over fixed sleeps.
-- Use `?seed=1` and (in test/dev builds) `?debugBooks=` / `?debugFlight=` for deterministic power/book flows; verify visuals via screenshots when needed.
+- Use `?seed=1` and (in test/dev builds) `?debugBooks=` / `?debugFlight=` / `?debugFast=1` for deterministic fast flows; verify visuals via screenshots when needed. With `debugFast` cap spawns at 900ms and descent at 1.6s so level-complete typing tests need `data-active-words > 0` rather than exactly `1`.
 
 ## Git & PR Workflow
 

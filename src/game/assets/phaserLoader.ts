@@ -8,47 +8,70 @@ import {
   modernAssetUrl,
   ORIGINAL_FONTS,
   ORIGINAL_SOUNDS,
-  ORIGINAL_SPRITE_FRAMES,
+  ORIGINAL_SPRITE_SHEETS,
   originalAssetUrl,
   type OriginalFontName,
   originalSoundKey,
-  originalSpriteKey,
-  type OriginalSpriteName,
+  originalSpriteSheetKey,
+  type OriginalSpriteSheetName,
 } from './manifest';
 
-/**
- * Registers all curated original audio and sprite assets with a Phaser scene loader.
- * Call this from a scene's `preload()`.
- */
-export function preloadOriginalAssets(scene: Phaser.Scene): void {
-  for (const [cue, asset] of Object.entries(ORIGINAL_SOUNDS)) {
-    if (!scene.cache.audio.exists(originalSoundKey(cue))) {
-      scene.load.audio(originalSoundKey(cue), originalAssetUrl(asset.file));
-    }
+function loadSound(scene: Phaser.Scene, cue: string, asset: { file: string }): void {
+  const key = originalSoundKey(cue);
+  if (!scene.cache.audio.exists(key)) {
+    scene.load.audio(key, originalAssetUrl(asset.file));
   }
+}
 
-  for (const name of Object.keys(ORIGINAL_SPRITE_FRAMES) as OriginalSpriteName[]) {
-    const key = originalSpriteKey(name);
-    if (!scene.textures.exists(key)) {
-      scene.load.image(key, originalAssetUrl(ORIGINAL_SPRITE_FRAMES[name].file));
+function loadModernAsset(scene: Phaser.Scene, name: ModernAssetName): void {
+  const key = modernAssetKey(name);
+  if (scene.textures.exists(key)) {
+    return;
+  }
+  const asset = MODERN_ASSETS[name];
+  scene.load.svg(key, modernAssetUrl(asset.file), {
+    width: STAGE.width * STAGE.renderScale,
+    height: STAGE.height * STAGE.renderScale,
+  });
+}
+
+/**
+ * Menu-critical assets only: the modern menu background and menu music.
+ * Gameplay sprites/background/sounds load lazily when GameScene starts.
+ */
+export function preloadMenuAssets(scene: Phaser.Scene): void {
+  loadModernAsset(scene, 'modern.menuBackground');
+  for (const [cue, asset] of Object.entries(ORIGINAL_SOUNDS)) {
+    if (cue === 'musica de interfaz') {
+      loadSound(scene, cue, asset);
     }
   }
 }
 
 /**
- * Loads modern HD vector backgrounds for the current presentation layer.
+ * Registers gameplay spritesheets (12 packed sheets instead of 600+ PNGs),
+ * the gameplay background, and audio. Missing items are loaded on GameScene
+ * entry; already-cached items are skipped on scene restarts.
  */
-export function preloadModernAssets(scene: Phaser.Scene): void {
-  for (const name of Object.keys(MODERN_ASSETS) as ModernAssetName[]) {
-    const key = modernAssetKey(name);
+export function preloadGameAssets(scene: Phaser.Scene): void {
+  for (const name of Object.keys(ORIGINAL_SPRITE_SHEETS) as OriginalSpriteSheetName[]) {
+    const key = originalSpriteSheetKey(name);
     if (scene.textures.exists(key)) {
       continue;
     }
-    const asset = MODERN_ASSETS[name];
-    scene.load.svg(key, modernAssetUrl(asset.file), {
-      width: STAGE.width * STAGE.renderScale,
-      height: STAGE.height * STAGE.renderScale,
+    const sheet = ORIGINAL_SPRITE_SHEETS[name];
+    scene.load.spritesheet(key, originalAssetUrl(sheet.file), {
+      frameWidth: sheet.frameWidth,
+      frameHeight: sheet.frameHeight,
     });
+  }
+
+  for (const name of Object.keys(MODERN_ASSETS) as ModernAssetName[]) {
+    loadModernAsset(scene, name);
+  }
+
+  for (const [cue, asset] of Object.entries(ORIGINAL_SOUNDS)) {
+    loadSound(scene, cue, asset);
   }
 }
 

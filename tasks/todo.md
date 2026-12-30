@@ -7,9 +7,7 @@
 
 ## Current Priorities
 
-- [ ] **Asset pipeline:** pack per-group sprite frames into atlases/spritesheets and lazy-load gameplay assets/sounds after the menu (current boot preloads 611 frames + 37 sounds).
-- [ ] **Overlay cleanup:** extract shared `PressEnterPrompt`/overlay helpers used by level-complete and game-over panels.
-- [ ] **E2E speed:** add dev-only test hooks to shorten countdown/spawn/game-over waits without removing the real-flow coverage.
+- [ ] **Optional polish:** consider an explicit loading indicator during the brief lazy-load on first Play click.
 - [ ] **Optional visual polish:** redraw/upscale remaining 1× gameplay sprites (character/effects/towers) if a more unified HD look is wanted.
 
 ## Completed
@@ -20,6 +18,10 @@
 - Modern QoL: `SPECIAL` power-book shelf + first-use callout, persisted best score/level + `NEW BEST!`, auto-pause on blur/tab hide, persisted audio toggles, fullscreen toggle.
 - Tooling: `npm run compare`/`original`, Prettier/ESLint/strict TS, Vitest coverage, Playwright status-driven e2e tests, CI/community docs.
 - Cleanup/refactor: pruned unused sprites/fonts/sounds/constants; split `GameAudio` + `CharacterView` out of `GameScene`; extracted pure `WordMotion` + `computeWordScore` with unit tests; refreshed agent docs.
+- Asset pipeline: curated frames packed into 12 spritesheets (~3.7 MB -> ~1.4 MB); menu preloads only menu background/music, gameplay sheets/background/sounds lazy-load in `GameScene.preload`.
+- Overlay cleanup: shared `PressEnterPrompt` used by level-complete and game-over overlays.
+- E2E speed: dev-only `?debugFast=1` shortens countdown/spawn/descent without changing RNG order; real-timing countdown test kept.
+- QoL fixes: `LIMIT` towers/bars/badges animate on increase (250ms) and decrease (800ms); power-book stack spacing increased to 20px so labels no longer overlap; shelf/hint repositioned to fit.
 
 ## Verification
 

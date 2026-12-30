@@ -3,8 +3,8 @@ import type Phaser from 'phaser';
 import {
   ORIGINAL_SPRITE_FRAMES,
   originalSoundKey,
-  originalSpriteKey,
   type OriginalSpriteName,
+  originalSpriteTexture,
 } from '../assets/manifest';
 import { STAGE } from '../config/constants';
 
@@ -41,8 +41,9 @@ export class BonusFlight {
     this.options = options;
 
     const meta = ORIGINAL_SPRITE_FRAMES['bonusPlane.1'];
+    const texture = originalSpriteTexture('bonusPlane.1');
     this.image = scene.add
-      .image(meta.offsetX, meta.offsetY, originalSpriteKey('bonusPlane.1'))
+      .image(meta.offsetX, meta.offsetY, texture.key, texture.frame)
       .setOrigin(0, 0);
     this.container = scene.add
       .container(STAGE.holderX + options.worldX, STAGE.holderY + options.worldY, [this.image])
@@ -74,8 +75,9 @@ export class BonusFlight {
 
   private setFrame(group: string, frame: number): void {
     const key = `${group}.${frame}` as OriginalSpriteName;
-    if (this.scene.textures.exists(originalSpriteKey(key))) {
-      this.image.setTexture(originalSpriteKey(key));
+    const texture = originalSpriteTexture(key);
+    if (this.scene.textures.exists(texture.key)) {
+      this.image.setTexture(texture.key, texture.frame);
     }
   }
 

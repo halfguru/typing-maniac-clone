@@ -2,8 +2,8 @@ import type Phaser from 'phaser';
 
 import {
   ORIGINAL_SPRITE_FRAMES,
-  originalSpriteKey,
   type OriginalSpriteName,
+  originalSpriteTexture,
 } from '../assets/manifest';
 import { STAGE, WORLD } from '../config/constants';
 import { COLORS, FONTS, hdTextStyle } from './theme';
@@ -69,21 +69,25 @@ export class CharacterView {
     this.scene = scene;
 
     const character = ORIGINAL_SPRITE_FRAMES['characterNormal.1'];
+    const characterTexture = originalSpriteTexture('characterNormal.1');
     this.character = scene.add
       .image(
         STAGE.holderX + WORLD.playerX + character.offsetX,
         STAGE.holderY + WORLD.playerY + character.offsetY,
-        originalSpriteKey('characterNormal.1'),
+        characterTexture.key,
+        characterTexture.frame,
       )
       .setOrigin(0, 0)
       .setDepth(2);
 
     const hands = ORIGINAL_SPRITE_FRAMES['handLeft.1'];
+    const handsTexture = originalSpriteTexture('handLeft.1');
     this.hands = scene.add
       .image(
         STAGE.holderX + WORLD.handsX + hands.offsetX,
         STAGE.holderY + WORLD.handsY + hands.offsetY,
-        originalSpriteKey('handLeft.1'),
+        handsTexture.key,
+        handsTexture.frame,
       )
       .setOrigin(0, 0)
       .setDepth(3);
@@ -303,8 +307,9 @@ export class CharacterView {
 
   private setCharacterFrame(group: string, frame: number): void {
     const key = `${group}.${frame}` as OriginalSpriteName;
-    if (this.scene.textures.exists(originalSpriteKey(key))) {
-      this.character.setTexture(originalSpriteKey(key));
+    const texture = originalSpriteTexture(key);
+    if (this.scene.textures.exists(texture.key)) {
+      this.character.setTexture(texture.key, texture.frame);
     }
   }
 
@@ -315,9 +320,10 @@ export class CharacterView {
 
   private setHandFrame(group: string, frame: number): void {
     const key = `${group}.${frame}` as OriginalSpriteName;
-    if (this.scene.textures.exists(originalSpriteKey(key))) {
+    const texture = originalSpriteTexture(key);
+    if (this.scene.textures.exists(texture.key)) {
       this.hands.setVisible(true);
-      this.hands.setTexture(originalSpriteKey(key));
+      this.hands.setTexture(texture.key, texture.frame);
     }
   }
 

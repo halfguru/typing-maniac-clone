@@ -167,8 +167,11 @@ The original SWF and decompiled ActionScript are kept locally under `reference/`
 See `docs/ORIGINAL_SPEC.md` for all extracted constants, mechanics, timings, and asset notes. To re-extract from the original SWF, place the reference files under `reference/` and run:
 
 ```bash
+pip install pillow   # required by scripts/pack-original-sprites.py
 node scripts/curate-original-assets.mjs
 ```
+
+The curation script packs curated frames into 12 spritesheets under `public/assets/original/sprites/sheets/`.
 
 FFDec's baked dynamic-text placeholder glyphs (such as the `M`s in the original typewriter-key frames) are avoided by not shipping those key sprites: the active-word display is drawn with modern vector keycaps in code.
 

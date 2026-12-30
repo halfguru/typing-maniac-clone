@@ -433,7 +433,7 @@ All paths relative to `reference/extracted/`:
 `scripts/curate-original-assets.mjs` copies only the game-ready subset actually used by the runtime into `public/assets/original/` and generates typed manifests:
 
 - `sounds/` - 37 audio files matching the 37 used runtime cues in `src/game/assets/generated/originalSounds.generated.ts` (unused alternates/UI aliases are excluded).
-- `sprites/` - 611 curated frames across used groups (world desk/typewriter, character normal/celebrate/relaxed/angry/lose sequences, hand animations, paper towers, indicators, bonus flight, and burst effects) in `src/game/assets/generated/originalSprites.generated.ts`; each entry carries `width`, `height`, `offsetX`, `offsetY`. Legacy screen/menu, parchment, UI label, arrow, single-frame character/hand, and `typewriterKeys.teclas_*` frames are intentionally excluded (modern vector UI replaces them; key frames also had baked placeholder `M` glyphs).
+- `sprites/sheets/` - 611 curated frames packed into 12 dimension-based spritesheets (`characters`, `bonus`, `hands`, `indicators`, `towerGood`, `towerBad`, `frostBurst`, `fireBurst`, `thawEffect`, `paperFly`, `desk`, `typewriter`), with frame metadata in `src/game/assets/generated/originalSprites.generated.ts` (`sheet`, `frame`, `width`, `height`, `offsetX`, `offsetY`). Used groups cover world desk/typewriter, character normal/celebrate/relaxed/angry/lose sequences, hand animations, paper towers, indicators, bonus flight, and burst effects. Legacy screen/menu, parchment, UI label, arrow, single-frame character/hand, and `typewriterKeys.teclas_*` frames are intentionally excluded (modern vector UI replaces them; key frames also had baked placeholder `M` glyphs).
 - `data/` - `dictionary.txt`, `texts-game.json`, `texts-mode.json`.
 - `fonts/` - only the 3 used fonts: `helvetica-rounded-black.ttf`, `chaparral-pro-bold.ttf`, `myriad-pro.ttf`.
 
@@ -473,5 +473,7 @@ These are intentional hybrid/modern choices or optional polish items, not open b
 - The old-man tutorial animation at levels 3-6 is not implemented; bonus book rules/powers still follow the original.
 - Menu animation is replaced by the modern HD menu; original menu frame animation is not reproduced.
 - Remaining 1× original sprites (character/hands/effects/towers) are kept for gameplay animation fidelity; redrawing/upscaling them to match the HD vector UI is optional polish.
-- Curated sprite frames are currently individual PNGs; packing them into per-group atlases/spritesheets is an optional boot-performance optimization.
+- Curated frames are packed into 12 spritesheets and gameplay assets/sounds load lazily on `GameScene` entry; pressing play shows a brief load before the countdown.
+- Power-book stack spacing uses 20px instead of the original 14.5px so stacked English labels no longer overlap slightly; book count, order, and activation rules are unchanged.
+- The `LIMIT` towers, bars, indicators, and percentage badges ease on changes (250ms increase, 800ms decrease) instead of snapping per event, while the underlying counters and rules stay identical.
 - Original audio alternates/cheat cues and UI click/over sounds are not shipped since the modern runtime does not play them.

@@ -40,10 +40,11 @@ For user-flow changes, also run `npm test` (requires Playwright browsers via `np
 Curated assets in `public/assets/original/` and `src/game/assets/generated/` are produced by:
 
 ```bash
+pip install pillow   # required by scripts/pack-original-sprites.py
 node scripts/curate-original-assets.mjs
 ```
 
-Change the curation script rather than editing generated files by hand. `reference/` is required for regeneration and is intentionally git-ignored.
+Change the curation script rather than editing generated files by hand. `reference/` is required for regeneration and is intentionally git-ignored. Curated sprite frames are packed into 12 dimension-based spritesheets under `public/assets/original/sprites/sheets/`.
 
 ## Branching & Commits
 

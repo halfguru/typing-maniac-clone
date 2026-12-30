@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 
 import { STAGE } from '../config/constants';
 import type { LevelSummary } from '../scoring/levelSummary';
+import { PressEnterPrompt } from './PressEnterPrompt';
 import { COLORS, CSS, drawPanel, FONTS, hdTextStyle } from './theme';
 
 // Original timings (30 FPS): 20 frames per counter, accuracy counts for 40,
@@ -39,11 +40,9 @@ export class LevelCompleteOverlay {
   private readonly panel: Phaser.GameObjects.Container;
   private readonly face: Phaser.GameObjects.Container;
   private readonly values: Record<ValueKey, Phaser.GameObjects.Text>;
-  private readonly prompt: Phaser.GameObjects.Container;
-  private readonly promptKey: Phaser.GameObjects.Text;
+  private readonly prompt: PressEnterPrompt;
   private readonly tweens: Phaser.Tweens.Tween[] = [];
 
-  private promptPulse?: Phaser.Tweens.Tween;
   private ready = false;
   private faceShown = false;
   private destroyed = false;
@@ -171,36 +170,8 @@ export class LevelCompleteOverlay {
     this.face = this.createFace(faceX, faceY, summary.perfectBonus !== 0);
     this.panel.add(this.face);
 
-    const prompt = scene.add.container(0, panelY + panelHeight - 34).setVisible(false);
-    const promptBaseStyle = hdTextStyle({
-      fontFamily: FONTS.ui,
-      fontSize: '10px',
-      fontStyle: 'bold',
-      color: CSS.muted,
-      letterSpacing: 1.6,
-    });
-    const promptPrefix = scene.add.text(0, 0, 'PRESS ', promptBaseStyle).setOrigin(0, 0.5);
-    const promptKey = scene.add
-      .text(
-        0,
-        0,
-        '<ENTER>',
-        hdTextStyle({
-          ...promptBaseStyle,
-          color: CSS.amber,
-        }),
-      )
-      .setOrigin(0, 0.5);
-    const promptSuffix = scene.add.text(0, 0, ' TO CONTINUE', promptBaseStyle).setOrigin(0, 0.5);
-    const promptWidth = promptPrefix.width + promptKey.width + promptSuffix.width;
-    const promptStart = -promptWidth / 2;
-    promptPrefix.setX(promptStart);
-    promptKey.setX(promptStart + promptPrefix.width);
-    promptSuffix.setX(promptStart + promptPrefix.width + promptKey.width);
-    prompt.add([promptPrefix, promptKey, promptSuffix]);
-    this.prompt = prompt;
-    this.promptKey = promptKey;
-    this.panel.add(prompt);
+    this.prompt = new PressEnterPrompt(scene, panelY + panelHeight - 34);
+    this.panel.add(this.prompt.container);
 
     // Start values at zero.
     this.values.accuracy.setText('0%');
@@ -434,39 +405,8 @@ export class LevelCompleteOverlay {
       return;
     }
     this.ready = true;
-    this.prompt.setVisible(true);
-    if (immediate) {
-      this.prompt.setAlpha(1);
-      this.startPromptPulse();
-    } else {
-      this.prompt.setAlpha(0);
-      this.trackTween(
-        this.scene.tweens.add({
-          targets: this.prompt,
-          alpha: 1,
-          duration: 220,
-          ease: 'Quad.easeOut',
-          onComplete: () => this.startPromptPulse(),
-        }),
-      );
-    }
+    this.prompt.show(immediate, (tween) => this.trackTween(tween));
     this.options.onReady();
-  }
-
-  private startPromptPulse(): void {
-    if (this.destroyed || this.promptPulse) {
-      return;
-    }
-    this.promptKey.setAlpha(1);
-    this.promptPulse = this.scene.tweens.add({
-      targets: this.promptKey,
-      alpha: 0.25,
-      duration: 500,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-    this.trackTween(this.promptPulse);
   }
 
   private finishIntroInstant(): void {

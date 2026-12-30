@@ -2,8 +2,8 @@ import type Phaser from 'phaser';
 
 import {
   ORIGINAL_SPRITE_FRAMES,
-  originalSpriteKey,
   type OriginalSpriteName,
+  originalSpriteTexture,
 } from '../assets/manifest';
 import { STAGE } from '../config/constants';
 
@@ -36,11 +36,13 @@ export function playFrameEffect(
     return undefined;
   }
 
+  const firstTexture = originalSpriteTexture(firstKey);
   const image = scene.add
     .image(
       STAGE.holderX + options.worldX + meta.offsetX,
       STAGE.holderY + options.worldY + meta.offsetY,
-      originalSpriteKey(firstKey),
+      firstTexture.key,
+      firstTexture.frame,
     )
     .setOrigin(0, 0)
     .setDepth(options.depth ?? 11);
@@ -66,8 +68,9 @@ export function playFrameEffect(
         }
       }
       const key = `${options.group}.${current}` as OriginalSpriteName;
-      if (scene.textures.exists(originalSpriteKey(key))) {
-        image.setTexture(originalSpriteKey(key));
+      const texture = originalSpriteTexture(key);
+      if (scene.textures.exists(texture.key)) {
+        image.setTexture(texture.key, texture.frame);
       }
     },
   });

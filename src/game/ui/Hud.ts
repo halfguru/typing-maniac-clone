@@ -3,8 +3,8 @@ import type Phaser from 'phaser';
 import type { OriginalTexts } from '../assets/data';
 import {
   ORIGINAL_SPRITE_FRAMES,
-  originalSpriteKey,
   type OriginalSpriteName,
+  originalSpriteTexture,
 } from '../assets/manifest';
 import { GAME_CONFIG, STAGE, WORLD } from '../config/constants';
 import { COLORS, CSS, drawPanel, FONTS, hdTextStyle } from './theme';
@@ -70,6 +70,8 @@ export class OriginalHud {
   private displayedScore = 0;
   private scoreTween?: Phaser.Tweens.Tween;
   private progressTween?: Phaser.Tweens.Tween;
+  private progressTargetGood = 0;
+  private progressTargetBad = 0;
   private levelWiggleTween?: Phaser.Tweens.Tween;
   private scoreWiggleTween?: Phaser.Tweens.Tween;
   private goodRatio = 0;
@@ -110,22 +112,26 @@ export class OriginalHud {
 
     // Good paper tower at world (267, 196).
     const towerGoodFrame = ORIGINAL_SPRITE_FRAMES['towerGood.1'];
+    const towerGoodTexture = originalSpriteTexture('towerGood.1');
     this.towerGood = scene.add
       .image(
         STAGE.holderX + 267 + towerGoodFrame.offsetX,
         STAGE.holderY + 196 + towerGoodFrame.offsetY,
-        originalSpriteKey(numericSpriteKey('towerGood', 1)),
+        towerGoodTexture.key,
+        towerGoodTexture.frame,
       )
       .setOrigin(0, 0)
       .setDepth(5);
 
     // Bad paper tower at world (-19, 185).
     const towerBadFrame = ORIGINAL_SPRITE_FRAMES['towerBad.1'];
+    const towerBadTexture = originalSpriteTexture('towerBad.1');
     this.towerBad = scene.add
       .image(
         STAGE.holderX - 19 + towerBadFrame.offsetX,
         STAGE.holderY + 185 + towerBadFrame.offsetY,
-        originalSpriteKey(numericSpriteKey('towerBad', 1)),
+        towerBadTexture.key,
+        towerBadTexture.frame,
       )
       .setOrigin(0, 0)
       .setDepth(5);
@@ -148,21 +154,25 @@ export class OriginalHud {
     this.arrowBadText = badBadge.text;
 
     const indicatorGoodFrame = ORIGINAL_SPRITE_FRAMES['indicatorGood.1'];
+    const indicatorGoodTexture = originalSpriteTexture('indicatorGood.1');
     this.indicatorGood = scene.add
       .image(
         STAGE.holderX + 152 + indicatorGoodFrame.offsetX,
         STAGE.holderY + 210 + indicatorGoodFrame.offsetY,
-        originalSpriteKey(numericSpriteKey('indicatorGood', 1)),
+        indicatorGoodTexture.key,
+        indicatorGoodTexture.frame,
       )
       .setOrigin(0, 0)
       .setDepth(6)
       .setAlpha(0);
     const indicatorBadFrame = ORIGINAL_SPRITE_FRAMES['indicatorBad.1'];
+    const indicatorBadTexture = originalSpriteTexture('indicatorBad.1');
     this.indicatorBad = scene.add
       .image(
         STAGE.holderX + 152 + indicatorBadFrame.offsetX,
         STAGE.holderY + 210 + indicatorBadFrame.offsetY,
-        originalSpriteKey(numericSpriteKey('indicatorBad', 1)),
+        indicatorBadTexture.key,
+        indicatorBadTexture.frame,
       )
       .setOrigin(0, 0)
       .setDepth(6)
@@ -392,10 +402,9 @@ export class OriginalHud {
   }
 
   setProgress(goodCount: number, goodTarget: number, badCount: number, badTarget: number): void {
-    this.stopProgressTween();
     const goodRatio = goodTarget > 0 ? clamp(goodCount / goodTarget, 0, 1) : 0;
     const badRatio = badTarget > 0 ? clamp(badCount / badTarget, 0, 1) : 0;
-    this.applyRatios(goodRatio, badRatio, true);
+    this.animateRatiosTo(goodRatio, badRatio);
   }
 
   /**
@@ -403,28 +412,53 @@ export class OriginalHud {
    * retract to zero over 800ms (paired with the "baja fila libros" sound).
    */
   resetProgressAnimated(durationMs = 800): void {
-    this.stopProgressTween();
-    const fromGood = this.goodRatio;
-    const fromBad = this.badRatio;
-    this.stopBlinking();
-    if (fromGood === 0 && fromBad === 0) {
-      this.applyRatios(0, 0, false);
+    this.animateRatiosTo(0, 0, durationMs);
+  }
+
+  private animateRatiosTo(goodRatio: number, badRatio: number, forcedDurationMs?: number): void {
+    if (
+      this.progressTween &&
+      Math.abs(goodRatio - this.progressTargetGood) < 1e-4 &&
+      Math.abs(badRatio - this.progressTargetBad) < 1e-4
+    ) {
       return;
     }
-    const proxy = { progress: 0 };
+    const decreasing = goodRatio < this.goodRatio - 1e-4 || badRatio < this.badRatio - 1e-4;
+    this.stopProgressTween();
+    this.progressTargetGood = goodRatio;
+    this.progressTargetBad = badRatio;
+    const durationMs = forcedDurationMs ?? (decreasing ? 800 : 250);
+    const updateBlink = !decreasing;
+    if (decreasing) {
+      this.stopBlinking();
+    }
+
+    const fromGood = this.goodRatio;
+    const fromBad = this.badRatio;
+    if (Math.abs(goodRatio - fromGood) < 1e-4 && Math.abs(badRatio - fromBad) < 1e-4) {
+      this.applyRatios(goodRatio, badRatio, updateBlink);
+      return;
+    }
+
+    const proxy = { t: 0 };
     this.progressTween = this.scene.tweens.add({
       targets: proxy,
-      progress: 1,
+      t: 1,
       duration: Math.max(1, durationMs),
       ease: 'Linear',
       onUpdate: () => {
-        const remaining = 1 - proxy.progress;
-        this.applyRatios(fromGood * remaining, fromBad * remaining, false);
+        this.applyRatios(
+          fromGood + (goodRatio - fromGood) * proxy.t,
+          fromBad + (badRatio - fromBad) * proxy.t,
+          updateBlink,
+        );
       },
       onComplete: () => {
         this.progressTween = undefined;
-        this.applyRatios(0, 0, false);
-        this.stopBlinking();
+        this.applyRatios(goodRatio, badRatio, updateBlink);
+        if (decreasing) {
+          this.stopBlinking();
+        }
       },
     });
   }
@@ -433,24 +467,28 @@ export class OriginalHud {
     this.goodRatio = clamp(goodRatio, 0, 1);
     this.badRatio = clamp(badRatio, 0, 1);
 
-    this.towerGood.setTexture(
-      originalSpriteKey(
-        numericSpriteKey('towerGood', frameFromRatio(this.goodRatio, TOWER_GOOD_FRAMES)),
-      ),
+    const towerGoodTexture = originalSpriteTexture(
+      numericSpriteKey('towerGood', frameFromRatio(this.goodRatio, TOWER_GOOD_FRAMES)),
     );
-    this.towerBad.setTexture(
-      originalSpriteKey(
-        numericSpriteKey('towerBad', frameFromRatio(this.badRatio, TOWER_BAD_FRAMES)),
-      ),
+    this.towerGood.setTexture(towerGoodTexture.key, towerGoodTexture.frame);
+    const towerBadTexture = originalSpriteTexture(
+      numericSpriteKey('towerBad', frameFromRatio(this.badRatio, TOWER_BAD_FRAMES)),
     );
+    this.towerBad.setTexture(towerBadTexture.key, towerBadTexture.frame);
 
     const indicatorGoodFrame = frameFromRatio(this.goodRatio, INDICATOR_FRAMES);
     const indicatorBadFrame = frameFromRatio(this.badRatio, INDICATOR_FRAMES);
+    const goodIndicatorTexture = originalSpriteTexture(
+      numericSpriteKey('indicatorGood', indicatorGoodFrame),
+    );
     this.indicatorGood
-      .setTexture(originalSpriteKey(numericSpriteKey('indicatorGood', indicatorGoodFrame)))
+      .setTexture(goodIndicatorTexture.key, goodIndicatorTexture.frame)
       .setAlpha(this.goodRatio > 0 ? 1 : 0);
+    const badIndicatorTexture = originalSpriteTexture(
+      numericSpriteKey('indicatorBad', indicatorBadFrame),
+    );
     this.indicatorBad
-      .setTexture(originalSpriteKey(numericSpriteKey('indicatorBad', indicatorBadFrame)))
+      .setTexture(badIndicatorTexture.key, badIndicatorTexture.frame)
       .setAlpha(this.badRatio > 0 ? 1 : 0);
 
     this.updatePercentBadges();
