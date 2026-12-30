@@ -4,7 +4,7 @@
 
 **A faithful modern recreation of the original Flash game**
 
-*Type fast. Score high.*
+_Type fast. Score high._
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3+-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
 [![Phaser](https://img.shields.io/badge/Phaser-4.3-3178C6?style=flat)](https://phaser.io/)
@@ -14,6 +14,8 @@
 [![Test](https://github.com/halfguru/typing-maniac-clone/actions/workflows/test.yml/badge.svg)](https://github.com/halfguru/typing-maniac-clone/actions/workflows/test.yml)
 [![Build](https://github.com/halfguru/typing-maniac-clone/actions/workflows/build.yml/badge.svg)](https://github.com/halfguru/typing-maniac-clone/actions/workflows/build.yml)
 [![Deploy](https://github.com/halfguru/typing-maniac-clone/actions/workflows/deploy.yml/badge.svg)](https://github.com/halfguru/typing-maniac-clone/actions/workflows/deploy.yml)
+
+<img src="docs/screenshot.png" alt="Typing Maniac gameplay screenshot" width="800">
 
 </div>
 
@@ -39,46 +41,64 @@ Words fall from the top of the library. Type them before they hit the floor!
 
 ### Word Types
 
-| Type | Unlock | Weight | Effect |
-|------|--------|--------|--------|
-| Normal | Level 1 | 80% | Standard word |
-| Black | Level 2 | 10% | Error speed-up ×12; white text |
-| Fire | Level 3 | 2% | Bonus word → **FIRE** book |
-| Frío | Level 4 | 3% | Bonus word → **ICE** book |
-| Slow | Level 5 | 3% | Bonus word → **SLOW** book |
-| Vida | Level 6 | 3% | Bonus word → **WIND** book |
+| Type   | Unlock  | Weight | Effect                         |
+| ------ | ------- | ------ | ------------------------------ |
+| Normal | Level 1 | 80%    | Standard word                  |
+| Black  | Level 2 | 10%    | Error speed-up ×12; white text |
+| Fire   | Level 3 | 2%     | Bonus word → **FIRE** book     |
+| Frío   | Level 4 | 3%     | Bonus word → **ICE** book      |
+| Slow   | Level 5 | 3%     | Bonus word → **SLOW** book     |
+| Vida   | Level 6 | 3%     | Bonus word → **WIND** book     |
 
 At levels 2–6, every 5th generated word is the level's magic word. Completing a bonus word turns it into a book in the library (up to 6 at once). Type the book's word to cast its power:
 
-| Book | Power |
-|------|-------|
-| **FIRE** | Burns every falling word (no points, no lost-word penalty) |
-| **ICE** | Freezes all words for 8 seconds, pauses spawning, resumes automatically |
-| **SLOW** | Slows words ×2 for 12 seconds; new words are slowed too |
-| **WIND** | Resets the lost-word LIMIT counter and paper stack |
+| Book     | Power                                                                   |
+| -------- | ----------------------------------------------------------------------- |
+| **FIRE** | Burns every falling word (no points, no lost-word penalty)              |
+| **ICE**  | Freezes all words for 8 seconds, pauses spawning, resumes automatically |
+| **SLOW** | Slows words ×2 for 12 seconds; new words are slowed too                 |
+| **WIND** | Resets the lost-word LIMIT counter and paper stack                      |
 
 ---
 
 ## 🚀 Quick Start
 
+Requires **Node.js 24+** (see `.nvmrc`).
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
 Open http://localhost:3000 in your browser. No environment variables or backend services are required.
 
+### Scripts
+
+```bash
+npm run dev            # Vite dev server
+npm run build          # Typecheck + production build
+npm run preview        # Preview production build
+npm run verify         # format:check + lint + typecheck + unit + build
+npm run lint           # ESLint
+npm run format         # Prettier
+npm run test:unit      # Vitest unit tests
+npm run test:coverage  # Unit tests with coverage thresholds
+npm run test           # Playwright e2e tests (production preview build)
+npm run test:all       # Unit + e2e
+```
+
 ---
 
 ## 🛠️ Tech Stack
 
-| Component | Technology |
-|-----------|------------|
-| Language | [TypeScript 6](https://www.typescriptlang.org/) |
-| Game Engine | [Phaser 4](https://phaser.io/) |
-| Bundler | [Vite 8](https://vitejs.dev/) |
-| Unit Tests | [Vitest](https://vitest.dev/) |
-| E2E Tests | [Playwright](https://playwright.dev/) |
+| Component   | Technology                                      |
+| ----------- | ----------------------------------------------- |
+| Language    | [TypeScript 6](https://www.typescriptlang.org/) |
+| Game Engine | [Phaser 4](https://phaser.io/)                  |
+| Bundler     | [Vite 8](https://vitejs.dev/)                   |
+| Unit Tests  | [Vitest](https://vitest.dev/) (V8 coverage)     |
+| E2E Tests   | [Playwright](https://playwright.dev/)           |
+| Quality     | ESLint + Prettier + strict TypeScript           |
 
 The presentation is rendered at the original **625×510** stage size and scaled with `Phaser.Scale.FIT`.
 
@@ -96,9 +116,9 @@ The presentation is rendered at the original **625×510** stage size and scaled 
 │       ├── config/              # Original constants + level/difficulty rules
 │       ├── core/                # Deterministic RNG, signals, state machine, dictionary
 │       ├── words/               # Word types, weights, magic-word rule
-│       ├── scoring/             # Streak/combo state model
-│       ├── gameplay/            # FallingWord, BookTag, BonusFlight, FrameEffect
-│       ├── ui/                  # Original HUD (plates, towers, arrows, indicators)
+│       ├── scoring/             # Streak/combo state model, level summary
+│       ├── gameplay/            # FallingWord, BookTag, BonusFlight, FrameEffect, bookStack, powerRules
+│       ├── ui/                  # Original HUD + accessible status mirror
 │       └── assets/              # Asset manifest/loader + generated manifests
 ├── public/assets/original/      # Curated original sprites, sounds, fonts, data
 ├── scripts/
@@ -107,7 +127,8 @@ The presentation is rendered at the original **625×510** stage size and scaled 
 ├── docs/ORIGINAL_SPEC.md        # Reverse-engineered original spec
 ├── tests/
 │   ├── unit/                    # Vitest unit tests
-│   └── game.spec.ts             # Playwright smoke tests
+│   └── game.spec.ts             # Playwright end-to-end tests
+├── .github/                     # CI workflows, issue/PR templates, CODEOWNERS
 └── reference/                   # Local-only SWF, decompiled AS3, raw exports (git-ignored)
 ```
 
@@ -128,19 +149,25 @@ This also runs `scripts/clean-typewriter-keys.py`, which removes FFDec's baked d
 ## 🧪 Development Hooks
 
 - `?seed=1` — deterministic RNG sequence for reproducible play/testing
-- `?debugBooks=fire,ice,slow,wind` — dev-only: preload books (stripped from production builds)
-- `?debugFlight=FIRE` — dev-only: trigger a bonus conversion flight (stripped from production builds)
+- `?debugBooks=fire,ice,slow,wind` — preload books (stripped from normal production builds; enabled in Playwright test builds)
+- `?debugFlight=FIRE` — trigger a bonus conversion flight (stripped from normal production builds; enabled in Playwright test builds)
 
 ---
 
+## 🤝 Contributing & Security
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, asset rules, and PR workflow.
+- Report security issues privately per [SECURITY.md](SECURITY.md).
+- Original game asset provenance is documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## 📜 License
 
-[CC BY-NC 4.0](LICENSE) - Free for personal and educational use. Commercial use prohibited.
+[CC BY-NC 4.0](LICENSE) - Free for personal and educational use. Commercial use prohibited. This license covers the project's original code; original Typing Maniac assets remain the property of their respective rights holders (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ---
 
 <div align="center">
 
-*Inspired by the original Typing Maniac by MetroGames*
+_Inspired by the original Typing Maniac by MetroGames_
 
 </div>

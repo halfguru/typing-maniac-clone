@@ -3,7 +3,7 @@ import type Phaser from 'phaser';
 import { ORIGINAL_SPRITE_FRAMES, originalSpriteKey } from '../assets/manifest';
 import { GAME_CONFIG, STAGE, WORLD } from '../config/constants';
 import type { WordTypeDefinition } from '../words/wordTypes';
-import { type GameRect,wordCollisionRect } from './geometry';
+import { type GameRect, wordCollisionRect } from './geometry';
 
 const PARCHMENT = ORIGINAL_SPRITE_FRAMES['parchment.normal'];
 const TEXT_CENTER_X = 2.7;
@@ -173,7 +173,7 @@ export class FallingWord {
     }
     this.remainingSeconds = Math.max(
       GAME_CONFIG.errorMinRemainingSeconds,
-      this.remainingSeconds / factor
+      this.remainingSeconds / factor,
     );
   }
 
@@ -217,7 +217,8 @@ export class FallingWord {
     this.active = false;
     this.falling = false;
     this.parchment.setTexture(originalSpriteKey('parchment.correct'));
-    this.cover.setVisible(false);
+    this.cover.setFillStyle(PARCHMENT_FILL);
+    this.cover.setVisible(true);
     this.prefixText.setVisible(false);
     this.suffixText.setVisible(false);
     this.scene.tweens.add({
@@ -251,7 +252,8 @@ export class FallingWord {
     if (burnt) {
       this.parchment.setTexture(originalSpriteKey('parchment.burnt'));
     }
-    this.cover.setVisible(false);
+    this.cover.setFillStyle(PARCHMENT_FILL);
+    this.cover.setVisible(true);
     this.prefixText.setVisible(false);
     this.suffixText.setVisible(false);
     this.scene.tweens.add({
@@ -270,7 +272,8 @@ export class FallingWord {
     this.falling = false;
     this.active = false;
     this.parchment.setTexture(originalSpriteKey('parchment.burnt'));
-    this.cover.setVisible(false);
+    this.cover.setFillStyle(PARCHMENT_FILL);
+    this.cover.setVisible(true);
     this.prefixText.setVisible(false);
     this.suffixText.setVisible(false);
     this.onGround(this);
@@ -315,9 +318,7 @@ export class FallingWord {
     const suffix = this.word.slice(prefixLength);
 
     const normalColor = this.frozen ? FROZEN_NORMAL_COLOR : this.definition.normalColor;
-    const highlightColor = this.frozen
-      ? FROZEN_HIGHLIGHT_COLOR
-      : this.definition.highlightColor;
+    const highlightColor = this.frozen ? FROZEN_HIGHLIGHT_COLOR : this.definition.highlightColor;
 
     this.prefixText.setText(prefix).setColor(cssColor(highlightColor));
     this.suffixText.setText(suffix).setColor(cssColor(normalColor));

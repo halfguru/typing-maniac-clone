@@ -13,7 +13,7 @@ export class WordDictionary {
   private readonly buckets: string[][] = Array.from({ length: MAX_SUPPORTED_LENGTH + 1 }, () => []);
   private readonly sets: Set<string>[] = Array.from(
     { length: MAX_SUPPORTED_LENGTH + 1 },
-    () => new Set<string>()
+    () => new Set<string>(),
   );
   private minLength = Number.POSITIVE_INFINITY;
   private maxLength = 0;
@@ -24,8 +24,8 @@ export class WordDictionary {
       if (word.length === 0 || word.length > MAX_SUPPORTED_LENGTH) {
         continue;
       }
-      this.buckets[word.length].push(word);
-      this.sets[word.length].add(word);
+      this.buckets[word.length]!.push(word);
+      this.sets[word.length]!.add(word);
       this.minLength = Math.min(this.minLength, word.length);
       this.maxLength = Math.max(this.maxLength, word.length);
     }
@@ -46,7 +46,7 @@ export class WordDictionary {
   get totalWords(): number {
     let total = 0;
     for (let length = 0; length <= MAX_SUPPORTED_LENGTH; length += 1) {
-      total += this.buckets[length].length;
+      total += this.buckets[length]?.length ?? 0;
     }
     return total;
   }
@@ -59,7 +59,7 @@ export class WordDictionary {
     if (word.length > MAX_SUPPORTED_LENGTH) {
       return false;
     }
-    return this.sets[word.length].has(word);
+    return this.sets[word.length]?.has(word) ?? false;
   }
 
   /**
@@ -79,11 +79,15 @@ export class WordDictionary {
       length = this.maxLength;
     }
     const bucket = this.buckets[length];
-    if (bucket.length === 0) {
+    if (!bucket || bucket.length === 0) {
       // The original assumes every length between min and max has entries.
       throw new Error(`No words of length ${length} in dictionary`);
     }
     const index = rng.nextInt() % bucket.length;
-    return bucket[index];
+    const picked = bucket[index];
+    if (picked === undefined) {
+      throw new Error(`No word picked for length ${length}`);
+    }
+    return picked;
   }
 }

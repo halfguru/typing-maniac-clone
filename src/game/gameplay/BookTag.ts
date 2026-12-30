@@ -3,6 +3,7 @@ import type Phaser from 'phaser';
 import { originalFontFamily } from '../assets/phaserLoader';
 import { STAGE } from '../config/constants';
 import type { BookKind } from '../words/wordTypes';
+import { BOOK_FLY_TARGET_X } from './bookStack';
 
 interface BookStyle {
   readonly fill: number;
@@ -21,10 +22,6 @@ export const BOOK_NORMAL_WIDTH = 72;
 export const BOOK_NORMAL_HEIGHT = 22;
 export const BOOK_SELECTED_WIDTH = 84;
 export const BOOK_SELECTED_HEIGHT = 26;
-export const BOOK_STACK_STEP = 14.5;
-export const BOOK_STACK_BASE_Y = 40;
-export const BOOK_FLY_TARGET_X = 258;
-export const BOOK_FLY_TARGET_Y = -34;
 
 /**
  * Visual tag for a library book (FIRE / ICE / SLOW / WIND).
@@ -60,7 +57,10 @@ export class BookTag {
       .setOrigin(0.5);
 
     this.container = scene.add
-      .container(STAGE.holderX + BOOK_FLY_TARGET_X, STAGE.holderY + worldY, [this.graphics, this.label])
+      .container(STAGE.holderX + BOOK_FLY_TARGET_X, STAGE.holderY + worldY, [
+        this.graphics,
+        this.label,
+      ])
       .setDepth(12);
 
     this.redraw();
@@ -159,10 +159,20 @@ export class BookTag {
 
     // Top gloss highlight.
     this.graphics.fillStyle(0xffffff, 0.18);
-    this.graphics.fillRoundedRect(-width / 2 + 3, -height / 2 + 2, width - 6, Math.max(4, height / 3), 3);
+    this.graphics.fillRoundedRect(
+      -width / 2 + 3,
+      -height / 2 + 2,
+      width - 6,
+      Math.max(4, height / 3),
+      3,
+    );
 
     // Border (brighter when selected/matched).
-    this.graphics.lineStyle(this.selected ? 2.5 : 1.5, this.selected ? 0xffffff : style.stroke, this.selected ? 0.95 : 1);
+    this.graphics.lineStyle(
+      this.selected ? 2.5 : 1.5,
+      this.selected ? 0xffffff : style.stroke,
+      this.selected ? 0.95 : 1,
+    );
     this.graphics.strokeRoundedRect(-width / 2, -height / 2, width, height, 4);
 
     this.label.setFontSize(this.selected ? 17 : 16);

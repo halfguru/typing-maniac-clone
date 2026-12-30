@@ -51,12 +51,7 @@ export class BonusFlight {
     this.playFrames('bonusPlane', 1, 24, () => this.startFlight());
   }
 
-  private playFrames(
-    group: string,
-    from: number,
-    to: number,
-    onComplete: () => void
-  ): void {
+  private playFrames(group: string, from: number, to: number, onComplete: () => void): void {
     let current = from;
     this.timer = this.scene.time.addEvent({
       delay: FRAME_MS,

@@ -83,13 +83,15 @@ export class ParameterRule {
   private readonly configs: RuleParameterConfig[];
 
   constructor(rawConfigs: readonly RawConfig[]) {
-    this.configs = rawConfigs
-      .map(config)
-      .sort((a, b) => a.levelFrom - b.levelFrom);
+    this.configs = rawConfigs.map(config).sort((a, b) => a.levelFrom - b.levelFrom);
   }
 
   private configForLevel(level: number): RuleParameterConfig {
-    let current = this.configs[0];
+    const first = this.configs[0];
+    if (!first) {
+      throw new Error('ParameterRule requires at least one configuration');
+    }
+    let current = first;
     for (const candidate of this.configs) {
       if (candidate.levelFrom === level) {
         return candidate;
@@ -108,7 +110,7 @@ export class ParameterRule {
     increment: keyof Pick<RuleParameterConfig, 'meanIncrement' | 'deltaIncrement'>,
     every: keyof Pick<RuleParameterConfig, 'meanEveryLevels' | 'deltaEveryLevels'>,
     min: keyof Pick<RuleParameterConfig, 'meanMin' | 'deltaMin'>,
-    max: keyof Pick<RuleParameterConfig, 'meanMax' | 'deltaMax'>
+    max: keyof Pick<RuleParameterConfig, 'meanMax' | 'deltaMax'>,
   ): number {
     const current = this.configForLevel(level);
     const stepsSinceStart = level - current.levelFrom;
@@ -118,11 +120,25 @@ export class ParameterRule {
   }
 
   valueWithoutDeviation(level: number): number {
-    return this.valueAt(level, 'meanBase', 'meanIncrement', 'meanEveryLevels', 'meanMin', 'meanMax');
+    return this.valueAt(
+      level,
+      'meanBase',
+      'meanIncrement',
+      'meanEveryLevels',
+      'meanMin',
+      'meanMax',
+    );
   }
 
   deltaWithoutDeviation(level: number): number {
-    return this.valueAt(level, 'deltaBase', 'deltaIncrement', 'deltaEveryLevels', 'deltaMin', 'deltaMax');
+    return this.valueAt(
+      level,
+      'deltaBase',
+      'deltaIncrement',
+      'deltaEveryLevels',
+      'deltaMin',
+      'deltaMax',
+    );
   }
 
   /**

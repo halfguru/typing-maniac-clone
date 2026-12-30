@@ -10,9 +10,12 @@ export interface State<TContext> {
 
 export class StateMachine<TContext> {
   private readonly states = new Map<string, State<TContext>>();
+  private readonly context: TContext;
   private currentName: string | null = null;
 
-  constructor(private readonly context: TContext) {}
+  constructor(context: TContext) {
+    this.context = context;
+  }
 
   addState(name: string, state: State<TContext> = {}): this {
     this.states.set(name, state);

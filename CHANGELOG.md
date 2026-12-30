@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-30
 
 ### Changed
 
@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed clone-only themes, wizard renderer, Supabase auth/leaderboard, Sentry, PostHog, dotenv, and related dependencies/workflows configuration
 - Upgraded toolchain: Phaser 4.3, TypeScript 6.0, Vite 8.4, Vitest 5.1, Playwright 1.66, ESLint 10, typescript-eslint 8.79, simple-import-sort 14, Terser 5.51 (TypeScript 7 deferred until typescript-eslint supports it)
 - Updated documentation, AGENTS.md, and CI workflows for the new architecture
+
+### Added
+
+- Unit test coverage reporting with 80% thresholds across pure game logic (`npm run test:coverage`)
+- Prettier formatting (`npm run format` / `format:check`), `.editorconfig`, and stricter TypeScript settings (ES2023, `verbatimModuleSyntax`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `erasableSyntaxOnly`)
+- Accessible `#game-status` live region and canvas ARIA attributes
+- Playwright status-driven tests covering menu, countdown, scoring, level completion, 10 IN A ROW streak, powers, and game over (runs against a production preview build)
+- Pure helper modules for book stack rules, power timing windows, and level summaries with unit tests
+- `CONTRIBUTING.md`, `SECURITY.md`, GitHub issue/PR templates, `CODEOWNERS`, and `THIRD_PARTY_NOTICES.md`
+- CI hardening: Node 24, concurrency cancellation, least-privilege job permissions, pinned GitHub Actions SHAs, format/type/unit/build/e2e gates, Renovate supply-chain settings
+- Faster Vite build with built-in Oxc minifier and a separate Phaser vendor chunk
 
 ## [1.0.1] - 2026-03-02
 

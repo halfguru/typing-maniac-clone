@@ -99,7 +99,14 @@ export const WORD_KIND_ORDER: readonly WordKind[] = [
   'VIDA',
 ];
 
-export const ALL_WORD_KINDS: readonly WordKind[] = ['NORMAL', 'NEGRA', 'FUEGO', 'FRIO', 'LENTO', 'VIDA'];
+export const ALL_WORD_KINDS: readonly WordKind[] = [
+  'NORMAL',
+  'NEGRA',
+  'FUEGO',
+  'FRIO',
+  'LENTO',
+  'VIDA',
+];
 
 export const BOOK_LABELS: Record<BookKind, string> = {
   FIRE: 'FIRE',
@@ -110,7 +117,7 @@ export const BOOK_LABELS: Record<BookKind, string> = {
 
 export function wordTypesAvailableAtLevel(level: number): WordTypeDefinition[] {
   return ALL_WORD_KINDS.map((kind) => WORD_TYPES[kind]).filter(
-    (definition) => definition.unlockLevel <= level
+    (definition) => definition.unlockLevel <= level,
   );
 }
 

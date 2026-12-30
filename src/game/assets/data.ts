@@ -17,7 +17,11 @@ export interface OriginalTextsMode {
   readonly menu_principal: { readonly botones: Record<string, string> };
   readonly pedidos: Record<string, string>;
   readonly juego: {
-    readonly abortar: { readonly titulo: string; readonly boton_yes: string; readonly boton_no: string };
+    readonly abortar: {
+      readonly titulo: string;
+      readonly boton_yes: string;
+      readonly boton_no: string;
+    };
   };
   readonly barra_de_control: Record<string, string>;
   readonly errores: Record<string, string>;

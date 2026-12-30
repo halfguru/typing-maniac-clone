@@ -28,7 +28,7 @@ export interface FrameEffectOptions {
  */
 export function playFrameEffect(
   scene: Phaser.Scene,
-  options: FrameEffectOptions
+  options: FrameEffectOptions,
 ): Phaser.Time.TimerEvent | undefined {
   const firstKey = `${options.group}.${options.from}` as OriginalSpriteName;
   const meta = ORIGINAL_SPRITE_FRAMES[firstKey];
@@ -40,7 +40,7 @@ export function playFrameEffect(
     .image(
       STAGE.holderX + options.worldX + meta.offsetX,
       STAGE.holderY + options.worldY + meta.offsetY,
-      originalSpriteKey(firstKey)
+      originalSpriteKey(firstKey),
     )
     .setOrigin(0, 0)
     .setDepth(options.depth ?? 11);

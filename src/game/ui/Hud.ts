@@ -76,7 +76,10 @@ export class OriginalHud {
     const levelFrame = ORIGINAL_SPRITE_FRAMES['ui.levelLabel'];
     const levelX = STAGE.holderX + WORLD.levelLabelX + levelFrame.offsetX;
     const levelY = STAGE.holderY + WORLD.levelLabelY + levelFrame.offsetY;
-    scene.add.image(levelX, levelY, originalSpriteKey('ui.levelLabel')).setOrigin(0, 0).setDepth(30);
+    scene.add
+      .image(levelX, levelY, originalSpriteKey('ui.levelLabel'))
+      .setOrigin(0, 0)
+      .setDepth(30);
     this.addLabelCover(levelX + 14, levelY + 7, 88, 39);
     const labelFont = `"${originalFontFamily('chaparralProBold')}", Georgia, serif`;
     scene.add
@@ -102,7 +105,10 @@ export class OriginalHud {
     const scoreFrame = ORIGINAL_SPRITE_FRAMES['ui.scoreLabel'];
     const scoreX = STAGE.holderX + WORLD.scoreLabelX + scoreFrame.offsetX;
     const scoreY = STAGE.holderY + WORLD.scoreLabelY + scoreFrame.offsetY;
-    scene.add.image(scoreX, scoreY, originalSpriteKey('ui.scoreLabel')).setOrigin(0, 0).setDepth(30);
+    scene.add
+      .image(scoreX, scoreY, originalSpriteKey('ui.scoreLabel'))
+      .setOrigin(0, 0)
+      .setDepth(30);
     this.addLabelCover(scoreX + 13, scoreY + 7, 88, 39);
     scene.add
       .text(scoreX + 57.5, scoreY + 17, 'SCORE', {
@@ -129,7 +135,7 @@ export class OriginalHud {
       .image(
         STAGE.holderX + 267 + towerGoodFrame.offsetX,
         STAGE.holderY + 196 + towerGoodFrame.offsetY,
-        originalSpriteKey(numericSpriteKey('towerGood', 1))
+        originalSpriteKey(numericSpriteKey('towerGood', 1)),
       )
       .setOrigin(0, 0)
       .setDepth(5);
@@ -140,7 +146,7 @@ export class OriginalHud {
       .image(
         STAGE.holderX - 19 + towerBadFrame.offsetX,
         STAGE.holderY + 185 + towerBadFrame.offsetY,
-        originalSpriteKey(numericSpriteKey('towerBad', 1))
+        originalSpriteKey(numericSpriteKey('towerBad', 1)),
       )
       .setOrigin(0, 0)
       .setDepth(5);
@@ -167,7 +173,7 @@ export class OriginalHud {
       .image(
         STAGE.holderX + 152 + indicatorGoodFrame.offsetX,
         STAGE.holderY + 210 + indicatorGoodFrame.offsetY,
-        originalSpriteKey(numericSpriteKey('indicatorGood', 1))
+        originalSpriteKey(numericSpriteKey('indicatorGood', 1)),
       )
       .setOrigin(0, 0)
       .setDepth(6)
@@ -177,7 +183,7 @@ export class OriginalHud {
       .image(
         STAGE.holderX + 152 + indicatorBadFrame.offsetX,
         STAGE.holderY + 210 + indicatorBadFrame.offsetY,
-        originalSpriteKey(numericSpriteKey('indicatorBad', 1))
+        originalSpriteKey(numericSpriteKey('indicatorBad', 1)),
       )
       .setOrigin(0, 0)
       .setDepth(6)
@@ -238,10 +244,14 @@ export class OriginalHud {
     this.badRatio = badTarget > 0 ? clamp(badCount / badTarget, 0, 1) : 0;
 
     this.towerGood.setTexture(
-      originalSpriteKey(numericSpriteKey('towerGood', frameFromRatio(this.goodRatio, TOWER_GOOD_FRAMES)))
+      originalSpriteKey(
+        numericSpriteKey('towerGood', frameFromRatio(this.goodRatio, TOWER_GOOD_FRAMES)),
+      ),
     );
     this.towerBad.setTexture(
-      originalSpriteKey(numericSpriteKey('towerBad', frameFromRatio(this.badRatio, TOWER_BAD_FRAMES)))
+      originalSpriteKey(
+        numericSpriteKey('towerBad', frameFromRatio(this.badRatio, TOWER_BAD_FRAMES)),
+      ),
     );
 
     const arrowGoodFrame = frameFromRatio(this.goodRatio, ARROW_FRAMES);

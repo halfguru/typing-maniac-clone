@@ -9,32 +9,31 @@ import {
 } from '../assets/manifest';
 import { originalFontFamily } from '../assets/phaserLoader';
 import { ACTIVE_WORD, GAME_CONFIG, STAGE, WORLD } from '../config/constants';
-import {
-  maxWordsOnScreen,
-  Rules,
-  wordsToLevelUp,
-  wordsToLose,
-} from '../config/levelRules';
+import { maxWordsOnScreen, Rules, wordsToLevelUp, wordsToLose } from '../config/levelRules';
 import type { WordDictionary } from '../core/dictionary';
 import { ParkMillerRng } from '../core/rng';
 import { BonusFlight } from '../gameplay/BonusFlight';
 import {
+  BONUS_CRASH_X,
   BOOK_FLY_TARGET_X,
   BOOK_FLY_TARGET_Y,
-  BOOK_STACK_BASE_Y,
-  BOOK_STACK_STEP,
-  BookTag,
-} from '../gameplay/BookTag';
+  bookStackY,
+  bookYAfterRemoval,
+  canAddBook,
+} from '../gameplay/bookStack';
+import { BookTag } from '../gameplay/BookTag';
 import { FallingWord } from '../gameplay/FallingWord';
 import { playFrameEffect } from '../gameplay/FrameEffect';
 import { rectsIntersect, wordCollisionRect } from '../gameplay/geometry';
-import { type StreakDisplay,StreakModel } from '../scoring/streak';
+import { freezeWindow, slowWindow } from '../gameplay/powerRules';
+import { computeLevelSummary, type LevelSummary } from '../scoring/levelSummary';
+import { type StreakDisplay, StreakModel } from '../scoring/streak';
 import { OriginalHud } from '../ui/Hud';
+import { publishGameStatus } from '../ui/status';
 import { chooseWordKind } from '../words/weightedPicker';
 import { BOOK_LABELS, type BookKind, WORD_TYPES } from '../words/wordTypes';
 import { REGISTRY_DICTIONARY, REGISTRY_TEXTS } from './BootScene';
 
-const BONUS_CRASH_X = 204;
 const ANIMATION_FRAME_MS = 1000 / 30;
 const TYPEWRITER_KEY_ORIGIN_X = 203.5;
 const TYPEWRITER_KEY_SPACING = 27;
@@ -54,7 +53,10 @@ const CHARACTER_ANIMS: Record<
   celebrate: { group: 'characterCelebrate', from: 162, to: 212 },
 };
 
-const HAND_ANIMS: Record<HandIdleMode | 'enter' | 'singleEnter', { group: string; from: number; to: number }> = {
+const HAND_ANIMS: Record<
+  HandIdleMode | 'enter' | 'singleEnter',
+  { group: string; from: number; to: number }
+> = {
   left: { group: 'handLeft', from: 1, to: 6 },
   right: { group: 'handRight', from: 8, to: 13 },
   singleRight: { group: 'handSingleRight', from: 26, to: 31 },
@@ -64,13 +66,6 @@ const HAND_ANIMS: Record<HandIdleMode | 'enter' | 'singleEnter', { group: string
 };
 
 type GameState = 'countdown' | 'playing' | 'levelComplete' | 'gameOver';
-
-interface LevelSummary {
-  accuracy: number;
-  accuracyBonus: number;
-  perfectBonus: number;
-  total: number;
-}
 
 const UI_FONT = 'Arial, Helvetica, sans-serif';
 
@@ -189,7 +184,8 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
   }
 
-  update(_time: number, delta: number): void {
+  override update(_time: number, delta: number): void {
+    this.publishStatus();
     if (this.state !== 'playing') {
       return;
     }
@@ -198,6 +194,22 @@ export class GameScene extends Phaser.Scene {
     }
     this.hud.update(delta);
     this.updateCharacterMood();
+  }
+
+  private publishStatus(): void {
+    const streak = this.streak.current;
+    const streakState = streak.kind === 'none' ? '' : streak.label;
+    publishGameStatus({
+      phase: this.state,
+      level: this.level,
+      score: this.score,
+      streak: this.streak.streak,
+      streakState,
+      books: this.books.length,
+      activeWords: this.words.length,
+      frozen: this.freezeActive,
+      slowed: this.slowUses > 0,
+    });
   }
 
   private readSeed(): number {
@@ -214,7 +226,7 @@ export class GameScene extends Phaser.Scene {
       .image(
         STAGE.holderX + background.offsetX,
         STAGE.holderY + background.offsetY,
-        originalSpriteKey('screen.background')
+        originalSpriteKey('screen.background'),
       )
       .setOrigin(0, 0)
       .setDepth(0);
@@ -224,7 +236,7 @@ export class GameScene extends Phaser.Scene {
       .image(
         STAGE.holderX + WORLD.deskX + desk.offsetX,
         STAGE.holderY + WORLD.deskY + desk.offsetY,
-        originalSpriteKey('world.desk')
+        originalSpriteKey('world.desk'),
       )
       .setOrigin(0, 0)
       .setDepth(1);
@@ -234,7 +246,7 @@ export class GameScene extends Phaser.Scene {
       .image(
         STAGE.holderX + WORLD.typewriterX + typewriter.offsetX,
         STAGE.holderY + WORLD.typewriterY + typewriter.offsetY,
-        originalSpriteKey('world.typewriter')
+        originalSpriteKey('world.typewriter'),
       )
       .setOrigin(0, 0)
       .setDepth(1);
@@ -244,7 +256,7 @@ export class GameScene extends Phaser.Scene {
       .image(
         STAGE.holderX + WORLD.playerX + character.offsetX,
         STAGE.holderY + WORLD.playerY + character.offsetY,
-        originalSpriteKey('characterNormal.1')
+        originalSpriteKey('characterNormal.1'),
       )
       .setOrigin(0, 0)
       .setDepth(2);
@@ -254,7 +266,7 @@ export class GameScene extends Phaser.Scene {
       .image(
         STAGE.holderX + WORLD.handsX + hands.offsetX,
         STAGE.holderY + WORLD.handsY + hands.offsetY,
-        originalSpriteKey('handLeft.1')
+        originalSpriteKey('handLeft.1'),
       )
       .setOrigin(0, 0)
       .setDepth(3);
@@ -264,7 +276,7 @@ export class GameScene extends Phaser.Scene {
       .image(
         STAGE.holderX + WORLD.activeWordX + keys.offsetX,
         STAGE.holderY + WORLD.activeWordY + keys.offsetY,
-        originalSpriteKey('typewriterKeys.teclas_0')
+        originalSpriteKey('typewriterKeys.teclas_0'),
       )
       .setOrigin(0, 0)
       .setDepth(20);
@@ -281,7 +293,7 @@ export class GameScene extends Phaser.Scene {
           })
           .setOrigin(0.5)
           .setDepth(21)
-          .setVisible(false)
+          .setVisible(false),
       );
     }
 
@@ -413,30 +425,30 @@ export class GameScene extends Phaser.Scene {
   private startCountdown(): void {
     this.state = 'countdown';
     this.countdownText = this.add
-      .text(
-        STAGE.holderX + WORLD.countdownX,
-        STAGE.holderY + WORLD.countdownY,
-        '',
-        {
-          fontFamily: `"${originalFontFamily('helveticaRoundedBlack')}", Arial, sans-serif`,
-          fontSize: '48px',
-          color: '#fff4d6',
-          stroke: '#3b1a0b',
-          strokeThickness: 8,
-        }
-      )
+      .text(STAGE.holderX + WORLD.countdownX, STAGE.holderY + WORLD.countdownY, '', {
+        fontFamily: `"${originalFontFamily('helveticaRoundedBlack')}", Arial, sans-serif`,
+        fontSize: '48px',
+        color: '#fff4d6',
+        stroke: '#3b1a0b',
+        strokeThickness: 8,
+      })
       .setOrigin(0.5)
       .setDepth(100);
 
     this.playSfx('a3 2 1 start typing', 0.6);
-    const steps = ['3', '2', '1', `${this.texts.game.CuentaRegresiva.texto1} ${this.texts.game.CuentaRegresiva.texto2}`];
+    const steps = [
+      '3',
+      '2',
+      '1',
+      `${this.texts.game.CuentaRegresiva.texto1} ${this.texts.game.CuentaRegresiva.texto2}`,
+    ];
     steps.forEach((label, index) => {
       this.countdownTimers.push(
         this.time.delayedCall(index * 700, () => {
           if (this.countdownText) {
             this.countdownText.setText(label);
           }
-        })
+        }),
       );
     });
     this.countdownTimers.push(
@@ -444,7 +456,7 @@ export class GameScene extends Phaser.Scene {
         this.countdownText?.destroy();
         this.countdownText = undefined;
         this.beginPlaying();
-      })
+      }),
     );
   }
 
@@ -452,7 +464,7 @@ export class GameScene extends Phaser.Scene {
     this.state = 'playing';
     this.clearMusicRequests();
     this.requestMusic('typing maniac musica', MUSIC_PRIORITY['typing maniac musica']);
-    if (import.meta.env.DEV) {
+    if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEBUG_HOOKS === 'true') {
       const params = new URLSearchParams(window.location.search);
       const debugBooks = params.get('debugBooks');
       if (debugBooks) {
@@ -685,8 +697,7 @@ export class GameScene extends Phaser.Scene {
     this.activeKeys.setTexture(originalSpriteKey(textureName));
     const baseX = this.activeKeys.x;
     const baseY = this.activeKeys.y;
-    for (let index = 0; index < this.activeLetters.length; index += 1) {
-      const letter = this.activeLetters[index];
+    for (const [index, letter] of this.activeLetters.entries()) {
       if (index >= count) {
         letter.setVisible(false);
         continue;
@@ -819,12 +830,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private canAddBonus(): boolean {
-    return this.books.length + this.pendingBonuses < GAME_CONFIG.maxBonusBooks;
+    return canAddBook(this.books.length, this.pendingBonuses);
   }
 
   private addBook(kind: BookKind): void {
     const label = BOOK_LABELS[kind];
-    const stackY = BOOK_STACK_BASE_Y - this.books.length * BOOK_STACK_STEP;
+    const stackY = bookStackY(this.books.length);
     const book = new BookTag(this, kind, label, BOOK_FLY_TARGET_Y);
     this.books.push(book);
     book.dropTo(stackY, () => {
@@ -841,8 +852,9 @@ export class GameScene extends Phaser.Scene {
     this.books.splice(index, 1);
     const removedY = book.y;
     for (const other of this.books) {
-      if (other.y < removedY) {
-        other.setWorldY(other.y + BOOK_STACK_STEP);
+      const nextY = bookYAfterRemoval(other.y, removedY);
+      if (nextY !== other.y) {
+        other.setWorldY(nextY);
       }
     }
 
@@ -891,14 +903,13 @@ export class GameScene extends Phaser.Scene {
     for (const word of this.words) {
       word.freeze();
     }
+    const freeze = freezeWindow();
     this.freezeTimers.push(
-      this.time.delayedCall(GAME_CONFIG.freezeDurationMs * GAME_CONFIG.freezeWarningFactor, () => {
+      this.time.delayedCall(freeze.warningDelayMs, () => {
         this.playSfx('se acaba ice');
-      })
+      }),
     );
-    this.freezeTimers.push(
-      this.time.delayedCall(GAME_CONFIG.freezeDurationMs, () => this.endFreeze())
-    );
+    this.freezeTimers.push(this.time.delayedCall(freeze.endDelayMs, () => this.endFreeze()));
     this.updatePowerState();
   }
 
@@ -923,14 +934,13 @@ export class GameScene extends Phaser.Scene {
     for (const word of this.words) {
       word.slowdown();
     }
+    const slow = slowWindow();
     this.slowTimers.push(
-      this.time.delayedCall(GAME_CONFIG.slowDurationMs * GAME_CONFIG.slowWarningFactor, () => {
+      this.time.delayedCall(slow.warningDelayMs, () => {
         this.playSfx('se acaba slow');
-      })
+      }),
     );
-    this.slowTimers.push(
-      this.time.delayedCall(GAME_CONFIG.slowDurationMs, () => this.endSlowUse())
-    );
+    this.slowTimers.push(this.time.delayedCall(slow.endDelayMs, () => this.endSlowUse()));
     this.updatePowerState();
   }
 
@@ -1085,18 +1095,6 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private computeLevelSummary(): LevelSummary {
-    const totalWords = this.correctCount + this.wrongSubmitCount + this.lostCount;
-    const accuracy = totalWords === 0 ? 0 : Math.trunc((100 * this.correctCount) / totalWords);
-    const wordLengthMean = Rules.wordLength.valueWithoutDeviation(this.level);
-    const wordsNeeded = Rules.wordsToLevelUp.valueWithDeviation(this.level, this.rng);
-    const perfectRaw = 10 * (6 * wordLengthMean + 2 * this.level) * wordsNeeded;
-    const accuracyBonus = Math.trunc((accuracy * perfectRaw) / 100);
-    const perfectBonus = accuracy === 100 ? perfectRaw : 0;
-    const total = accuracyBonus + perfectBonus;
-    return { accuracy, accuracyBonus, perfectBonus, total };
-  }
-
   private levelUp(): void {
     this.state = 'levelComplete';
     this.stopSpawnTimer();
@@ -1113,7 +1111,14 @@ export class GameScene extends Phaser.Scene {
     this.hud.setProgress(goodTarget, goodTarget, 0, badTarget);
     this.hud.stopBlinking();
 
-    const summary = this.computeLevelSummary();
+    const summary = computeLevelSummary({
+      correctCount: this.correctCount,
+      wrongSubmitCount: this.wrongSubmitCount,
+      lostCount: this.lostCount,
+      level: this.level,
+      wordLengthMean: Rules.wordLength.valueWithoutDeviation(this.level),
+      wordsToLevelUp: Rules.wordsToLevelUp.valueWithDeviation(this.level, this.rng),
+    });
     this.pendingLevelBonus = summary.total;
     this.showLevelCompleteOverlay(summary);
   }
@@ -1233,7 +1238,14 @@ export class GameScene extends Phaser.Scene {
 
     const overlay = this.add.container(0, 0).setDepth(100);
     overlay.add(
-      this.add.rectangle(STAGE.width / 2, STAGE.height / 2, STAGE.width, STAGE.height, 0x000000, 0.25)
+      this.add.rectangle(
+        STAGE.width / 2,
+        STAGE.height / 2,
+        STAGE.width,
+        STAGE.height,
+        0x000000,
+        0.25,
+      ),
     );
     overlay.add(
       this.add
@@ -1244,7 +1256,7 @@ export class GameScene extends Phaser.Scene {
           stroke: '#3b1a0b',
           strokeThickness: 9,
         })
-        .setOrigin(0.5)
+        .setOrigin(0.5),
     );
     overlay.add(
       this.add
@@ -1252,16 +1264,16 @@ export class GameScene extends Phaser.Scene {
           STAGE.width / 2,
           330,
           `LEVEL ${this.level}   ${this.texts.game.Points} ${this.score}`,
-          boldFont(22, '#fff1c9')
+          boldFont(22, '#fff1c9'),
         )
         .setOrigin(0.5)
-        .setStroke('#3b1a0b', 4)
+        .setStroke('#3b1a0b', 4),
     );
     overlay.add(
       this.add
         .text(STAGE.width / 2, 380, 'PRESS ENTER TO CONTINUE', boldFont(16, '#fff1c9'))
         .setOrigin(0.5)
-        .setStroke('#3b1a0b', 3)
+        .setStroke('#3b1a0b', 3),
     );
     this.overlay = overlay;
   }

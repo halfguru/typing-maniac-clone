@@ -1,12 +1,9 @@
 import Phaser from 'phaser';
 
-import {
-  ORIGINAL_SPRITE_FRAMES,
-  originalSoundKey,
-  originalSpriteKey,
-} from '../assets/manifest';
+import { ORIGINAL_SPRITE_FRAMES, originalSoundKey, originalSpriteKey } from '../assets/manifest';
 import { originalFontFamily } from '../assets/phaserLoader';
 import { STAGE } from '../config/constants';
+import { publishGameStatus } from '../ui/status';
 
 /** Stage-space bounds of the Play button area in the original menu. */
 const PLAY_BUTTON = {
@@ -26,11 +23,16 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     this.starting = false;
+    publishGameStatus({ phase: 'menu' });
     this.cameras.main.setBackgroundColor('#000000');
 
     const menuFrame = ORIGINAL_SPRITE_FRAMES['screen.menu'];
     this.add
-      .image(STAGE.holderX + menuFrame.offsetX, STAGE.holderY + menuFrame.offsetY, originalSpriteKey('screen.menu'))
+      .image(
+        STAGE.holderX + menuFrame.offsetX,
+        STAGE.holderY + menuFrame.offsetY,
+        originalSpriteKey('screen.menu'),
+      )
       .setOrigin(0, 0);
 
     this.createPlayButton();

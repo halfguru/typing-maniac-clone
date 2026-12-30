@@ -1,74 +1,170 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 // The game renders to a single Phaser canvas (625x510 logical size, scaled to fit).
 // Coordinates below are in logical canvas pixels and converted to client pixels.
+// A screen-reader status mirror (`#game-status`) exposes phase, score, level,
+// streak, books, and active word count for reliable assertions.
 
 const STAGE_WIDTH = 625;
 const STAGE_HEIGHT = 510;
 const PLAY_BUTTON = { x: 320, y: 258 };
 const SEEDED_URL = '/?seed=1';
 
-async function canvasPoint(
-  page: Page,
-  logicalX: number,
-  logicalY: number
-): Promise<{ x: number; y: number }> {
+const LEVEL_1_WORDS = ['RUSH', 'HILL', 'PITS', 'RATE', 'MONK', 'SPUN', 'WELL', 'ILLE'];
+
+function status(page: Page) {
+  return page.locator('#game-status');
+}
+
+async function clickCanvas(page: Page, logicalX: number, logicalY: number): Promise<void> {
   const box = await page.locator('canvas').boundingBox();
   if (!box) {
     throw new Error('Canvas not found');
   }
-  return {
-    x: box.x + (logicalX / STAGE_WIDTH) * box.width,
-    y: box.y + (logicalY / STAGE_HEIGHT) * box.height,
-  };
+  await page.mouse.click(
+    box.x + (logicalX / STAGE_WIDTH) * box.width,
+    box.y + (logicalY / STAGE_HEIGHT) * box.height,
+  );
 }
 
-async function openMenu(page: Page): Promise<void> {
-  await page.goto(SEEDED_URL);
+async function openMenu(page: Page, url = SEEDED_URL): Promise<void> {
+  await page.goto(url);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15000 });
-  await page.waitForTimeout(1200);
+  await expect(status(page)).toHaveAttribute('data-phase', 'menu', { timeout: 15000 });
 }
 
-async function startGame(page: Page): Promise<void> {
-  const point = await canvasPoint(page, PLAY_BUTTON.x, PLAY_BUTTON.y);
-  await page.mouse.click(point.x, point.y);
-  // Countdown takes 3.1s; first seeded word (RUSH) spawns 0.91s after that.
-  await page.waitForTimeout(4600);
+async function startPlaying(page: Page): Promise<void> {
+  await clickCanvas(page, PLAY_BUTTON.x, PLAY_BUTTON.y);
+  await expect(status(page)).toHaveAttribute('data-phase', 'playing', { timeout: 10000 });
+}
+
+async function typeWord(page: Page, word: string): Promise<void> {
+  await page.keyboard.type(word.toLowerCase(), { delay: 12 });
+  await page.keyboard.press('Enter');
+}
+
+async function expectActiveWordAndType(page: Page, word: string, streak: number): Promise<void> {
+  await expect(status(page)).toHaveAttribute('data-active-words', '1', { timeout: 8000 });
+  await typeWord(page, word);
+  await expect(status(page)).toHaveAttribute('data-streak', String(streak));
 }
 
 test.describe('Typing Maniac original recreation', () => {
-  test('menu loads', async ({ page }) => {
+  test('menu loads with accessible instructions and status', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
     await openMenu(page);
+    await expect(page.locator('canvas')).toHaveAttribute('aria-label', 'Typing Maniac game');
+    await expect(page.locator('canvas')).toHaveAttribute('role', 'application');
     await page.screenshot({ path: 'tests/screenshots/menu.png' });
 
     expect(errors).toEqual([]);
   });
 
-  test('starts the game and accepts a typed word', async ({ page }) => {
+  test('countdown starts then transitions into gameplay', async ({ page }) => {
+    await openMenu(page);
+    await clickCanvas(page, PLAY_BUTTON.x, PLAY_BUTTON.y);
+    await expect(status(page)).toHaveAttribute('data-phase', 'countdown');
+    await page.screenshot({ path: 'tests/screenshots/countdown.png' });
+    await expect(status(page)).toHaveAttribute('data-phase', 'playing', { timeout: 10000 });
+  });
+
+  test('typing a word updates score and streak', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
     await openMenu(page);
-    await startGame(page);
+    await startPlaying(page);
+    await expect(status(page)).toHaveAttribute('data-active-words', '1', { timeout: 8000 });
     await page.screenshot({ path: 'tests/screenshots/gameplay.png' });
 
-    await page.keyboard.type('rush', { delay: 30 });
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(500);
+    await typeWord(page, 'RUSH');
+    await expect(status(page)).toHaveAttribute('data-score', '402');
+    await expect(status(page)).toHaveAttribute('data-streak', '1');
     await page.screenshot({ path: 'tests/screenshots/scored.png' });
 
     expect(errors).toEqual([]);
   });
 
-  test('countdown is visible immediately after clicking play', async ({ page }) => {
+  test('completes level 1, continues, and reaches the 10 IN A ROW streak', async ({ page }) => {
+    test.setTimeout(60000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
     await openMenu(page);
-    const point = await canvasPoint(page, PLAY_BUTTON.x, PLAY_BUTTON.y);
-    await page.mouse.click(point.x, point.y);
-    await page.waitForTimeout(900);
-    await page.screenshot({ path: 'tests/screenshots/countdown.png' });
-    await expect(page.locator('canvas')).toBeVisible();
+    await startPlaying(page);
+
+    for (let index = 0; index < LEVEL_1_WORDS.length; index += 1) {
+      const word = LEVEL_1_WORDS[index];
+      if (!word) continue;
+      await expectActiveWordAndType(page, word, index + 1);
+    }
+
+    await expect(status(page)).toHaveAttribute('data-phase', 'levelComplete');
+    await expect(status(page)).toHaveAttribute('data-level', '1');
+    await expect(status(page)).toHaveAttribute('data-score', '3216');
+    await page.screenshot({ path: 'tests/screenshots/level-complete.png' });
+
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveAttribute('data-phase', 'playing');
+    await expect(status(page)).toHaveAttribute('data-level', '2');
+    await expect(status(page)).toHaveAttribute('data-score', '7376');
+
+    await expectActiveWordAndType(page, 'BANK', 9);
+    await expect(status(page)).toHaveAttribute('data-score', '7860');
+    await expectActiveWordAndType(page, 'NICK', 10);
+    await expect(status(page)).toHaveAttribute('data-streak-state', '10 IN A ROW');
+    await expect(status(page)).toHaveAttribute('data-score', '8344');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('powers work from books: ICE freezes, FIRE burns, SLOW slows, WIND resets', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await openMenu(page, '/?seed=1&debugBooks=fire,ice,slow,wind');
+    await startPlaying(page);
+    await expect(status(page)).toHaveAttribute('data-books', '4');
+    await expect(status(page)).toHaveAttribute('data-active-words', '1', { timeout: 8000 });
+
+    await typeWord(page, 'ice');
+    await expect(status(page)).toHaveAttribute('data-books', '3');
+    await expect(status(page)).toHaveAttribute('data-frozen', 'true');
+    await page.screenshot({ path: 'tests/screenshots/freeze.png' });
+
+    await typeWord(page, 'fire');
+    await expect(status(page)).toHaveAttribute('data-books', '2');
+    await expect(status(page)).toHaveAttribute('data-frozen', 'false');
+    await expect(status(page)).toHaveAttribute('data-active-words', '0');
+
+    await typeWord(page, 'slow');
+    await expect(status(page)).toHaveAttribute('data-books', '1');
+    await expect(status(page)).toHaveAttribute('data-slowed', 'true');
+
+    await typeWord(page, 'wind');
+    await expect(status(page)).toHaveAttribute('data-books', '0');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('game over returns to menu with Enter', async ({ page }) => {
+    test.setTimeout(60000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await openMenu(page);
+    await startPlaying(page);
+    await expect(status(page)).toHaveAttribute('data-phase', 'gameOver', { timeout: 50000 });
+    await expect(status(page)).toHaveAttribute('data-score', '0');
+    await page.screenshot({ path: 'tests/screenshots/game-over.png' });
+
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveAttribute('data-phase', 'menu', { timeout: 5000 });
+
+    expect(errors).toEqual([]);
   });
 });

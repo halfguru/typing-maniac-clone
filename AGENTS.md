@@ -15,12 +15,13 @@ See `docs/ORIGINAL_SPEC.md` for reverse-engineered mechanics, constants, formula
 
 ## Stack (December 2026)
 
+- Node.js **24+ LTS** (see `.nvmrc`)
 - Phaser **4.3**
 - TypeScript **6.0** (held below 7.x: `typescript-eslint` 8.x requires `<6.1`)
-- Vite **8.4**
-- Vitest **5.1**
+- Vite **8.4** (Oxc minifier, separate Phaser vendor chunk)
+- Vitest **5.1** + V8 coverage (80% thresholds on pure logic)
 - Playwright **1.66**
-- ESLint **10** + `typescript-eslint` + `simple-import-sort`
+- ESLint **10** + `typescript-eslint` + `simple-import-sort`, Prettier **3**
 
 ## Commands
 
@@ -29,20 +30,27 @@ npm ci                 # Install locked dependencies
 npm run dev            # Vite dev server (http://localhost:3000)
 npm run build          # tsc + production build → dist/
 npm run preview        # Preview production build
-npm run lint           # ESLint
+npm run typecheck      # tsc --noEmit (src, tests, configs)
+npm run lint           # ESLint (src, tests, scripts, configs)
 npm run lint:fix       # ESLint with autofix
-npx tsc --noEmit       # Typecheck only
+npm run format         # Prettier write
+npm run format:check   # Prettier check
 npm run test:unit      # Vitest unit tests
-npm run test           # Playwright e2e smoke tests
+npm run test:coverage  # Vitest unit tests + coverage thresholds
+npm run test           # Playwright e2e (builds a preview test build)
+npm run test:all       # unit + e2e
 npm run test:ui        # Playwright UI mode
+npm run clean          # Remove dist/coverage/test artifacts
+npm run verify         # lint + typecheck + unit + build
 ```
 
 Verification before finishing a change:
 
-1. `npm run lint`
-2. `npx tsc --noEmit`
-3. `npm run test:unit`
-4. `npm run build` (and `npm run test` for user-flow changes)
+1. `npm run format:check`
+2. `npm run lint`
+3. `npm run typecheck`
+4. `npm run test:unit` (or `test:coverage` for pure logic changes)
+5. `npm run build` (and `npm run test` for user-flow changes)
 
 ## Architecture
 
@@ -55,9 +63,9 @@ src/
     config/                   # constants.ts, levelRules.ts
     core/                     # rng.ts, events.ts, stateMachine.ts, dictionary.ts
     words/                    # wordTypes.ts, weightedPicker.ts
-    scoring/                  # streak.ts
-    gameplay/                 # FallingWord, BookTag, BonusFlight, FrameEffect, geometry
-    ui/                       # Hud.ts (original HUD: plates, towers, arrows, indicators)
+    scoring/                  # streak.ts, levelSummary.ts
+    gameplay/                 # FallingWord, BookTag, BonusFlight, FrameEffect, bookStack, powerRules, geometry
+    ui/                       # Hud.ts (original HUD), status.ts (accessible DOM status mirror)
     assets/                   # manifest.ts, phaserLoader.ts, data.ts, generated/
 public/assets/original/       # Curated original sprites, sounds, fonts, data
 scripts/                      # Asset curation/cleaning scripts (dev-only)
@@ -85,22 +93,29 @@ docs/ORIGINAL_SPEC.md         # Source-of-truth game spec
   ```
 
   Do not hand-edit generated manifests or curated files; change the curation script/spec instead.
+
 - FFDec bakes dynamic-text placeholder glyphs (`M`, `MMMM`, Spanish authoring text) into some exported PNGs. `scripts/clean-typewriter-keys.py` strips placeholder `M`s from key frames; other dynamic text is covered/overlaid in code. This is an export artifact, not original game behavior.
 - Original book sprites contain baked Spanish labels; `BookTag` renders English labels in code. Preserve English runtime text.
 
 ## Dev-only Hooks
 
-Stripped from production builds (`import.meta.env.DEV`):
+Stripped from normal production builds (`import.meta.env.DEV` or `VITE_ENABLE_DEBUG_HOOKS=true`):
 
-- `?seed=1` — deterministic Park–Miller RNG sequence
+- `?seed=1` — deterministic Park–Miller RNG sequence (works in all builds)
 - `?debugBooks=fire,ice,slow,wind` — preload books for HUD/power checks
 - `?debugFlight=FIRE` — trigger bonus scroll → plane → book conversion flight
 
+Playwright's preview test build sets `VITE_ENABLE_DEBUG_HOOKS=true` (see `playwright.config.ts`); regular `npm run build` does not.
+
+## Accessible Status Mirror
+
+`#game-status` is a visually hidden `aria-live` output updated via `publishGameStatus()` with data attributes: `data-phase`, `data-level`, `data-score`, `data-streak`, `data-streak-state`, `data-books`, `data-active-words`, `data-frozen`, `data-slowed`. Use it for Playwright assertions instead of fixed sleeps or canvas pixel checks.
+
 ## Coding Conventions
 
-- TypeScript strict; no `any` unless unavoidable; prefer `type`/`interface` and typed signals.
-- Follow existing filename/style patterns; keep modules small and single-purpose.
-- Keep imports sorted (`simple-import-sort`); use `import type` where appropriate.
+- TypeScript strict with `noUncheckedIndexedAccess`, `noImplicitOverride`, `verbatimModuleSyntax`, `erasableSyntaxOnly`; no `any` unless unavoidable.
+- Format with Prettier (`npm run format`); keep imports sorted (`npm run lint:fix`).
+- Follow existing filename/style patterns; keep modules small and single-purpose; use `import type` where appropriate.
 - Use `Phaser` modern APIs compatible with v4:
   - Existing v3 scenes/game objects/tweens/audio mostly work unchanged.
   - Do **not** use removed v3 APIs: `Pipeline`/`postFX`/`preFX`/`BitmapMask`/`Mesh`/`Plane`/`Phaser.Geom.Point`/`setTintFill()`.
@@ -111,19 +126,19 @@ Stripped from production builds (`import.meta.env.DEV`):
 
 ## Testing
 
-- Unit-test pure models/rules (RNG, level rules, dictionary, word types, streak states) with Vitest.
-- Use Playwright for flow checks; tests render to a canvas, so interact via logical 625×510 coordinates mapped to the canvas box.
-- Prefer deterministic `?seed=1`; avoid brittle sleeps when a condition or fixed timeline can be used.
-- For power/book checks in dev, use the dev hooks above; verify visually via screenshot when needed.
+- Unit-test pure models/rules (RNG, level rules, dictionary, word types, book stack, power windows, level summary, streak states) with Vitest; keep pure logic at ≥80% coverage (`npm run test:coverage`).
+- Playwright runs against a real preview build (`npm run build` with debug hooks enabled for tests); tests render to a canvas, so interact via logical 625×510 coordinates mapped to the canvas box.
+- Assert through `#game-status` data attributes and prefer `expect(...).toHaveAttribute(...)` over fixed sleeps.
+- Use `?seed=1` and (in test/dev builds) `?debugBooks=` / `?debugFlight=` for deterministic power/book flows; verify visuals via screenshots when needed.
 
 ## Git & PR Workflow
 
-- Work on feature branches, not `master`.
+- Work on feature branches, not `master`; run `npm run verify` and `npm test` before pushing.
 - Use conventional commit messages (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`).
 - Keep diffs focused; don't mix unrelated cleanup with behavior changes.
-- Only bump `package.json` version and update `CHANGELOG.md` when preparing a release/merge-ready PR, not on every commit.
-- Push branch and open PR with a concise summary and test evidence.
-- Never commit secrets, `.env*`, `reference/`, `dist/`, `node_modules/`, or test artifacts.
+- Bump `package.json` version and update `CHANGELOG.md` only for a release/merge-ready PR, not on every commit.
+- CI runs format check, lint, typecheck, unit coverage, build, and Playwright on every push/PR; GitHub Actions are pinned to SHAs and Renovate is configured without automerge.
+- Never commit secrets, `.env*`, `reference/`, `dist/`, `node_modules/`, coverage reports, or test artifacts.
 
 ## Agent Operations
 

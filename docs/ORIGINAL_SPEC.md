@@ -89,26 +89,26 @@ Derived from the decompiled original SWF (`reference/typing-maniac.swf`) and ext
 
 Each falling word is one of six constructor types. Weights are fixed percentages used to build a weighted random pool (`ConjuntoAleatorio` adds types with `NivelParaEmpezar <= current level`).
 
-| Type | Unlock level | Weight | Model / View | Behavior |
-|---|---|---|---|---|
-| normal | 1 | 80 | `ModeloPalabraNormal` / `VistaPalabraNormal` | Standard word. Border hidden. |
-| negra (black) | 2 | 10 | `ModeloPalabraNegra` / `VistaPalabraNegra` | Dark color transform; **error speed factor 12** instead of 2; special error sound `tipea mal palabra negra d` at 30%. |
-| fuego (fire) | 3 | 2 | `ModeloPalabraFuego` / `VistaPalabraFuego` | Bonus word; warm red/yellow palette; completing turns it into a **FIRE** book. |
-| frío (ice) | 4 | 3 | `ModeloPalabraFrio` / `VistaPalabraFrio` | Bonus word; blue/white palette; becomes **ICE** book. |
-| lento (slow) | 5 | 3 | `ModeloPalabraLento` / `VistaPalabraLento` | Bonus word; yellow/purple palette; becomes **SLOW** book. |
-| vida (wind/life) | 6 | 3 | `ModeloPalabraVida` / `VistaPalabraVida` | Bonus word; yellow/blue palette; becomes **WIND** book. |
+| Type             | Unlock level | Weight | Model / View                                 | Behavior                                                                                                              |
+| ---------------- | ------------ | ------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| normal           | 1            | 80     | `ModeloPalabraNormal` / `VistaPalabraNormal` | Standard word. Border hidden.                                                                                         |
+| negra (black)    | 2            | 10     | `ModeloPalabraNegra` / `VistaPalabraNegra`   | Dark color transform; **error speed factor 12** instead of 2; special error sound `tipea mal palabra negra d` at 30%. |
+| fuego (fire)     | 3            | 2      | `ModeloPalabraFuego` / `VistaPalabraFuego`   | Bonus word; warm red/yellow palette; completing turns it into a **FIRE** book.                                        |
+| frío (ice)       | 4            | 3      | `ModeloPalabraFrio` / `VistaPalabraFrio`     | Bonus word; blue/white palette; becomes **ICE** book.                                                                 |
+| lento (slow)     | 5            | 3      | `ModeloPalabraLento` / `VistaPalabraLento`   | Bonus word; yellow/purple palette; becomes **SLOW** book.                                                             |
+| vida (wind/life) | 6            | 3      | `ModeloPalabraVida` / `VistaPalabraVida`     | Bonus word; yellow/blue palette; becomes **WIND** book.                                                               |
 
 ### Text Colors
 
-| Type | Normal word color | Highlighted matched letters |
-|---|---|---|
-| normal | `#421A13` | `#0099FF` |
-| negra | `#FFFFFF` | `#0099FF` |
-| fuego | `#FFFF99` | `#8F0149` |
-| frío | `#FFFFFF` | `#0F367B` |
-| lento | `#CC0000` | `#014B26` |
-| vida | `#FFFF00` | `#FF9900` |
-| frozen (all) | `#FFFFFF` | `#0F367B` |
+| Type         | Normal word color | Highlighted matched letters |
+| ------------ | ----------------- | --------------------------- |
+| normal       | `#421A13`         | `#0099FF`                   |
+| negra        | `#FFFFFF`         | `#0099FF`                   |
+| fuego        | `#FFFF99`         | `#8F0149`                   |
+| frío         | `#FFFFFF`         | `#0F367B`                   |
+| lento        | `#CC0000`         | `#014B26`                   |
+| vida         | `#FFFF00`         | `#FF9900`                   |
+| frozen (all) | `#FFFFFF`         | `#0F367B`                   |
 
 ### Color Transforms (word parchment tint)
 
@@ -203,22 +203,22 @@ Parameterized rules use `ConfiguracionParametroEstandar`:
 ### Spawn Interval (`ReglaDeIntervaloDeGeneracion`, milliseconds)
 
 | Level range | Base mean | Decrement per level | Clamp min | Delta base / growth | Delta clamp |
-|---|---|---|---|---|---|
-| 1–3 | 1300 | −150 | 150 | 30% (+0%) | 0–50% |
-| 4–7 | 850 | −50 | 150 | 30% | 0–50% |
-| 8–11 | 770 | −20 | 150 | 30% | 0–50% |
-| ≥ 12 | 690 | −10 | 150 | 30% | 0–50% |
+| ----------- | --------- | ------------------- | --------- | ------------------- | ----------- |
+| 1–3         | 1300      | −150                | 150       | 30% (+0%)           | 0–50%       |
+| 4–7         | 850       | −50                 | 150       | 30%                 | 0–50%       |
+| 8–11        | 770       | −20                 | 150       | 30%                 | 0–50%       |
+| ≥ 12        | 690       | −10                 | 150       | 30%                 | 0–50%       |
 
 Max mean clamped to 10,000 ms.
 
 ### Descent Time (`ReglaDeTiempoDeBajada`, seconds; source uses integer getters)
 
-| Level range | Base mean | Decrement per level | Clamp min | Delta base / growth | Delta clamp |
-|---|---|---|---|---|---|
-| 1–2 | 21.66 | −3.33 | 3.33 | 0% (+9% every 2 levels) | 0–60% |
-| 3–4 | 15 | −2.66 | 3.33 | 18% (+9% every 2 levels) | 0–60% |
-| 5–7 | 9.66 | −1.33 | 3.33 | 18% (+9% every 2 levels) | 0–60% |
-| ≥ 8 | 5.66 | −0.6 | 2.6 | 18% (+9% every 2 levels) | 0–60% |
+| Level range | Base mean | Decrement per level | Clamp min | Delta base / growth      | Delta clamp |
+| ----------- | --------- | ------------------- | --------- | ------------------------ | ----------- |
+| 1–2         | 21.66     | −3.33               | 3.33      | 0% (+9% every 2 levels)  | 0–60%       |
+| 3–4         | 15        | −2.66               | 3.33      | 18% (+9% every 2 levels) | 0–60%       |
+| 5–7         | 9.66      | −1.33               | 3.33      | 18% (+9% every 2 levels) | 0–60%       |
+| ≥ 8         | 5.66      | −0.6                | 2.6       | 18% (+9% every 2 levels) | 0–60%       |
 
 > Note: `ConfiguracionParametroEstandar` fields/returns are `int`, so fractional source literals truncate (verify exact runtime rounding against Ruffle when tuning).
 
@@ -237,11 +237,11 @@ Max mean clamped to 10,000 ms.
 
 ### Lost Words Allowed / LIMIT (`ReglaDePalabrasParaPerder`)
 
-| Level range | Base limit | Growth |
-|---|---|---|
-| 1–6 | 8 | +2 every 2 levels |
-| 7–12 | 14 | +1 every 2 levels (starting level 7) |
-| ≥ 13 | 17 | +1 every 8 levels (starting level 13) |
+| Level range | Base limit | Growth                                |
+| ----------- | ---------- | ------------------------------------- |
+| 1–6         | 8          | +2 every 2 levels                     |
+| 7–12        | 14         | +1 every 2 levels (starting level 7)  |
+| ≥ 13        | 17         | +1 every 8 levels (starting level 13) |
 
 Clamped `5..100`; no delta.
 
@@ -282,14 +282,14 @@ Clamped `5..100`; no delta.
 
 Consecutive correct words escalate through states:
 
-| State index | Display key | Extra points | Max count before next state (inclusive count) |
-|---|---|---|---|
-| 0 | GOOD (`clase good`) | 0 | 8 |
-| 1 | GREAT (`clase great`) | +2 | 9 |
-| 2 | PERFECT (`clase perfect`) | +4 | 9 |
-| 3 | FANTASTIC (`clase fantastic`) | +6 | 11 (max=10) |
-| 4–10 | FANTASTIC2..8 | +8..+20 | 11 each |
-| 11 | FANTASTIC9 | +22 | 5001 |
+| State index | Display key                   | Extra points | Max count before next state (inclusive count) |
+| ----------- | ----------------------------- | ------------ | --------------------------------------------- |
+| 0           | GOOD (`clase good`)           | 0            | 8                                             |
+| 1           | GREAT (`clase great`)         | +2           | 9                                             |
+| 2           | PERFECT (`clase perfect`)     | +4           | 9                                             |
+| 3           | FANTASTIC (`clase fantastic`) | +6           | 11 (max=10)                                   |
+| 4–10        | FANTASTIC2..8                 | +8..+20      | 11 each                                       |
+| 11          | FANTASTIC9                    | +22          | 5001                                          |
 
 - Any wrong submission or word hitting the ground resets the streak to 0 and sets the next state to BAD (wrong submission) or MISS (ground hit).
 - At streaks matching `VALORES_CON_ESTADOS_IN_ROW = [10,20,30,40,50,60,70,80,90,100,150,200,250,300,350,400,450,500,550,600,650,700,750,800,850]`, the `IN A ROW xN` state (`Clase cartel in a row`) is shown for that notification instead of the normal state.
@@ -378,53 +378,53 @@ All paths relative to `reference/extracted/`:
 
 ### Key symbol IDs (graphics SWF)
 
-| Resource key / use | Class | Char ID | Frames |
-|---|---|---|---|
-| Game background screen | `PantallaDeJuego_MindJolt` | 1949 | 2 |
-| Menu (MindJolt) | `MenuMC_MindJolt` | 1901 | 34 |
-| Game transparent full-screen container | `MCTransparente` | 1947 | 2 |
-| Floor hit-test | `MCPisoTransparente` | 1976 | 2 |
-| Desk | `MCEscritorio` | 1975 | 2 |
-| Typewriter | `MCMaquinaDeEscribir` | 852 | 10 |
-| Hands | `MCManoAnimada` | 858 | 54 |
-| Character 2 (main) | `MCPersonaje02Estados` | 430 | 414 |
-| Character 1 (green) | `MCPersonaje01Estados` | 2047 | 430 |
-| Active input keys | `MCContenedorLetras` | 827 | 83 |
-| Active input error | `MCError` | 826 | 10 |
-| Level label | `MCEtiquetaNivel` | 870 | 18 |
-| Score label | `MCEtiquetaPuntos` | 874 | 8 |
-| Score/level popup label | `MCEtiquetaPuntaje` | 878 | 8 |
-| Countdown | `MCTablaConteo` | 796 | 93 |
-| Word parchment (normal etc.) | `MCPapirosEstados` | 750 | 186 |
-| Word parchment frozen | `MCPapirosEstadosFrio` | 645 | 333 |
-| Word parchment fire | `MCPapirosFuego` | 714 | 317 |
-| Word parchment black | `MCPapirosNegro` | 538 | 186 |
-| Word parchment slow | `MCPapiroEstadosLento` | 684 | 325 |
-| Word parchment life | `MCPapiroEstadosVida` | 671 | 325 |
-| Word normal effect | `estadoA` | 725 | 4 |
-| Word normal effects | `estadoB` | 727 | 169 |
-| Frozen burst effect | `estadoC` | 726 | 16 |
-| Fire effect | `estadoD` | 749 | 25 |
-| Book effects | `efectoAmarillo`(683), `efectoAzul`(633), `efectoRojo`(713), `efectoVioleta`(670), `efectoDeshielo`(644) | — | 33–62 |
-| Bonus scroll panel (level complete) | `Bonus_EN` | 1523 | 21 |
-| Bonus labels / first-bonus scroll | `CartelesLibros_EN` | 2075 | 110 |
-| Bonus arrow | `MCFlechaBonus` | 2061 | 109 |
-| Lost sign | `MCHasPerdidoCartel` | 779 | 87 |
-| Won sign | `MCHasGanadoCartel` | 775 | 116 |
-| Old man tutorial | `McViejo_EN` | 2183 | 76 |
-| Old man walking | `MCViejoCaminado` | 2032 | 595 |
-| Good stack | `MCTorrePapelBien` | 845 | 15 |
-| Bad stack | `MCTorrePapeles` | 848 | 38 |
-| Good percent arrow | `MCFlechaPorcentaje02` | 833 | 50 |
-| Bad percent arrow | `MCFlechaPorcentaje01` | 836 | 50 |
-| Good indicator | `MCIndicadorVerde` | 2103 | 50 |
-| Bad indicator | `MCIndicadorRojo` | 2104 | 50 |
-| State popups | `MCGood`(297), `MCGreat`(282), `MCPerfect`(285), `MCFantastic`(294), `MCBad`(288), `MCMiss`(291), `MCCartelInARow`(310) | — | 39/55 |
-| Flying paper | `MCPapelVolando` | 2100 | 25 |
-| Transparent parchment effect | `MCPergaminoTransparente` | 2105 | 2 |
-| Loading screen | `MCPantallaCargador` | 1550 | 58 |
-| Limit sign | `CartelPorcentaje_EN` | 319 | 50 |
-| Extra assets | `MCLibroVerdeClip`(770), `MCLibroRojoClip`(753), `MCTipoVerde`(2059), `MCFlechaAnima`(772), `MCTransparente`(1947) | — | — |
+| Resource key / use                     | Class                                                                                                                   | Char ID | Frames |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------- | ------ |
+| Game background screen                 | `PantallaDeJuego_MindJolt`                                                                                              | 1949    | 2      |
+| Menu (MindJolt)                        | `MenuMC_MindJolt`                                                                                                       | 1901    | 34     |
+| Game transparent full-screen container | `MCTransparente`                                                                                                        | 1947    | 2      |
+| Floor hit-test                         | `MCPisoTransparente`                                                                                                    | 1976    | 2      |
+| Desk                                   | `MCEscritorio`                                                                                                          | 1975    | 2      |
+| Typewriter                             | `MCMaquinaDeEscribir`                                                                                                   | 852     | 10     |
+| Hands                                  | `MCManoAnimada`                                                                                                         | 858     | 54     |
+| Character 2 (main)                     | `MCPersonaje02Estados`                                                                                                  | 430     | 414    |
+| Character 1 (green)                    | `MCPersonaje01Estados`                                                                                                  | 2047    | 430    |
+| Active input keys                      | `MCContenedorLetras`                                                                                                    | 827     | 83     |
+| Active input error                     | `MCError`                                                                                                               | 826     | 10     |
+| Level label                            | `MCEtiquetaNivel`                                                                                                       | 870     | 18     |
+| Score label                            | `MCEtiquetaPuntos`                                                                                                      | 874     | 8      |
+| Score/level popup label                | `MCEtiquetaPuntaje`                                                                                                     | 878     | 8      |
+| Countdown                              | `MCTablaConteo`                                                                                                         | 796     | 93     |
+| Word parchment (normal etc.)           | `MCPapirosEstados`                                                                                                      | 750     | 186    |
+| Word parchment frozen                  | `MCPapirosEstadosFrio`                                                                                                  | 645     | 333    |
+| Word parchment fire                    | `MCPapirosFuego`                                                                                                        | 714     | 317    |
+| Word parchment black                   | `MCPapirosNegro`                                                                                                        | 538     | 186    |
+| Word parchment slow                    | `MCPapiroEstadosLento`                                                                                                  | 684     | 325    |
+| Word parchment life                    | `MCPapiroEstadosVida`                                                                                                   | 671     | 325    |
+| Word normal effect                     | `estadoA`                                                                                                               | 725     | 4      |
+| Word normal effects                    | `estadoB`                                                                                                               | 727     | 169    |
+| Frozen burst effect                    | `estadoC`                                                                                                               | 726     | 16     |
+| Fire effect                            | `estadoD`                                                                                                               | 749     | 25     |
+| Book effects                           | `efectoAmarillo`(683), `efectoAzul`(633), `efectoRojo`(713), `efectoVioleta`(670), `efectoDeshielo`(644)                | —       | 33–62  |
+| Bonus scroll panel (level complete)    | `Bonus_EN`                                                                                                              | 1523    | 21     |
+| Bonus labels / first-bonus scroll      | `CartelesLibros_EN`                                                                                                     | 2075    | 110    |
+| Bonus arrow                            | `MCFlechaBonus`                                                                                                         | 2061    | 109    |
+| Lost sign                              | `MCHasPerdidoCartel`                                                                                                    | 779     | 87     |
+| Won sign                               | `MCHasGanadoCartel`                                                                                                     | 775     | 116    |
+| Old man tutorial                       | `McViejo_EN`                                                                                                            | 2183    | 76     |
+| Old man walking                        | `MCViejoCaminado`                                                                                                       | 2032    | 595    |
+| Good stack                             | `MCTorrePapelBien`                                                                                                      | 845     | 15     |
+| Bad stack                              | `MCTorrePapeles`                                                                                                        | 848     | 38     |
+| Good percent arrow                     | `MCFlechaPorcentaje02`                                                                                                  | 833     | 50     |
+| Bad percent arrow                      | `MCFlechaPorcentaje01`                                                                                                  | 836     | 50     |
+| Good indicator                         | `MCIndicadorVerde`                                                                                                      | 2103    | 50     |
+| Bad indicator                          | `MCIndicadorRojo`                                                                                                       | 2104    | 50     |
+| State popups                           | `MCGood`(297), `MCGreat`(282), `MCPerfect`(285), `MCFantastic`(294), `MCBad`(288), `MCMiss`(291), `MCCartelInARow`(310) | —       | 39/55  |
+| Flying paper                           | `MCPapelVolando`                                                                                                        | 2100    | 25     |
+| Transparent parchment effect           | `MCPergaminoTransparente`                                                                                               | 2105    | 2      |
+| Loading screen                         | `MCPantallaCargador`                                                                                                    | 1550    | 58     |
+| Limit sign                             | `CartelPorcentaje_EN`                                                                                                   | 319     | 50     |
+| Extra assets                           | `MCLibroVerdeClip`(770), `MCLibroRojoClip`(753), `MCTipoVerde`(2059), `MCFlechaAnima`(772), `MCTransparente`(1947)      | —       | —      |
 
 > The `reference/extracted/graficos/sprites/` frames were exported by FFDec at 1×, each canvas matching the symbol's overall bounds. Registration offsets are not encoded in the PNG, but were reconstructed from the SWF XML symbol bounds (see `scripts/curate-original-assets.mjs`).
 
@@ -442,6 +442,7 @@ Runtime helpers live in `src/game/assets/` (`manifest.ts`, `phaserLoader.ts`, `d
 ## 15. Differences vs the Old Clone (Removed)
 
 The old clone (now removed from this branch) added or changed many things that are **not** in the original:
+
 - Alchemist / cyberpunk themes and `WizardRenderer` / `BackgroundRenderer` (original: library/bookshelf room, typewriter, hands, geek character).
 - Supabase auth / leaderboard, Sentry, PostHog (not in original SWF; keep out of gameplay path).
 - Tutorial / settings scenes, mute button UI, version badge.

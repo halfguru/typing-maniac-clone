@@ -35,4 +35,14 @@ describe('ParkMillerRng', () => {
     expect(rng.seed).toBeGreaterThanOrEqual(1);
     expect(rng.seed).toBeLessThanOrEqual(65534);
   });
+
+  it('supports reading and resetting the seed', () => {
+    const rng = new ParkMillerRng(5);
+    expect(rng.seed).toBe(5);
+    rng.seed = 1;
+    expect(rng.nextInt()).toBe(16807);
+    expect(() => {
+      rng.seed = 0;
+    }).toThrow();
+  });
 });

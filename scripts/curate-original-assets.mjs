@@ -9,7 +9,15 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,11 +39,15 @@ const MUSIC_EXPORTS = new Set([
 ]);
 
 function rangeFrames(count) {
-  return Object.fromEntries(Array.from({ length: count }, (_, index) => [String(index + 1), index + 1]));
+  return Object.fromEntries(
+    Array.from({ length: count }, (_, index) => [String(index + 1), index + 1]),
+  );
 }
 
 function frameRange(from, to) {
-  return Object.fromEntries(Array.from({ length: to - from + 1 }, (_, index) => [String(from + index), from + index]));
+  return Object.fromEntries(
+    Array.from({ length: to - from + 1 }, (_, index) => [String(from + index), from + index]),
+  );
 }
 
 /**
@@ -382,11 +394,13 @@ function copyFonts() {
 function writeGeneratedSounds() {
   const soundsSource = readFileSync(
     join(ROOT, 'reference', 'decompiled', 'scripts', 'SonidosMindJolt.as'),
-    'utf8'
+    'utf8',
   );
 
   const cueToExport = new Map();
-  for (const match of soundsSource.matchAll(/"([^"]+)"\s*:\s*domain\.getDefinition\("([^"]+)"\)/g)) {
+  for (const match of soundsSource.matchAll(
+    /"([^"]+)"\s*:\s*domain\.getDefinition\("([^"]+)"\)/g,
+  )) {
     // CargaEmbebida registers sound cues after stripping the "clase " prefix.
     const cue = match[1].replace(/^clase /, '');
     cueToExport.set(cue, match[2]);
@@ -433,7 +447,9 @@ function writeGeneratedSounds() {
 
   const entries = [];
   const missing = [];
-  for (const [cue, exportName] of [...cueToExport.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [cue, exportName] of [...cueToExport.entries()].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
     const fileName = exportToFile.get(exportName);
     if (!fileName) {
       missing.push({ cue, exportName });
@@ -460,7 +476,7 @@ function writeGeneratedSounds() {
     'export const ORIGINAL_SOUNDS = {',
     ...entries.map(
       ({ cue, file, kind }) =>
-        `  ${JSON.stringify(cue)}: { file: ${JSON.stringify(file)}, kind: ${JSON.stringify(kind)} },`
+        `  ${JSON.stringify(cue)}: { file: ${JSON.stringify(file)}, kind: ${JSON.stringify(kind)} },`,
     ),
     '} as const satisfies Record<string, OriginalSoundAsset>;',
     '',
@@ -515,7 +531,7 @@ function writeGeneratedSprites() {
     'export const ORIGINAL_SPRITE_FRAMES = {',
     ...spriteEntries.map(
       ({ key, file, width, height, offsetX, offsetY }) =>
-        `  ${JSON.stringify(key)}: { file: ${JSON.stringify(file)}, width: ${width}, height: ${height}, offsetX: ${offsetX}, offsetY: ${offsetY} },`
+        `  ${JSON.stringify(key)}: { file: ${JSON.stringify(file)}, width: ${width}, height: ${height}, offsetX: ${offsetX}, offsetY: ${offsetY} },`,
     ),
     '} as const satisfies Record<string, OriginalSpriteFrame>;',
     '',
@@ -546,7 +562,10 @@ function main() {
     stdio: 'inherit',
   });
   if (cleanResult.error) {
-    console.warn('Could not run clean-typewriter-keys.py; using raw key frames:', cleanResult.error.message);
+    console.warn(
+      'Could not run clean-typewriter-keys.py; using raw key frames:',
+      cleanResult.error.message,
+    );
   } else if (cleanResult.status !== 0) {
     throw new Error('clean-typewriter-keys.py failed');
   }

@@ -19,7 +19,7 @@ export function pickWeightedWordKind(level: number, rng: RngLike): WordKind {
     roll -= weight;
   }
 
-  return available[available.length - 1];
+  return available[available.length - 1] ?? 'NORMAL';
 }
 
 /**

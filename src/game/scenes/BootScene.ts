@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 
 import { loadOriginalDictionary, loadOriginalTexts } from '../assets/data';
 import { preloadOriginalAssets } from '../assets/phaserLoader';
+import { publishGameStatus } from '../ui/status';
 
 export const REGISTRY_TEXTS = 'original.texts';
 export const REGISTRY_DICTIONARY = 'original.dictionary';
@@ -16,6 +17,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    publishGameStatus({ phase: 'loading' });
     const loadingText = this.add
       .text(this.scale.width / 2, this.scale.height / 2, 'LOADING', {
         fontFamily: 'Arial, Helvetica, sans-serif',

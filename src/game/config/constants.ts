@@ -44,9 +44,61 @@ export const WORLD = {
 
 export const ACTIVE_WORD = {
   maxLetters: 10,
-  validLetters: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'Ñ', 'Ä', 'Ö', 'Ü', 'Å'],
+  validLetters: [
+    'A',
+    'B',
+    'C',
+    'D',
+    'E',
+    'F',
+    'G',
+    'H',
+    'I',
+    'J',
+    'K',
+    'L',
+    'M',
+    'N',
+    'O',
+    'P',
+    'Q',
+    'R',
+    'S',
+    'T',
+    'U',
+    'V',
+    'W',
+    'X',
+    'Y',
+    'Z',
+    'Ñ',
+    'Ä',
+    'Ö',
+    'Ü',
+    'Å',
+  ],
   leftHandKeys: ['Y', 'U', 'I', 'O', 'P', 'H', 'J', 'K', 'L', 'Ñ', 'N', 'M', '7', '8', '9', '0'],
-  rightHandKeys: ['Q', 'W', 'E', 'R', 'T', 'A', 'S', 'D', 'F', 'G', 'Z', 'X', 'C', 'V', 'B', 'Ä', 'Ö', 'Ü', 'Å'],
+  rightHandKeys: [
+    'Q',
+    'W',
+    'E',
+    'R',
+    'T',
+    'A',
+    'S',
+    'D',
+    'F',
+    'G',
+    'Z',
+    'X',
+    'C',
+    'V',
+    'B',
+    'Ä',
+    'Ö',
+    'Ü',
+    'Å',
+  ],
 } as const;
 
 export const GAME_CONFIG = {
@@ -81,7 +133,8 @@ export const WORD_TYPE_WEIGHTS = {
 
 /** Stack values that switch the streak indicator to IN A ROW. */
 export const IN_A_ROW_VALUES = [
-  10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850,
+  10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650,
+  700, 750, 800, 850,
 ] as const;
 
 export const AUDIO_DEFAULTS = {

@@ -59,7 +59,12 @@ export type StreakDisplay =
       readonly extraPoints: number;
     }
   | { readonly kind: 'bad'; readonly label: 'BAD!'; readonly sound: ''; readonly extraPoints: 0 }
-  | { readonly kind: 'miss'; readonly label: 'MISS'; readonly sound: 'sonido miss'; readonly extraPoints: 0 };
+  | {
+      readonly kind: 'miss';
+      readonly label: 'MISS';
+      readonly sound: 'sonido miss';
+      readonly extraPoints: 0;
+    };
 
 const IN_ROW_SET = new Set<number>(IN_A_ROW_VALUES);
 
@@ -105,7 +110,7 @@ export class StreakModel {
         extraPoints,
       };
     } else {
-      const state = STREAK_STATES[this.normalIndex ?? 0];
+      const state = STREAK_STATES[this.normalIndex ?? 0] ?? STREAK_STATES[0]!;
       this.currentDisplay = {
         kind: 'normal',
         name: state.name,
@@ -146,7 +151,7 @@ export class StreakModel {
     }
 
     this.stateStep += 1;
-    const currentState = STREAK_STATES[this.normalIndex];
+    const currentState = STREAK_STATES[this.normalIndex] ?? STREAK_STATES[0]!;
     if (this.stateStep > currentState.max) {
       if (this.normalIndex < STREAK_STATES.length - 1) {
         this.normalIndex += 1;

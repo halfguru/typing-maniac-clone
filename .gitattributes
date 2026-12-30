@@ -15,3 +15,11 @@
 *.ico binary
 *.woff binary
 *.woff2 binary
+*.otf binary
+*.ttf binary
+*.mp3 binary
+*.wav binary
+*.flv binary
+*.webp binary
+*.csv linguist-data
+src/game/assets/generated/* linguist-generated=true

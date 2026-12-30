@@ -30,6 +30,18 @@ describe('Signal', () => {
     changed.emit(undefined);
     expect(calls).toBe(1);
   });
+
+  it('reports subscription state and clears listeners', () => {
+    const changed = signal<number>();
+    const listener = () => undefined;
+    expect(changed.size).toBe(0);
+    changed.subscribe(listener);
+    expect(changed.has(listener)).toBe(true);
+    expect(changed.size).toBe(1);
+    changed.clear();
+    expect(changed.has(listener)).toBe(false);
+    expect(changed.size).toBe(0);
+  });
 });
 
 describe('StateMachine', () => {

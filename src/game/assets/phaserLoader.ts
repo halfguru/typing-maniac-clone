@@ -57,7 +57,7 @@ export async function loadOriginalFonts(): Promise<void> {
     }
     const face = new FontFace(
       FONT_FAMILIES[name],
-      `url(${originalAssetUrl(ORIGINAL_FONTS[name])}) format('truetype')`
+      `url(${originalAssetUrl(ORIGINAL_FONTS[name])}) format('truetype')`,
     );
     await face.load();
     document.fonts.add(face);

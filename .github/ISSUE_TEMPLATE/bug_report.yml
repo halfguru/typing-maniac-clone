@@ -1,0 +1,37 @@
+name: Bug report
+description: Report something that is broken or does not match the original game
+title: 'fix: '
+labels: ['bug']
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Expected behavior vs actual behavior. Mention whether it differs from the original game.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+      render: markdown
+    validations:
+      required: true
+  - type: input
+    id: seed
+    attributes:
+      label: Seed / URL
+      description: If relevant, include `?seed=...` or dev hooks used.
+  - type: input
+    id: environment
+    attributes:
+      label: Browser / OS
+      placeholder: Chrome 145 / Windows 11
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots, logs, or console errors
+      description: Paste errors or attach screenshots if available.

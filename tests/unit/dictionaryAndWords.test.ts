@@ -34,7 +34,7 @@ describe('WordDictionary', () => {
   it('loads the curated original dictionary (27,963 words)', () => {
     const text = readFileSync(
       new URL('../../public/assets/original/data/dictionary.txt', import.meta.url),
-      'utf8'
+      'utf8',
     );
     const dictionary = WordDictionary.fromText(text);
     expect(dictionary.totalWords).toBe(27963);
@@ -42,6 +42,27 @@ describe('WordDictionary', () => {
     expect(dictionary.maxWordLength).toBeLessThanOrEqual(40);
     expect(dictionary.hasWord('which')).toBe(true);
     expect(dictionary.hasWord('their')).toBe(true);
+    expect(dictionary.wordsOfLength(4).length).toBeGreaterThan(0);
+  });
+
+  it('skips empty words and words longer than 40 letters', () => {
+    const dictionary = WordDictionary.fromText('\n\n  \ncat\n' + 'a'.repeat(41));
+    expect(dictionary.totalWords).toBe(1);
+    expect(dictionary.hasWord('')).toBe(false);
+    expect(dictionary.hasWord('a'.repeat(41))).toBe(false);
+    expect(dictionary.wordsOfLength(99)).toEqual([]);
+  });
+
+  it('handles empty dictionaries and gaps in length buckets', () => {
+    const empty = new WordDictionary([]);
+    expect(empty.minWordLength).toBe(0);
+    expect(empty.maxWordLength).toBe(0);
+    expect(() => empty.pickWordForLength(4, new ParkMillerRng(1))).toThrow();
+
+    const gapped = new WordDictionary(['cat', 'birds']);
+    expect(gapped.minWordLength).toBe(3);
+    expect(gapped.maxWordLength).toBe(5);
+    expect(() => gapped.pickWordForLength(4, new ParkMillerRng(1))).toThrow();
   });
 });
 
