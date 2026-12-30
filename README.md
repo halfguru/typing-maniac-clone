@@ -2,12 +2,12 @@
 
 # ⌨️ Typing Maniac
 
-**A web-based recreation of the classic Facebook game**
+**A faithful modern recreation of the original Flash game**
 
 *Type fast. Score high.*
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3+-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
-[![Phaser](https://img.shields.io/badge/Phaser-3.70-3178C6?style=flat)](https://phaser.io/)
+[![Phaser](https://img.shields.io/badge/Phaser-4.3-3178C6?style=flat)](https://phaser.io/)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC%204.0-green.svg)](LICENSE)
 
 [![Lint](https://github.com/halfguru/typing-maniac-clone/actions/workflows/lint.yml/badge.svg)](https://github.com/halfguru/typing-maniac-clone/actions/workflows/lint.yml)
@@ -15,40 +15,47 @@
 [![Build](https://github.com/halfguru/typing-maniac-clone/actions/workflows/build.yml/badge.svg)](https://github.com/halfguru/typing-maniac-clone/actions/workflows/build.yml)
 [![Deploy](https://github.com/halfguru/typing-maniac-clone/actions/workflows/deploy.yml/badge.svg)](https://github.com/halfguru/typing-maniac-clone/actions/workflows/deploy.yml)
 
-<img src="docs/screenshot.png" alt="Typing Maniac Screenshot" width="800">
-
 </div>
 
 ---
 
 ## 🎮 How to Play
 
-Words fall from the top of the screen. Type them letter-by-letter to destroy them before they reach the danger zone. Wrong submissions speed up the target word, so type carefully!
+Words fall from the top of the library. Type them before they hit the floor!
 
-### Power-Ups
+- **Letters:** `A–Z`, `Ñ`, `Ä`, `Ö`, `Ü`, `Å` (`;` maps to `Ñ`)
+- **Submit:** `Enter` or `Space`
+- **Delete:** `Backspace`
+- Max active input: 10 letters
 
-Collect power words to activate special abilities:
+### Original Mechanics
 
-| Power | Effect |
-|-------|--------|
-| 🔥 **Fire** | Burns all words on screen (+50 pts each) |
-| ❄️ **Ice** | Freezes all words for 5 seconds |
-| ⏱️ **Slow** | Slows falling speed for 5 seconds |
-| 💨 **Wind** | Resets the danger (LIMIT) bar to 0% |
+- **Prefix highlighting** — matching words highlight and the typed letters change color
+- **Wrong submission** — matching candidate words speed up (×2, or ×12 for black words) and the streak resets
+- **LIMIT** — words hitting the floor fill the bad paper stack; reach the level limit and the game ends
+- **PROGRESS** — correct words fill the good paper stack; complete the level target to advance
+- **Streak states** — `GOOD`, `GREAT`, `PERFECT`, `FANTASTIC`… with `IN A ROW` checkpoints every 10 through 850; higher states add score per letter
+- **Level complete** — accuracy bonus and an error-free bonus are added to your score
 
-### Themes
+### Word Types
 
-The game features multiple visual themes:
-- **Alchemist** (default): Mystical wizard's study with animated wizard character, magical effects, and alchemical atmosphere
-- **Cyberpunk**: Neon cyberpunk aesthetic with grid floor and city skyline
+| Type | Unlock | Weight | Effect |
+|------|--------|--------|--------|
+| Normal | Level 1 | 80% | Standard word |
+| Black | Level 2 | 10% | Error speed-up ×12; white text |
+| Fire | Level 3 | 2% | Bonus word → **FIRE** book |
+| Frío | Level 4 | 3% | Bonus word → **ICE** book |
+| Slow | Level 5 | 3% | Bonus word → **SLOW** book |
+| Vida | Level 6 | 3% | Bonus word → **WIND** book |
 
-### Features
+At levels 2–6, every 5th generated word is the level's magic word. Completing a bonus word turns it into a book in the library (up to 6 at once). Type the book's word to cast its power:
 
-- 🏆 **Global Leaderboard** - Compete with players worldwide (optional Supabase)
-- 🔐 **OAuth Authentication** - Sign in with Google, Facebook, or play as guest
-- 📊 **Error Tracking** - Production monitoring with Sentry (optional)
-- 🔊 **Dynamic Audio** - Typing sounds, power-up effects, ambient music
-- 🎨 **Multiple Themes** - Switch between visual styles
+| Book | Power |
+|------|-------|
+| **FIRE** | Burns every falling word (no points, no lost-word penalty) |
+| **ICE** | Freezes all words for 8 seconds, pauses spawning, resumes automatically |
+| **SLOW** | Slows words ×2 for 12 seconds; new words are slowed too |
+| **WIND** | Resets the lost-word LIMIT counter and paper stack |
 
 ---
 
@@ -59,33 +66,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 in your browser.
-
----
-
-## ⚙️ Configuration
-
-Create a `.env` file in the project root (optional):
-
-```bash
-# Optional: Supabase (for global leaderboard)
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-
-# Optional: Sentry (for error tracking)
-VITE_SENTRY_DSN=your_sentry_dsn
-VITE_APP_VERSION=1.0.0
-
-# Optional: PostHog (for analytics)
-VITE_POSTHOG_KEY=your_posthog_key
-VITE_POSTHOG_HOST=https://us.i.posthog.com
-```
-
-**Without configuration:**
-- Game works fully with local leaderboard only
-- Errors are logged to console instead of Sentry
-- Analytics events are logged to console instead of PostHog
-- No authentication required
+Open http://localhost:3000 in your browser. No environment variables or backend services are required.
 
 ---
 
@@ -93,12 +74,13 @@ VITE_POSTHOG_HOST=https://us.i.posthog.com
 
 | Component | Technology |
 |-----------|------------|
-| Language | [TypeScript](https://www.typescriptlang.org/) |
-| Game Engine | [Phaser 3](https://phaser.io/) |
-| Bundler | [Vite](https://vitejs.dev/) |
-| Auth & Database | [Supabase](https://supabase.com/) (optional) |
-| Error Tracking | [Sentry](https://sentry.io/) (optional) |
-| Analytics | [PostHog](https://posthog.com/) (optional) |
+| Language | [TypeScript 6](https://www.typescriptlang.org/) |
+| Game Engine | [Phaser 4](https://phaser.io/) |
+| Bundler | [Vite 8](https://vitejs.dev/) |
+| Unit Tests | [Vitest](https://vitest.dev/) |
+| E2E Tests | [Playwright](https://playwright.dev/) |
+
+The presentation is rendered at the original **625×510** stage size and scaled with `Phaser.Scale.FIT`.
 
 ---
 
@@ -107,26 +89,47 @@ VITE_POSTHOG_HOST=https://us.i.posthog.com
 ```
 .
 ├── src/
-│   ├── main.ts              # Entry point, scene registration
-│   ├── scenes/              # Phaser scenes (Auth, Menu, Game, UI, Countdown, Settings)
-│   ├── config/              # Game constants, colors
-│   ├── data/                # Word lists (JSON)
-│   ├── services/            # Game services (Audio, Auth, Storage, Theme, Observability)
-│   ├── themes/              # Theme definitions and styling
-│   ├── ui/                  # UI components (buttons, progress bars)
-│   ├── managers/            # Effect managers
-│   └── types/               # TypeScript types
-├── docs/                    # Documentation
-├── index.html
-├── package.json
-└── vite.config.ts
+│   ├── main.ts                  # Entry point
+│   └── game/
+│       ├── bootstrap.ts         # Phaser config (625×510, FIT)
+│       ├── scenes/              # BootScene, MenuScene, GameScene
+│       ├── config/              # Original constants + level/difficulty rules
+│       ├── core/                # Deterministic RNG, signals, state machine, dictionary
+│       ├── words/               # Word types, weights, magic-word rule
+│       ├── scoring/             # Streak/combo state model
+│       ├── gameplay/            # FallingWord, BookTag, BonusFlight, FrameEffect
+│       ├── ui/                  # Original HUD (plates, towers, arrows, indicators)
+│       └── assets/              # Asset manifest/loader + generated manifests
+├── public/assets/original/      # Curated original sprites, sounds, fonts, data
+├── scripts/
+│   ├── curate-original-assets.mjs  # Rebuild curated assets from reference/
+│   └── clean-typewriter-keys.py    # Strip FFDec dynamic-text placeholder glyphs
+├── docs/ORIGINAL_SPEC.md        # Reverse-engineered original spec
+├── tests/
+│   ├── unit/                    # Vitest unit tests
+│   └── game.spec.ts             # Playwright smoke tests
+└── reference/                   # Local-only SWF, decompiled AS3, raw exports (git-ignored)
 ```
+
+### Reference Material & Asset Curation
+
+The original SWF and decompiled ActionScript are kept locally under `reference/` (git-ignored). The game ships only the curated assets under `public/assets/original/`.
+
+See `docs/ORIGINAL_SPEC.md` for all extracted constants, mechanics, timings, and asset notes. To re-extract from the original SWF, place the reference files under `reference/` and run:
+
+```bash
+node scripts/curate-original-assets.mjs
+```
+
+This also runs `scripts/clean-typewriter-keys.py`, which removes FFDec's baked dynamic-text placeholder `M` glyphs from the key frames (an export artifact — the original Flash runtime populated those fields with typed letters).
 
 ---
 
-## 📝 Changelog
+## 🧪 Development Hooks
 
-See [CHANGELOG.md](CHANGELOG.md) for version history and updates.
+- `?seed=1` — deterministic RNG sequence for reproducible play/testing
+- `?debugBooks=fire,ice,slow,wind` — dev-only: preload books (stripped from production builds)
+- `?debugFlight=FIRE` — dev-only: trigger a bonus conversion flight (stripped from production builds)
 
 ---
 

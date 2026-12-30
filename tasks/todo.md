@@ -133,8 +133,8 @@
 - [ ] Verify `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm run test`
 - [ ] Document results and remaining parity gaps in this file
 
-## Open Questions
+## Resolved Decisions
 
-- Keep or remove Supabase auth/leaderboard, Sentry, PostHog, themes, tutorial, settings?
-- Should extracted original assets be committed under `public/` or kept generated/local?
-- Any original Facebook/MindJolt-only screens to reproduce offline, or skip external integration?
+- Supabase auth/leaderboard, Sentry, PostHog, themes, tutorial/settings removed from the game (clone-only extras)
+- Extracted original assets curated into `public/assets/original/`; raw SWF/decompiled reference kept git-ignored
+- Facebook/MindJolt online integration omitted; offline flow returns to menu after game over

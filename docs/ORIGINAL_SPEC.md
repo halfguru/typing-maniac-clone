@@ -439,9 +439,9 @@ All paths relative to `reference/extracted/`:
 
 Runtime helpers live in `src/game/assets/` (`manifest.ts`, `phaserLoader.ts`, `data.ts`).
 
-## 15. Known Differences vs Current Clone (to replace)
+## 15. Differences vs the Old Clone (Removed)
 
-The existing clone adds or changes many things that are **not** in the original:
+The old clone (now removed from this branch) added or changed many things that are **not** in the original:
 - Alchemist / cyberpunk themes and `WizardRenderer` / `BackgroundRenderer` (original: library/bookshelf room, typewriter, hands, geek character).
 - Supabase auth / leaderboard, Sentry, PostHog (not in original SWF; keep out of gameplay path).
 - Tutorial / settings scenes, mute button UI, version badge.

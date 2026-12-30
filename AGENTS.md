@@ -1,126 +1,135 @@
-# AGENTS.md - Coding Agent Guidelines
+# AGENTS.md
 
-## Workflow Orchestration
+Project guidance for coding agents working in this repository.
 
-### 1. Plan Mode Default
-- Enter plan mode for ANY non-trivial task (3+ steps or architectural decisions)
-- If something goes sideways, STOP and re-plan immediately - don't keep pushing
-- Use plan mode for verification steps, not just building
-- Write detailed specs upfront to reduce ambiguity
+## Project
 
-### 2. Self-Improvement Loop
-- After ANY correction from the user: update `tasks/lessons.md` with the pattern
-- Write rules for yourself that prevent the same mistake
-- Ruthlessly iterate on these lessons until mistake rate drops
-- Review lessons at session start for relevant project
+**Typing Maniac** — a faithful modern recreation of the original Flash game, built with Phaser 4, TypeScript, and Vite.
 
-### 3. Verification Before Done
-- Never mark a task complete without proving it works
-- Diff behavior between main and your changes when relevant
-- Ask yourself: "Would a staff engineer approve this?"
-- Run tests, check logs, demonstrate correctness
+- The original game's decompiled ActionScript and extracted assets are the **source of truth**.
+- Gameplay, timings, scoring, wording, layout, and audio should match the original, not "improve" on it.
+- Stage is **625×510** (scaled with `Phaser.Scale.FIT`), 30 FPS timing.
+- Target experience: desktop keyboard play; no backend required.
 
-### 4. Demand Elegance (Balanced)
-- For non-trivial changes: pause and ask "is there a more elegant way?"
-- If a fix feels hacky: "Knowing everything I know now, implement the elegant solution"
-- Skip this for simple, obvious fixes - don't over-engineer
-- Challenge your own work before presenting it
+See `docs/ORIGINAL_SPEC.md` for reverse-engineered mechanics, constants, formulas, and asset notes.
 
-### 5. Autonomous Bug Fixing
-- When given a bug report: just fix it. Don't ask for hand-holding
-- Point at logs, errors, failing tests then resolve them
-- Zero context switching required from the user
-- Go fix failing CI tests without being told how
+## Stack (December 2026)
 
-## Task Management
+- Phaser **4.3**
+- TypeScript **6.0** (held below 7.x: `typescript-eslint` 8.x requires `<6.1`)
+- Vite **8.4**
+- Vitest **5.1**
+- Playwright **1.66**
+- ESLint **10** + `typescript-eslint` + `simple-import-sort`
 
-1. **Plan First**: Write plan to `tasks/todo.md` with checkable items
-2. **Verify Plan**: Check in before starting implementation
-3. **Track Progress**: Mark items complete as you go
-4. **Explain Changes**: High-level summary at each step
-5. **Document Results**: Add review section to plan `tasks/todo.md` 
-6. **Capture Lessons**: Update `tasks/lessons.md` after corrections
-
-## Core Principles
-
-- **Simplicity First**: Make every change as simple as possible. Impact minimal code.
-- **No Laziness**: Find root causes. No temporary fixes. Senior developer standards.
-- **Minimal Impact**: Changes should only touch what's necessary. Avoid introducing bugs.
-
----
-
-## Project Context
-
-**Typing Maniac** - Phaser 3 + TypeScript browser game. See `docs/DESIGN.md` for game mechanics and UI specs.
-
-### Themes
-
-The game supports multiple visual themes:
-- **alchemist** (default) - Magical library theme with wizard character
-- **default** - Cyberpunk/neon theme with matrix-style effects
-
-Theme files are in `src/themes/` and include colors, fonts, and visual settings.
-
-### Key Services
-
-- `WizardRenderer` - Renders the alchemist wizard character with staff, desk, scroll, quill
-- `BackgroundRenderer` - Theme-specific backgrounds with animated elements
-- `ThemeService` - Manages theme switching and color access
-- `AudioService` - Sound effects for typing, errors, power-ups, game events
-- `GameConfigService` - Loads game parameters from JSON config
-- `AuthService` - Supabase authentication (Google, Facebook, Guest) - optional
-- `ObservabilityService` - Sentry error tracking - optional
-- `AnalyticsService` - PostHog analytics - optional
-
-### Optional Services
-
-All backend services are optional. The game works fully without any configuration:
-- Without Supabase: Local leaderboard only, no authentication
-- Without Sentry: Errors logged to console only
-- Without PostHog: Analytics events logged to console only
-
-Environment variables (in `.env`):
-- `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` - Supabase
-- `VITE_SENTRY_DSN` - Sentry error tracking
-- `VITE_POSTHOG_KEY` / `VITE_POSTHOG_HOST` - PostHog analytics
-
-### Word Mechanics
-
-- Words fall from top to bottom
-- Typing matches word prefix to highlight
-- Wrong submission (Enter) speeds up the target word by 50%
-- Word hitting red line increases LIMIT bar
-
-## Build Commands
+## Commands
 
 ```bash
-npm run dev     # Start development server (hot reload)
-npm run build   # Production build to dist/
-npm run preview # Preview production build
-npm run lint    # Check formatting and code quality
-npm run lint:fix # Auto-fix lint issues
-npm run test    # Run Playwright tests
-npm run test:ui # Run tests with interactive UI
+npm ci                 # Install locked dependencies
+npm run dev            # Vite dev server (http://localhost:3000)
+npm run build          # tsc + production build → dist/
+npm run preview        # Preview production build
+npm run lint           # ESLint
+npm run lint:fix       # ESLint with autofix
+npx tsc --noEmit       # Typecheck only
+npm run test:unit      # Vitest unit tests
+npm run test           # Playwright e2e smoke tests
+npm run test:ui        # Playwright UI mode
 ```
 
-## Pre-Commit
+Verification before finishing a change:
 
-Always run:
-- `npm run lint` to check formatting and code quality
-- `npx tsc --noEmit` to check for TypeScript errors
+1. `npm run lint`
+2. `npx tsc --noEmit`
+3. `npm run test:unit`
+4. `npm run build` (and `npm run test` for user-flow changes)
 
-## PR Workflow
+## Architecture
 
-When creating a PR:
-1. Make code changes
-2. Run `npm run lint && npx tsc --noEmit` to verify
-3. Run `npm run test` to verify tests pass
-4. **Once ready to merge**: bump version in `package.json` and update `CHANGELOG.md`
-5. Commit and push to feature branch
-6. Create PR with:
-   - Conventional commit title
-   - Clear description of changes
-   - Assign yourself
-   - Add appropriate labels (bug, enhancement, docs, etc.)
+```text
+src/
+  main.ts                     # Entry point
+  game/
+    bootstrap.ts              # Phaser config (625×510, FIT scaling)
+    scenes/                   # BootScene, MenuScene, GameScene
+    config/                   # constants.ts, levelRules.ts
+    core/                     # rng.ts, events.ts, stateMachine.ts, dictionary.ts
+    words/                    # wordTypes.ts, weightedPicker.ts
+    scoring/                  # streak.ts
+    gameplay/                 # FallingWord, BookTag, BonusFlight, FrameEffect, geometry
+    ui/                       # Hud.ts (original HUD: plates, towers, arrows, indicators)
+    assets/                   # manifest.ts, phaserLoader.ts, data.ts, generated/
+public/assets/original/       # Curated original sprites, sounds, fonts, data
+scripts/                      # Asset curation/cleaning scripts (dev-only)
+tests/unit/                   # Vitest pure-logic tests
+tests/game.spec.ts            # Playwright smoke tests
+reference/                    # Local-only SWF/decompiled source/raw exports (git-ignored)
+docs/ORIGINAL_SPEC.md         # Source-of-truth game spec
+```
 
-**Important**: Only bump version once when PR is complete, not with every commit.
+### Key invariants
+
+- Gameplay world coordinates are holder-relative; `stage = (314 + x, 260 + y)`.
+- Pure game logic (`config/`, `core/`, `words/`, `scoring/`, `gameplay/geometry`) must stay framework-independent and unit-testable.
+- Scenes/views own Phaser objects and presentation.
+- Original balance/constants live in `src/game/config/levelRules.ts` and `constants.ts`; do not scatter magic numbers.
+- Use `originalSpriteKey(...)`, `originalSoundKey(...)`, `originalAssetUrl(...)` from `src/game/assets/manifest.ts` for asset paths/keys.
+
+## Assets & Reference Material
+
+- `reference/` is **git-ignored** and must never be committed (original SWF, decompiled AS3, raw FFDec exports, decrypted dictionary).
+- `public/assets/original/` and `src/game/assets/generated/*` are generated by:
+
+  ```bash
+  node scripts/curate-original-assets.mjs
+  ```
+
+  Do not hand-edit generated manifests or curated files; change the curation script/spec instead.
+- FFDec bakes dynamic-text placeholder glyphs (`M`, `MMMM`, Spanish authoring text) into some exported PNGs. `scripts/clean-typewriter-keys.py` strips placeholder `M`s from key frames; other dynamic text is covered/overlaid in code. This is an export artifact, not original game behavior.
+- Original book sprites contain baked Spanish labels; `BookTag` renders English labels in code. Preserve English runtime text.
+
+## Dev-only Hooks
+
+Stripped from production builds (`import.meta.env.DEV`):
+
+- `?seed=1` — deterministic Park–Miller RNG sequence
+- `?debugBooks=fire,ice,slow,wind` — preload books for HUD/power checks
+- `?debugFlight=FIRE` — trigger bonus scroll → plane → book conversion flight
+
+## Coding Conventions
+
+- TypeScript strict; no `any` unless unavoidable; prefer `type`/`interface` and typed signals.
+- Follow existing filename/style patterns; keep modules small and single-purpose.
+- Keep imports sorted (`simple-import-sort`); use `import type` where appropriate.
+- Use `Phaser` modern APIs compatible with v4:
+  - Existing v3 scenes/game objects/tweens/audio mostly work unchanged.
+  - Do **not** use removed v3 APIs: `Pipeline`/`postFX`/`preFX`/`BitmapMask`/`Mesh`/`Plane`/`Phaser.Geom.Point`/`setTintFill()`.
+  - Use v4 filters (`enableFilters()`, `filters.internal/external`) only where they add real value; this is a faithful recreation, so prefer original sprite art over added effects.
+- Preserve deterministic behavior (RNG order matters for `?seed=` tests).
+- Clean up timers, tweens, and input listeners on scene shutdown.
+- No new runtime dependencies without a clear need; the game has zero backend/env requirements.
+
+## Testing
+
+- Unit-test pure models/rules (RNG, level rules, dictionary, word types, streak states) with Vitest.
+- Use Playwright for flow checks; tests render to a canvas, so interact via logical 625×510 coordinates mapped to the canvas box.
+- Prefer deterministic `?seed=1`; avoid brittle sleeps when a condition or fixed timeline can be used.
+- For power/book checks in dev, use the dev hooks above; verify visually via screenshot when needed.
+
+## Git & PR Workflow
+
+- Work on feature branches, not `master`.
+- Use conventional commit messages (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`).
+- Keep diffs focused; don't mix unrelated cleanup with behavior changes.
+- Only bump `package.json` version and update `CHANGELOG.md` when preparing a release/merge-ready PR, not on every commit.
+- Push branch and open PR with a concise summary and test evidence.
+- Never commit secrets, `.env*`, `reference/`, `dist/`, `node_modules/`, or test artifacts.
+
+## Agent Operations
+
+- Read relevant files before editing; prefer existing patterns over new abstractions.
+- For multi-step work, keep a lightweight checklist in `tasks/todo.md` and record recurring corrections in `tasks/lessons.md`.
+- Ask only when a decision is ambiguous or blocking; otherwise make the smallest sound change and verify it.
+- When a bug is reported, reproduce it (seed, screenshot, logs, or failing test), find the root cause, fix it, and verify the same path again.
+- Do not disable lint/type checks or tests to get green; fix the underlying issue.
+- Report what changed, what was verified, and any residual risks/pending items.
