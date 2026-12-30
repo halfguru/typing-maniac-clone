@@ -1,0 +1,36 @@
+{
+	"tooltips": {
+		"abortar": "Abort"
+	},
+	
+	"menu_principal": {
+		"botones": {
+			"jugar": "PLAY"
+		}
+	},
+	
+	"pedidos": {
+		"fallo": "FAILED",
+		"reintentar_con_cancelar": "RETRY?",
+		"reintentar_sin_cancelar": "CLICK ON THE BUTTON TO RETRY"
+	},
+	
+	"juego": {
+		"abortar":
+		{
+			"titulo":"ABORT",
+			"boton_yes":"YES",
+			"boton_no":"NO"
+		}
+	},
+	
+	"barra_de_control": {
+		"musica": "Music",
+		"efectos": "Effects"
+	},
+	
+	"errores":
+	{
+		"fatal": "There was an unexpected error.\nWe are sorry for the inconvenience."
+	}
+}

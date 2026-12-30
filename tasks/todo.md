@@ -1,109 +1,140 @@
-# Implementation Plan: Game Features
+# Plan: Faithful Typing Maniac Recreation (Original SWF → Modern Stack)
 
-## Overview
-Add high score display, tutorial, scene transitions, audio, settings, global leaderboard, and visual polish.
+**Branch:** `refactor/recreate-original`
+**Goal:** Rebuild the game from the decompiled original source so gameplay, pacing, scoring, UI, audio, and assets match the original Typing Maniac as closely as possible, using TypeScript + Vite + Phaser instead of Flash.
 
-## Tasks
+> Status: **Phase 0–2 complete — ready for Phase 3 (implementation slices)**
+> Spec: `docs/ORIGINAL_SPEC.md`
 
-### 1. Audio System
-- [x] Create `AudioService` for managing all game sounds
-- [x] Add sound effects: keypress, word complete, power activation, game over, level complete
-- [x] Add background music (ambient tones)
-- [x] Store volume settings in localStorage
+## Guiding Rules
 
-### 2. Settings Scene
-- [x] Create `SettingsScene` with volume sliders (master, sfx, music)
-- [x] Add settings button to MenuScene
-- [x] Mute/unmute toggle option
+- The decompiled source in `reference/decompiled/scripts/` is the source of truth.
+- Prefer 1:1 behavior/constants over "improvements"; no invented mechanics.
+- Keep `reference/` (SWF, decompiled scripts, extracted assets) out of git.
+- Keep changes phased and verifiable; compare against the original running in Ruffle.
+- Preserve original 625×510 / 30 FPS presentation, scaled responsively.
 
-### 3. Scene Transitions
-- [x] Create transition effects (fade) between scenes
-- [x] Add smooth transitions for Menu → Countdown → Game
-- [x] Add transitions for Game Over and Level Complete returns
+## Confirmed Decisions
 
-### 4. Tutorial System
-- [x] Fix broken tutorial code in MenuScene (syntax errors)
-- [x] Create tutorial overlay with interactive guide
-- [x] Explain: typing words, power-ups, progress/limit bars
-- [x] Show tutorial on T key press
+1. **Stack:** keep existing Vite 8 + TypeScript 5 + Phaser 3, with original assets extracted from the SWF.
+2. **Scope:** remove/replace clone-specific features (alchemist/cyberpunk themes, WizardRenderer, added power-ups/UI) from the gameplay path; optional observability/auth/leaderboards only if explicitly kept.
+3. **Art/audio:** reuse assets extracted from the original SWF (graphics, sprites, sounds, texts/dictionaries).
 
-### 5. High Score Display Enhancement
-- [x] Add high score to game over screen (already had it)
-- [x] Add high score leaderboard (top 5 scores)
-- [x] Show "NEW HIGH SCORE" celebration animation
-- [x] Show leaderboard rank on game over
+## Phase 0 — Preparation
 
-### 6. Global Leaderboard with Auth
-- [x] Create AuthService with Supabase (Google/Facebook/Anonymous)
-- [x] Create AuthScene with OAuth buttons and guest option
-- [x] Store scores in Supabase leaderboard table
-- [x] Show user avatars in leaderboard
-- [x] Move credentials to environment variables
+- [x] Add `reference/` to `.gitignore` so the SWF and decompiled source are never committed
+- [x] Confirm baseline builds (`npm run lint`, `npx tsc --noEmit`, `npm run build`) — pass after `npm ci`
 
-### 7. Visual Polish
-- [x] Improved tutorial with sections (BASICS, POWER-UPS, OBJECTIVES)
-- [x] Improved settings scene with consistent sliders
-- [x] Improved mute button with circular background
-- [x] Improved menu layout (single column of buttons below PLAY)
-- [x] Improved countdown scene with ring animation, particles, and burst effect
-- [x] Add blur effect to game over and level complete screens
+## Phase 1 — Reverse-Engineer the Original into a Spec
 
-### 8. Observability (Sentry)
-- [x] Create `ObservabilityService` for error tracking
-- [x] Add Sentry integration with environment variable
-- [x] Track auth events (sign in, sign out, errors)
-- [x] Track leaderboard errors
-- [x] Make Sentry optional (no credentials = console only)
+- [x] Extract all embedded assets with FFDec (graphics SWF, sounds SWF, dictionary, texts, scripts, symbol-class maps)
+- [x] Document exact stage/game constants from `ConfiguracionDelJuego` and `ConfiguracionDeNivel`
+- [x] Document game flow and state transitions (menu → countdown → gameplay → level complete → game over)
+- [x] Document word types and spawn logic: normal, negra, fuego, frío, lento, vida, bonus, libro
+- [x] Document scoring, combo/streak states, accuracy/perfect bonuses, level progression rules
+- [x] Document active-word typing behavior (matching, errors, Enter/Space submission, Backspace, max letters, hand prompts)
+- [x] Document library/bookshelf mode, bonus mechanics, power durations/effects, lives
+- [x] Extract dictionary (27,963 words) and localized strings from the SWF resources
+- [x] Map sound cues and music tracks to gameplay events
+- [x] Write findings into `docs/ORIGINAL_SPEC.md` (single reference for implementation + tests)
 
-### 9. Analytics (PostHog)
-- [x] Create `AnalyticsService` for event tracking
-- [x] Add PostHog integration with environment variables
-- [x] Track game events (starts, overs, levels, power-ups)
-- [x] Track UI events (tutorial, settings, leaderboard)
-- [x] Track auth events (sign in method, sign out)
-- [x] Make PostHog optional (no credentials = console only)
+## Phase 1 Follow-ups (before or during Phase 2)
 
-### 10. Optional Dependencies
-- [x] Supabase is now optional (skip AuthScene if not configured)
-- [x] Local leaderboard fallback when Supabase not configured
-- [x] All services work independently
+- [x] Establish exact registration offsets for curated sprite frames (SWF symbol bounds; holder origin = 314,260)
+- [ ] Confirm integer truncation vs decimal behavior for `ReglaDeTiempoDeBajada` in Ruffle
+- [ ] Decide offline game-over return flow (original MindJolt score posting unavailable)
+- [ ] Decide fidelity level for `MenuMC_MindJolt` (animated 34-frame menu vs minimal Play screen)
+- [x] Curate/optimize required original assets into `public/assets/original/` (core set committed; expand as slices need more)
+- [ ] Calibrate `screen.menu` frame offset against Ruffle (computed bounds differ slightly from FFDec canvas)
 
-### 11. Versioning & Deployment
-- [x] Add CHANGELOG.md following Keep a Changelog format
-- [x] Display version badge in menu
-- [x] Update deploy.yml to use GitHub Secrets
-- [x] Update README with deployment instructions
+## Phase 2 — Architecture & Asset Pipeline
 
-## Review
+- [x] Define new `src/game/` structure mirroring original domains:
+  - `config/` (constants, level rules)
+  - `core/` (RNG, events, state machine, dictionary)
+  - `words/` (word types, magic-word rule)
+  - `scoring/`, `library/`, `bonus/`, `audio/`, `ui/` (added during Phase 3 slices)
+  - `assets/` (manifest, Phaser loader, data loading)
+- [x] Add deterministic `ParkMillerRng` and `RngLike` matching original LCG and range quirks
+- [x] Add `Signal` and `StateMachine` primitives
+- [x] Add level rule evaluator and exact original rule configs (`Rules.*`)
+- [x] Add `WordDictionary` (length buckets, `nextInt() % bucket.length` selection, length clamping)
+- [x] Add word-type definitions, colors, gates, weights, magic-word level mapping
+- [x] Add asset curation script (`scripts/curate-original-assets.mjs`) and curated assets in `public/assets/original/`:
+  - 78 sound files / 95 runtime cue mappings (`originalSounds.generated.ts`)
+  - 38 curated sprite frames with offsets/dimensions (`originalSprites.generated.ts`)
+  - dictionary, texts JSON, 7 original fonts
+- [x] Add asset manifest (`src/game/assets/manifest.ts`), Phaser preload helper (`phaserLoader.ts`), fonts loader, data loaders (`data.ts`)
+- [x] Add Vitest unit tests for RNG, rules, dictionary, word types, events/state machine (`npm run test:unit`)
+- [ ] Remove/isolate clone-only systems from gameplay path — new code isolated in `src/game/`; old `src/scenes` etc. switch out in Phase 3
+- [x] Keep optional backend services (Supabase/Sentry/PostHog) out of new `src/game/` core
 
-All features implemented and TypeScript compiles successfully.
+## Phase 2 Verification
 
-### Files Created:
-- `src/services/AudioService.ts` - Sound management with Web Audio API
-- `src/services/AuthService.ts` - Supabase auth and leaderboard
-- `src/services/ObservabilityService.ts` - Sentry error tracking
-- `src/services/AnalyticsService.ts` - PostHog analytics
-- `src/scenes/SettingsScene.ts` - Volume control UI
-- `src/scenes/AuthScene.ts` - Login UI with OAuth buttons
-- `CHANGELOG.md` - Version history
-- `.env.example` - Placeholder credentials (Supabase, Sentry, PostHog)
+- [x] `npm run test:unit` — 20 tests pass
+- [x] `npm run lint`
+- [x] `npx tsc --noEmit`
+- [x] `npm run build`
 
-### Files Modified:
-- `src/main.ts` - Init observability and analytics
-- `src/scenes/MenuScene.ts` - Version badge, local leaderboard, analytics tracking
-- `src/scenes/CountdownScene.ts` - Ring animation with particles
-- `src/scenes/GameScene.ts` - Analytics tracking, ESC to menu
-- `src/scenes/UIScene.ts` - ESC option on game over
-- `src/services/AuthService.ts` - Analytics integration
-- `src/vite-env.d.ts` - TypeScript types for Vite env variables
-- `.github/workflows/deploy.yml` - GitHub Secrets for env vars
-- `README.md` - Configuration docs
+## Phase 3 — Implement Faithful Recreation (in verifiable slices)
 
-### How to Test:
-1. Run `npm run dev`
-2. Click PLAY to see scene transitions
-3. Press T for tutorial
-4. Click SETTINGS for volume controls
-5. Click SCORES for leaderboard (after playing)
-6. Complete a game to see game over with blur effect and leaderboard rank
-7. Level complete also shows blur effect
+- [x] Slice 1 (initial): Boot preload/data load, 625×510 stage FIT scaling, original menu screen + PLAY button, countdown
+  - Old clone scenes/services/themes removed; `src/main.ts` now boots `src/game/bootstrap.ts`
+  - Menu uses static original frame 30 with an English PLAY overlay/hotspot (animated 34-frame menu + exact button art still pending)
+- [x] Slice 2 (initial): Core falling-word loop, active-word typing (A–Z + Ñ/Ä/Ö/Ü/Å, Enter/Space, Backspace, 10-char cap), prefix highlight, error speed-up (normal ×2, black ×12), original word generation, falling duration/slowdown/freeze primitives, desk/typewriter/character/hands, HUD, level complete panel with real stats, game over screen
+  - Uses original background, desk, typewriter, character, hands, key container, parchment frames, level-complete scroll
+  - Pending polish: per-key letter rendering on active container, hands/character animations, exact HUD label art, original game-over animation/cartel
+- [x] Slice 4 (initial): Original level/score label plates, good/bad paper towers (15/38 frames), percent arrows (50 frames) + `%N` overlays, vertical indicators (50 frames), green 75%/red 50% tower blinking, bad-tower alarm music (`typing maniac musica estas por perder`) via priority-based music controller, full-level/game-over HUD states
+  - Pending polish: old-man tutorial animations at levels 3–6, exact `VistaPasarNivel` tween timing/counters, original game-over cartel animation + lose animations
+- [x] Slice 5 (initial): `StreakModel` matching original `ModeloEstadoAcertado`/`EstadoAcertado` (GOOD 1–8, GREAT 9–17, PERFECT 18–26, FANTASTIC 27–37, FANTASTIC2…, FANTASTIC9), `IN A ROW` checkpoints (10,20,…,850), BAD/MISS resets, per-state extra points per letter, state sounds, animated `GOOD`/`GREAT`/`PERFECT`/`FANTASTIC`/`BAD!`/`MISS`/`N IN A ROW` popups at word positions
+- [ ] Slice 3: Remaining word types polish (all original colors/visuals), weighted pool verification, caps/level gates parity checks
+- [ ] Slice 4/5 remaining: old-man tutorials, exact level-complete tweens, original popup art/text handling, game-over lose animation/cartel
+- [x] Slice 6 (initial): Bonus books & powers
+  - Bonus word completion (fuego/frío/lento/vida) flies to library target and converts into FIRE/ICE/SLOW/WIND book up to 6 concurrent (including pending conversions)
+  - Book stack on right side (base y=40, step 14.5, drop/bounce animation, stack shift on removal)
+  - Book typing/highlighting, exact book priority over falling words, activation flash/animation
+  - FIRE clears all active words with burn visuals/sounds (no lost count/no direct score)
+  - ICE freezes all words for 8s, pauses generator, warning sound at 5.6s, early unfreeze when no words remain, resumes generator
+  - SLOW halves fall speed for 12s (stackable uses, new words inherit active slows), warning at 8.4s, accelerates on expiry
+  - WIND resets lost-word LIMIT counter + HUD stacks
+  - Power music priority (`typing maniac musica ice_slow` overrides base track), one-hand/relaxed character states, single-hand input feedback
+  - Bonus word/black/bonus parchment tinting + readable text cover colors
+  - Dev-only `?debugBooks=fire,ice,slow,wind` hook (compiled out in production) for testing powers
+  - Pending polish: original book label art/cropped sprites, paper-plane conversion animation, freeze/explosion/dehielo effect sprites, wind paper-flying animation, book activation `bonus`/`bonus_parte_2` frame animations
+- [x] Slice 7 (initial): Library stack polish, bonus conversion flight, original effect frames
+  - Curated additional original animation frames: `bonusPlane` (1–24), `bonusBook` (94–122), `bonusCrash` (123–168) from `estadoB`; `frostBurst` (16), `fireBurst` (25), `thawEffect` (33), `paperFly` (25)
+  - Replaced simple bonus tween with original paper-scroll → plane → Bezier flight → `avion_a_libro` / `avion_estrellado` sequence (`BonusFlight`)
+  - Bonus flight uses original `acertas power up` sound and target re-check for book capacity; converted plane creates book at library target
+  - Fire/level-up/game-over word burns now play original `fireBurst` effects at each word; frozen words also play `thawEffect`; frozen word completion plays `frostBurst`
+  - WIND reset plays original `paperFly` animation from the bad stack area
+  - Book labels enhanced: drop shadow, top gloss, selected white border, deeper/sinner library book activation behavior
+  - Dev-only hooks `?debugBooks=…` and `?debugFlight=…` for verifying library/power/effect flows (compiled out of production)
+  - Pending polish: original book ribbon art (book sprites baked Spanish labels, kept custom English `BookTag`), book activation `bonus`/`bonus_parte_2` frame art, small effect placement tuning (fireBurst/paperFly)
+- [ ] Slice 8: Full audio cue/music priority behavior, hidden cheats (`SUPERNERD`, etc.), high-score persistence/offline behavior
+- [ ] Slice 9: Final polish — frame timing, transitions, animations, fonts, layout parity, menu animation
+
+### Phase 3 Verification So Far
+
+- [x] `npm run lint`
+- [x] `npx tsc --noEmit`
+- [x] `npm run test:unit` — 25 tests pass (adds streak model boundaries/reset tests)
+- [x] `npm run build`
+- [x] Headless browser smoke check (seed=1): menu → PLAY → countdown → words spawn → type `RUSH` + Enter → score 402 + `GOOD` popup + tower/arrow/indicator update → complete level → `LEVEL COMPLETE` summary (100%, bonus 2080, perfect 2080, total 4160) → level 2 with score 7376; HUD resets; no console/page errors
+- [x] Headless dev-browser power check (`?debugBooks=fire,ice,slow,wind`): books stack/display; FIRE clears active words and removes book; ICE freezes words (icy frames), relaxed character/single-hand state, 8s timer resumes; SLOW activates relaxed state after freeze; WIND consumes book; no console/page errors
+- [x] Headless dev-browser conversion check (`?debugFlight=FIRE`): original scroll → plane transform, Bezier flight, `avion_a_libro` animation, FIRE book added on top of stack; fire burn effect frames rendered; WIND paper-fly effect rendered; no console/page errors
+- [x] Playwright smoke tests rewritten for new game (`tests/game.spec.ts`)
+- [x] Typing feedback fix: active word letters render per key slot on cleaned `teclas_n` frames (no FFDec placeholder `M`s); character normal/angry/relaxed/celebrate frame animations + per-key hand animations curated and driven from `GameScene`; verified visually in dev browser
+
+## Phase 4 — Verification
+
+- [ ] Unit tests for scoring, level rules, word generation probabilities, and RNG
+- [ ] Playwright end-to-end flow tests (menu → play → level complete/game over)
+- [ ] Side-by-side visual comparison against original SWF in Ruffle at 625×510
+- [ ] Verify `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm run test`
+- [ ] Document results and remaining parity gaps in this file
+
+## Open Questions
+
+- Keep or remove Supabase auth/leaderboard, Sentry, PostHog, themes, tutorial, settings?
+- Should extracted original assets be committed under `public/` or kept generated/local?
+- Any original Facebook/MindJolt-only screens to reproduce offline, or skip external integration?

@@ -27,3 +27,6 @@ npm-debug.log*
 test-results/
 playwright-report/
 tests/screenshots/
+
+# Original game reference (SWF, decompiled source, extracted assets)
+reference/

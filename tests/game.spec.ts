@@ -1,71 +1,74 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Note: Phaser games render to canvas, so we can't select buttons by DOM selectors.
-// We use canvas coordinates based on the game's layout (1920x1080 virtual size).
+// The game renders to a single Phaser canvas (625x510 logical size, scaled to fit).
+// Coordinates below are in logical canvas pixels and converted to client pixels.
 
-async function loginAsGuest(page: Page) {
-  await page.goto('/');
-  await expect(page.locator('canvas')).toBeVisible({ timeout: 10000 });
-  await page.waitForTimeout(2000);
-  
-  // "Play as Guest" button is at center, ~62% down from top
-  const canvas = page.locator('canvas');
-  const box = await canvas.boundingBox();
-  if (!box) throw new Error('Canvas not found');
-  
-  const clickX = box.x + box.width / 2;
-  const clickY = box.y + box.height * 0.62;
-  await page.mouse.click(clickX, clickY);
-  await page.waitForTimeout(3000); // Wait for auth and menu scene transition
-}
+const STAGE_WIDTH = 625;
+const STAGE_HEIGHT = 510;
+const PLAY_BUTTON = { x: 320, y: 258 };
+const SEEDED_URL = '/?seed=1';
 
-async function clickCenter(page: Page) {
-  const canvas = page.locator('canvas');
-  const box = await canvas.boundingBox();
-  if (box) {
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+async function canvasPoint(
+  page: Page,
+  logicalX: number,
+  logicalY: number
+): Promise<{ x: number; y: number }> {
+  const box = await page.locator('canvas').boundingBox();
+  if (!box) {
+    throw new Error('Canvas not found');
   }
+  return {
+    x: box.x + (logicalX / STAGE_WIDTH) * box.width,
+    y: box.y + (logicalY / STAGE_HEIGHT) * box.height,
+  };
 }
 
-test.describe('Typing Maniac', () => {
-  test('auth screen loads', async ({ page }) => {
-    test.setTimeout(60000);
-    await page.goto('/');
-    
-    await expect(page.locator('canvas')).toBeVisible({ timeout: 10000 });
-    await page.waitForTimeout(1000);
-    
-    await page.screenshot({ path: 'tests/screenshots/auth.png' });
-  });
+async function openMenu(page: Page): Promise<void> {
+  await page.goto(SEEDED_URL);
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 15000 });
+  await page.waitForTimeout(1200);
+}
 
-  test('can login as guest and see menu', async ({ page }) => {
-    test.setTimeout(60000);
-    await loginAsGuest(page);
-    
+async function startGame(page: Page): Promise<void> {
+  const point = await canvasPoint(page, PLAY_BUTTON.x, PLAY_BUTTON.y);
+  await page.mouse.click(point.x, point.y);
+  // Countdown takes 3.1s; first seeded word (RUSH) spawns 0.91s after that.
+  await page.waitForTimeout(4600);
+}
+
+test.describe('Typing Maniac original recreation', () => {
+  test('menu loads', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await openMenu(page);
     await page.screenshot({ path: 'tests/screenshots/menu.png' });
-    await expect(page.locator('canvas')).toBeVisible();
+
+    expect(errors).toEqual([]);
   });
 
-  test('can start game and type words', async ({ page }) => {
-    test.setTimeout(90000);
-    
-    await loginAsGuest(page);
-    
-    await clickCenter(page);
-    await page.waitForTimeout(500);
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(5000); // Countdown: 3(0.9s) + 2(0.9s) + 1(0.9s) + GO(0.6s) + transition
-    
-    await page.keyboard.type('test');
-    await page.waitForTimeout(500);
-    
+  test('starts the game and accepts a typed word', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await openMenu(page);
+    await startGame(page);
     await page.screenshot({ path: 'tests/screenshots/gameplay.png' });
+
+    await page.keyboard.type('rush', { delay: 30 });
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: 'tests/screenshots/scored.png' });
+
+    expect(errors).toEqual([]);
   });
 
-  test('version is displayed in menu', async ({ page }) => {
-    test.setTimeout(60000);
-    await loginAsGuest(page);
-    
-    await page.screenshot({ path: 'tests/screenshots/version.png', clip: { x: 0, y: 0, width: 150, height: 60 } });
+  test('countdown is visible immediately after clicking play', async ({ page }) => {
+    await openMenu(page);
+    const point = await canvasPoint(page, PLAY_BUTTON.x, PLAY_BUTTON.y);
+    await page.mouse.click(point.x, point.y);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: 'tests/screenshots/countdown.png' });
+    await expect(page.locator('canvas')).toBeVisible();
   });
 });

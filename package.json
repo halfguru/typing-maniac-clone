@@ -9,6 +9,7 @@
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
     "test": "playwright test",
+    "test:unit": "vitest run",
     "test:ui": "playwright test --ui"
   },
   "devDependencies": {
@@ -20,7 +21,8 @@
     "terser": "^5.46.1",
     "typescript": "^5.3.3",
     "typescript-eslint": "^8.58.1",
-    "vite": "^8.0.2"
+    "vite": "^8.0.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@sentry/browser": "^10.43.0",

@@ -1,0 +1,29 @@
+{
+	"Bonus":
+	{
+		"Fire" : "FIRE",
+		"Ice"  : "ICE",
+		"Slow" : "SLOW",
+		"Wind" : "WIND"
+	},
+	"Indicadores":
+	{
+		"clase miss"			:	"MISS",
+		"clase bad"				:	"BAD!",
+		"clase good"			:	"GOOD",
+		"clase great"			:	"GREAT",
+		"clase perfect"			:	"PERFECT",
+		"clase fantastic"		:	"FANTASTIC",
+		"clase cartel in a row"	:	"IN A ROW"
+	},
+	"CuentaRegresiva":
+	{
+		"texto1" : "START",
+		"texto2" : "TYPING!"
+	},
+	"Loading"  	: "LOADING",
+	"Level"		: "LEVEL",
+	"Points"	: "SCORE",
+	"Special"	: "SPECIAL",
+	"HasPerdido": "YOU LOST!"
+}
