@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Persisted music/effects toggle settings in `localStorage`
 - Added a fullscreen toggle button to the top-right controls
 - Added unit tests for record parsing/updating and storage-failure handling
+- Added `npm run compare` / `npm run original` dev server to run the original SWF in Ruffle side-by-side with the modern build
 - Text objects now render at 2× texture resolution (`hdTextStyle`) so word cards, HUD, menu, and overlays stay crisp under the HD camera zoom
 - Fonts are now loaded before the menu starts, enabling crisp loaded typography across the UI
 - README, AGENTS.md, `docs/ORIGINAL_SPEC.md`, and third-party notices document the hybrid fidelity approach and original modern assets

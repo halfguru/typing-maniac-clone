@@ -98,7 +98,19 @@ npm run test:unit      # Vitest unit tests
 npm run test:coverage  # Unit tests with coverage thresholds
 npm run test           # Playwright e2e tests (production preview build)
 npm run test:all       # Unit + e2e
+npm run compare        # Build + run original SWF vs modern HD side-by-side
+npm run original       # Serve existing dist/ + original SWF comparison server
 ```
+
+### Compare With the Original
+
+With the local SWF at `reference/typing-maniac.swf` (git-ignored), run:
+
+```bash
+npm run compare
+```
+
+This builds the modern game and serves a side-by-side page at `http://127.0.0.1:8090/`: the original SWF in Ruffle on the left and the modern HD build on the right. Ruffle loads from `unpkg.com` (internet required); click the original player once to enable audio, then click PLAY. Use `npm run original` to reuse an existing `dist/` build.
 
 ---
 

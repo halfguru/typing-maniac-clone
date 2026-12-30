@@ -13,6 +13,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "original": "node scripts/serve-original.mjs --open",
+    "compare": "npm run build && node scripts/serve-original.mjs --open",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
