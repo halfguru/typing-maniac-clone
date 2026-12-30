@@ -367,7 +367,6 @@ export class OriginalHud {
   animateScoreTo(score: number, durationMs = 334): void {
     this.stopScoreTween();
     if (this.displayedScore === score) {
-      this.wiggleCard(this.scoreCard, this.scoreCardBaseX, 'score');
       return;
     }
     const proxy = { value: this.displayedScore };

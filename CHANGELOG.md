@@ -29,6 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a fullscreen toggle button to the top-right controls
 - Added unit tests for record parsing/updating and storage-failure handling
 - Added `npm run compare` / `npm run original` dev server to run the original SWF in Ruffle side-by-side with the modern build
+- Successful-word scoring now counts up over the original 10-frame duration and wiggles the score card (restarting cleanly if more points arrive mid-count); level-complete prompt renders `PRESS <ENTER> TO CONTINUE` with a pulsing highlighted `<ENTER>`
+- Moved the level-complete happy/sad face next to the `ERROR FREE BONUS` row to match the original scroll layout
+- Made the stage frame an opaque rounded border band drawn above gameplay content so falling words emerge from behind the top border instead of appearing above it
+- Added the original game-over character animations (`pierde` bend-down or `pierde2` paper-throw with original loss SFX), with the game-over panel appearing after the character animation plays
+- Fixed canvas double-centering (Phaser `autoCenter` + flexbox) so the game is properly centered in the browser
+- Game-over continue prompt now matches the level-complete prompt: `PRESS <ENTER> TO CONTINUE` with pulsing highlighted `<ENTER>`
 - Text objects now render at 2× texture resolution (`hdTextStyle`) so word cards, HUD, menu, and overlays stay crisp under the HD camera zoom
 - Fonts are now loaded before the menu starts, enabling crisp loaded typography across the UI
 - README, AGENTS.md, `docs/ORIGINAL_SPEC.md`, and third-party notices document the hybrid fidelity approach and original modern assets

@@ -58,3 +58,5 @@ continueAfterLevelComplete() {
 - E2E logical-coordinate clicks map through the canvas box, so CSS FIT scaling + camera zoom keep the same click helper working
 - Phaser `Text` objects rasterize to a texture at resolution 1 by default (even with camera zoom), so small text looks soft under a 2× camera; use `hdTextStyle()` in `theme.ts` to set `resolution: STAGE.renderScale` on every text style
 - Avoid covering baked bitmap text with rectangles (e.g. original percentage arrows); draw clean vector badges instead
+- Phaser `Scale.FIT` + `autoCenter: CENTER_BOTH` already centers the canvas via margins; do not also use flexbox centering on `#game-container` or the canvas shifts off-center (double-centering)
+- Falling words must render below an opaque frame band (depth > words) so they emerge from behind the border like the original, not draw over the top edge

@@ -39,9 +39,11 @@ export class LevelCompleteOverlay {
   private readonly panel: Phaser.GameObjects.Container;
   private readonly face: Phaser.GameObjects.Container;
   private readonly values: Record<ValueKey, Phaser.GameObjects.Text>;
-  private readonly prompt: Phaser.GameObjects.Text;
+  private readonly prompt: Phaser.GameObjects.Container;
+  private readonly promptKey: Phaser.GameObjects.Text;
   private readonly tweens: Phaser.Tweens.Tween[] = [];
 
+  private promptPulse?: Phaser.Tweens.Tween;
   private ready = false;
   private faceShown = false;
   private destroyed = false;
@@ -123,8 +125,13 @@ export class LevelCompleteOverlay {
       { key: 'perfectBonus', label: 'ERROR FREE BONUS', y: panelY + 168 },
     ];
     const values = {} as Record<ValueKey, Phaser.GameObjects.Text>;
+    let perfectLabel: Phaser.GameObjects.Text | undefined;
     for (const row of rows) {
-      this.panel.add(scene.add.text(panelX + 46, row.y, row.label, labelStyle).setOrigin(0, 0.5));
+      const labelText = scene.add.text(panelX + 46, row.y, row.label, labelStyle).setOrigin(0, 0.5);
+      if (row.key === 'perfectBonus') {
+        perfectLabel = labelText;
+      }
+      this.panel.add(labelText);
       const valueText = scene.add
         .text(panelX + panelWidth - 46, row.y, '', valueStyle)
         .setOrigin(1, 0.5);
@@ -158,25 +165,42 @@ export class LevelCompleteOverlay {
     this.panel.add(totalText);
     this.values = values;
 
-    this.face = this.createFace(panelWidth / 2 - 34, panelY + 38, summary.perfectBonus !== 0);
+    // The face sits next to the ERROR FREE BONUS row, matching the original scroll layout.
+    const faceX = perfectLabel ? perfectLabel.x + perfectLabel.width + 22 : panelX + 46;
+    const faceY = panelY + 168;
+    this.face = this.createFace(faceX, faceY, summary.perfectBonus !== 0);
     this.panel.add(this.face);
 
-    this.prompt = scene.add
+    const prompt = scene.add.container(0, panelY + panelHeight - 34).setVisible(false);
+    const promptBaseStyle = hdTextStyle({
+      fontFamily: FONTS.ui,
+      fontSize: '10px',
+      fontStyle: 'bold',
+      color: CSS.muted,
+      letterSpacing: 1.6,
+    });
+    const promptPrefix = scene.add.text(0, 0, 'PRESS ', promptBaseStyle).setOrigin(0, 0.5);
+    const promptKey = scene.add
       .text(
         0,
-        panelY + panelHeight - 34,
-        'PRESS ENTER TO CONTINUE',
+        0,
+        '<ENTER>',
         hdTextStyle({
-          fontFamily: FONTS.ui,
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: CSS.muted,
-          letterSpacing: 1.6,
+          ...promptBaseStyle,
+          color: CSS.amber,
         }),
       )
-      .setOrigin(0.5)
-      .setVisible(false);
-    this.panel.add(this.prompt);
+      .setOrigin(0, 0.5);
+    const promptSuffix = scene.add.text(0, 0, ' TO CONTINUE', promptBaseStyle).setOrigin(0, 0.5);
+    const promptWidth = promptPrefix.width + promptKey.width + promptSuffix.width;
+    const promptStart = -promptWidth / 2;
+    promptPrefix.setX(promptStart);
+    promptKey.setX(promptStart + promptPrefix.width);
+    promptSuffix.setX(promptStart + promptPrefix.width + promptKey.width);
+    prompt.add([promptPrefix, promptKey, promptSuffix]);
+    this.prompt = prompt;
+    this.promptKey = promptKey;
+    this.panel.add(prompt);
 
     // Start values at zero.
     this.values.accuracy.setText('0%');
@@ -413,6 +437,7 @@ export class LevelCompleteOverlay {
     this.prompt.setVisible(true);
     if (immediate) {
       this.prompt.setAlpha(1);
+      this.startPromptPulse();
     } else {
       this.prompt.setAlpha(0);
       this.trackTween(
@@ -421,10 +446,27 @@ export class LevelCompleteOverlay {
           alpha: 1,
           duration: 220,
           ease: 'Quad.easeOut',
+          onComplete: () => this.startPromptPulse(),
         }),
       );
     }
     this.options.onReady();
+  }
+
+  private startPromptPulse(): void {
+    if (this.destroyed || this.promptPulse) {
+      return;
+    }
+    this.promptKey.setAlpha(1);
+    this.promptPulse = this.scene.tweens.add({
+      targets: this.promptKey,
+      alpha: 0.25,
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    this.trackTween(this.promptPulse);
   }
 
   private finishIntroInstant(): void {

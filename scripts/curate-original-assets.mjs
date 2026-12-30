@@ -311,6 +311,27 @@ const SPRITE_GROUPS = [
     offsetY: -77,
     frames: frameRange(256, 271),
   },
+  {
+    group: 'characterLoseBend',
+    spriteId: 430,
+    offsetX: -119.14,
+    offsetY: -77,
+    frames: frameRange(20, 50),
+  },
+  {
+    group: 'characterLoseThrow',
+    spriteId: 430,
+    offsetX: -119.14,
+    offsetY: -77,
+    frames: frameRange(272, 296),
+  },
+  {
+    group: 'characterLoseThrowPapers',
+    spriteId: 430,
+    offsetX: -119.14,
+    offsetY: -77,
+    frames: frameRange(297, 322),
+  },
 ];
 
 function ensureDir(path) {

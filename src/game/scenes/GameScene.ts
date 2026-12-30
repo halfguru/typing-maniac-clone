@@ -78,6 +78,13 @@ const HAND_ANIMS: Record<
 
 type GameState = 'countdown' | 'playing' | 'paused' | 'levelComplete' | 'gameOver';
 
+interface CharacterFrameStep {
+  readonly group: string;
+  readonly from: number;
+  readonly to: number;
+  readonly onStart?: () => void;
+}
+
 const MUSIC_PRIORITY = {
   'typing maniac musica': 1,
   'typing maniac musica nivel 2': 1,
@@ -494,7 +501,7 @@ export class GameScene extends Phaser.Scene {
 
   private refreshHud(): void {
     this.hud.setLevel(this.level);
-    this.hud.setScore(this.score);
+    this.hud.animateScoreTo(this.score, 334);
     const goodTarget = Rules.wordsToLevelUp.valueWithoutDeviation(this.level);
     const badTarget = Rules.wordsToLose.valueWithoutDeviation(this.level);
     this.hud.setProgress(this.correctCount, goodTarget, this.lostCount, badTarget);
@@ -1368,7 +1375,7 @@ export class GameScene extends Phaser.Scene {
     this.clearPowerEffects();
     this.clearAllWords();
     this.clearActiveInput();
-    this.setCharacterState('lose');
+    const lossDelayMs = this.playGameOverCharacterAnimation();
     this.hideHands();
 
     const goodTarget = Rules.wordsToLevelUp.valueWithoutDeviation(this.level);
@@ -1393,7 +1400,81 @@ export class GameScene extends Phaser.Scene {
       this.level,
       this.score,
       updated.isNewBestScore,
+      lossDelayMs,
     );
+  }
+
+  /**
+   * Plays one of the original two loss animations (`pierde` bend-down or
+   * `pierde2` paper-throw) and returns its duration so the game-over panel
+   * drops in after the character animation has been seen.
+   */
+  private playGameOverCharacterAnimation(): number {
+    const variant = this.rng.nextIntRange(0, 1);
+    if (variant === 0) {
+      this.playCharacterFrameSequence([
+        {
+          group: 'characterLoseBend',
+          from: 20,
+          to: 50,
+          onStart: () => this.playSfx('perdes animacion1 el tipo se agacha'),
+        },
+      ]);
+      return (50 - 20) * ANIMATION_FRAME_MS;
+    }
+    this.playCharacterFrameSequence([
+      { group: 'characterLoseThrow', from: 272, to: 296 },
+      {
+        group: 'characterLoseThrowPapers',
+        from: 297,
+        to: 322,
+        onStart: () => this.playSfx('perdes animacion2 el tipo tira papeles'),
+      },
+    ]);
+    return (296 - 272 + (322 - 297)) * ANIMATION_FRAME_MS;
+  }
+
+  private playCharacterFrameSequence(steps: readonly CharacterFrameStep[]): void {
+    this.characterTimer?.remove(false);
+    this.characterTimer = undefined;
+    let stepIndex = 0;
+
+    const runStep = (): void => {
+      if (!this.character.active) {
+        return;
+      }
+      const step = steps[stepIndex];
+      if (!step) {
+        return;
+      }
+      step.onStart?.();
+      let frame = step.from;
+      this.setCharacterFrame(step.group, frame);
+      if (step.to <= step.from) {
+        stepIndex += 1;
+        runStep();
+        return;
+      }
+      const ticks = step.to - step.from;
+      this.characterTimer = this.time.addEvent({
+        delay: ANIMATION_FRAME_MS,
+        repeat: ticks - 1,
+        callback: () => {
+          if (!this.character.active) {
+            return;
+          }
+          frame += 1;
+          this.setCharacterFrame(step.group, frame);
+          if (frame >= step.to) {
+            stepIndex += 1;
+            if (stepIndex < steps.length) {
+              runStep();
+            }
+          }
+        },
+      });
+    };
+    runStep();
   }
 
   private returnToMenu(): void {

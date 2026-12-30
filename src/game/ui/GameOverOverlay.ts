@@ -16,8 +16,10 @@ export class GameOverOverlay {
   private readonly scene: Phaser.Scene;
   private readonly panel: Phaser.GameObjects.Container;
   private readonly backdrop: Phaser.GameObjects.Rectangle;
-  private readonly prompt: Phaser.GameObjects.Text;
+  private readonly prompt: Phaser.GameObjects.Container;
+  private readonly promptKey: Phaser.GameObjects.Text;
   private readonly tweens: Phaser.Tweens.Tween[] = [];
+  private promptPulse?: Phaser.Tweens.Tween;
   private destroyed = false;
 
   constructor(
@@ -26,6 +28,7 @@ export class GameOverOverlay {
     level: number,
     score: number,
     newBest = false,
+    delayMs = 0,
   ) {
     this.scene = scene;
     const centerX = STAGE.width / 2;
@@ -165,24 +168,38 @@ export class GameOverOverlay {
       );
     }
 
-    this.prompt = scene.add
+    const prompt = scene.add.container(0, panelY + panelHeight - 36).setVisible(false);
+    const promptBaseStyle = hdTextStyle({
+      fontFamily: FONTS.ui,
+      fontSize: '10px',
+      fontStyle: 'bold',
+      color: CSS.muted,
+      letterSpacing: 1.6,
+    });
+    const promptPrefix = scene.add.text(0, 0, 'PRESS ', promptBaseStyle).setOrigin(0, 0.5);
+    const promptKey = scene.add
       .text(
         0,
-        panelY + panelHeight - 36,
-        'PRESS ENTER TO CONTINUE',
+        0,
+        '<ENTER>',
         hdTextStyle({
-          fontFamily: FONTS.ui,
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: CSS.muted,
-          letterSpacing: 1.6,
+          ...promptBaseStyle,
+          color: CSS.amber,
         }),
       )
-      .setOrigin(0.5)
-      .setAlpha(0);
-    this.panel.add(this.prompt);
+      .setOrigin(0, 0.5);
+    const promptSuffix = scene.add.text(0, 0, ' TO CONTINUE', promptBaseStyle).setOrigin(0, 0.5);
+    const promptWidth = promptPrefix.width + promptKey.width + promptSuffix.width;
+    const promptStart = -promptWidth / 2;
+    promptPrefix.setX(promptStart);
+    promptKey.setX(promptStart + promptPrefix.width);
+    promptSuffix.setX(promptStart + promptPrefix.width + promptKey.width);
+    prompt.add([promptPrefix, promptKey, promptSuffix]);
+    this.prompt = prompt;
+    this.promptKey = promptKey;
+    this.panel.add(prompt);
 
-    this.startIntro(centerX, centerY);
+    this.startIntro(centerX, centerY, delayMs);
   }
 
   destroy(): void {
@@ -198,11 +215,13 @@ export class GameOverOverlay {
     this.container.destroy();
   }
 
-  private startIntro(centerX: number, centerY: number): void {
+  private startIntro(centerX: number, centerY: number, delayMs: number): void {
+    this.panel.setAlpha(0);
     this.track(
       this.scene.tweens.add({
         targets: this.backdrop,
         alpha: 0.66,
+        delay: delayMs,
         duration: 250,
         ease: 'Quad.easeOut',
       }),
@@ -210,19 +229,31 @@ export class GameOverOverlay {
     this.track(
       this.scene.tweens.add({
         targets: this.panel,
+        alpha: 1,
+        delay: delayMs,
+        duration: 180,
+        ease: 'Quad.easeOut',
+      }),
+    );
+    this.track(
+      this.scene.tweens.add({
+        targets: this.panel,
         y: centerY,
+        delay: delayMs,
         duration: DROP_DURATION_MS,
         ease: 'Bounce.easeOut',
         onComplete: () => {
           if (this.destroyed) {
             return;
           }
+          this.prompt.setVisible(true).setAlpha(0);
           this.track(
             this.scene.tweens.add({
               targets: this.prompt,
               alpha: 1,
               duration: 220,
               ease: 'Quad.easeOut',
+              onComplete: () => this.startPromptPulse(),
             }),
           );
         },
@@ -230,6 +261,22 @@ export class GameOverOverlay {
     );
     // `centerX` is the panel's fixed x; kept explicit for clarity.
     this.panel.x = centerX;
+  }
+
+  private startPromptPulse(): void {
+    if (this.destroyed || this.promptPulse) {
+      return;
+    }
+    this.promptKey.setAlpha(1);
+    this.promptPulse = this.scene.tweens.add({
+      targets: this.promptKey,
+      alpha: 0.25,
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    this.track(this.promptPulse);
   }
 
   private track(tween: Phaser.Tweens.Tween): void {

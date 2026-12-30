@@ -20,7 +20,7 @@ export interface StageChromeOptions {
 }
 
 const BUTTON_SIZE = 26;
-const BUTTON_Y = 24;
+const BUTTON_Y = 25;
 const BUTTON_X: Record<ControlKind, number> = {
   fullscreen: 502,
   music: 534,
@@ -64,26 +64,31 @@ function drawFrame(scene: Phaser.Scene): void {
   const frame = scene.add.graphics().setDepth(55);
   const { width, height } = STAGE;
 
-  // Soft edge shading for depth over both vector and original gameplay art.
+  // Soft edge shading inside the frame.
   frame.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.34, 0.34, 0, 0);
-  frame.fillRect(0, 0, width, 20);
+  frame.fillRect(8, 8, width - 16, 20);
   frame.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.34, 0.34);
-  frame.fillRect(0, height - 22, width, 22);
+  frame.fillRect(8, height - 22, width - 16, 14);
   frame.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.3, 0, 0.3, 0);
-  frame.fillRect(0, 0, 18, height);
+  frame.fillRect(8, 8, 14, height - 16);
   frame.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0.3, 0, 0.3);
-  frame.fillRect(width - 18, 0, 18, height);
+  frame.fillRect(width - 22, 8, 14, height - 16);
 
-  // Rounded brass/glass border.
-  frame.lineStyle(2, COLORS.brass, 0.82);
-  frame.strokeRoundedRect(7, 7, width - 14, height - 14, 18);
-  frame.lineStyle(1, COLORS.inkDeep, 0.95);
-  frame.strokeRoundedRect(9, 9, width - 18, height - 18, 16);
-  frame.lineStyle(1, COLORS.brassBright, 0.16);
-  frame.strokeRoundedRect(10, 10, width - 20, height - 20, 15);
+  // Opaque rounded frame band, drawn above gameplay content so falling words
+  // emerge from behind the border instead of drawing over the stage edge.
+  frame.lineStyle(8, 0x0a1a21, 1);
+  frame.strokeRoundedRect(4, 4, width - 8, height - 8, 18);
+  frame.lineStyle(1, 0x000000, 0.55);
+  frame.strokeRoundedRect(1, 1, width - 2, height - 2, 21);
 
-  // Small corner rivets.
-  frame.fillStyle(COLORS.brass, 0.7);
+  // Rounded brass/glass border accents.
+  frame.lineStyle(2, COLORS.brass, 0.9);
+  frame.strokeRoundedRect(9, 9, width - 18, height - 18, 14);
+  frame.lineStyle(1, COLORS.brassBright, 0.2);
+  frame.strokeRoundedRect(10.5, 10.5, width - 21, height - 21, 13);
+
+  // Small corner rivets on the frame band.
+  frame.fillStyle(COLORS.brass, 0.75);
   for (const [x, y] of [
     [14, 14],
     [width - 14, 14],
