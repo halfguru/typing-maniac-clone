@@ -81,7 +81,6 @@ scripts/
   generate-clean-audio.py     # Synthesized clean-room music/SFX + sound manifest
   process-character-poses.py  # Chroma-key/process character pose art into a sprite sheet
   process-scene-props.py      # Chroma-key/process Gemini desk + typewriter props
-  process-hands.py            # Chroma-key/split Gemini typing hands into a 2-frame sheet
   generate-modern-assets.mjs  # Modern HD vector backgrounds
   serve-original.mjs          # Optional dev-only comparison server for local reference SWF
 tests/unit/                   # Vitest pure-logic tests
@@ -103,7 +102,7 @@ docs/GAME_SPEC.md             # English mechanics/constants/asset spec
 - Letter/typing keys stay reserved for gameplay: `Esc` and the chrome pause button pause; never bind a letter key (e.g. `P`) as a gameplay shortcut.
 - `PauseOverlay` actions (Resume/Restart/Settings/How to Play/Quit) are wired from `GameScene`; `SettingsPanel` and `HelpOverlay` are shared modal overlays used by both `MenuScene` and the paused `GameScene`. Reduced-motion skips big intros/pulses/wiggles; high contrast refreshes live via `Hud.refreshTheme()`, `BookTag.refreshTheme()`, and `FallingWord.refreshTheme()`.
 - Use system font stacks in `theme.ts`; do not bundle third-party font files.
-- Character art is state-based (7 poses: neutral, blink, relaxed, angry, celebrate, loseBend, loseThrow), not per-frame sheets; keep the shared source framing contract when regenerating character poses. Hands are a Gemini-generated left/right pair (`hands.png`) with code-driven tap dips keyed to letter/submit/delete; they hide during celebrate/loss.
+- Character art is state-based (7 poses: neutral, blink, relaxed, angry, celebrate, loseBend, loseThrow), not per-frame sheets; keep the shared source framing contract when regenerating character poses. Hand sprites/animation were removed from the scene pending a clean hand illustration + code-driven tap motion.
 
 ## Assets & Clean-Room Generation
 
@@ -119,7 +118,6 @@ npm run assets           # data + sprites + audio
 - `scripts/generate-clean-data.py` writes English UI JSON and filters the public-domain `dwyl/english-words` list (Unlicense, 4–10 letter lowercase words) into `public/assets/classic/data/dictionary.txt`. It fetches the list from GitHub unless `--wordlist <path>` is provided.
 - `scripts/process-character-poses.py` chroma-keys the 7 original character pose JPEGs in `scripts/clean-assets/character-poses/` (generated with Google Gemini image generation/editing from original prompts), aligns them to the 235x198 logical frame, writes `public/assets/classic/character/poses.png` + `characterPoses.generated.ts`. `CharacterView` uses these state poses with code-driven blink/bob/shake/bounce/loss motion; the desk/typewriter depth (2) sits in front of the character depth (1).
 - `scripts/process-scene-props.py` chroma-keys the Gemini-generated desk/typewriter source art in `scripts/clean-assets/scene-props/`, fits them into logical frames (desk 145x84; typewriter 80x52), writes `public/assets/classic/props/*.png` + `sceneProps.generated.ts`.
-- `scripts/process-hands.py` chroma-keys/splits the Gemini-generated hand pair in `scripts/clean-assets/hands/hands.jpeg` into a 2-frame 30x32 logical sheet (`public/assets/classic/character/hands.png`) + `hands.generated.ts`; `CharacterView` taps left/right hands based on the key and both on submit.
 - `scripts/generate-modern-assets.mjs` writes the modern HD SVG backgrounds.
 - Do not hand-edit generated manifests or curated files; change the generator/spec instead. Never copy original game assets, fonts, sounds, or decompiled text into the repo.
 

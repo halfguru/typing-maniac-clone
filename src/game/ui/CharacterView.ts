@@ -4,9 +4,6 @@ import {
   CHARACTER_POSE_DISPLAY_SCALE,
   type CharacterPoseName,
   characterPoseTexture,
-  HANDS_DISPLAY_SCALE,
-  type HandSide,
-  handsTexture,
 } from '../assets/manifest';
 import { STAGE, WORLD } from '../config/constants';
 import { isReducedMotion } from '../core/displaySettings';
@@ -26,16 +23,6 @@ const BLINK_INTERVAL_MS = 3400;
 const BLINK_DURATION_MS = 150;
 const LOSS_BEND_DURATION_MS = 1000;
 const LOSS_THROW_DURATION_MS = 1600;
-
-// Hands sit over the typewriter keys (2x30x32 logical frames centered on the typewriter).
-const HAND_FRAME_WIDTH = 30;
-const HAND_TOP_Y = STAGE.holderY + 128;
-const TYPEWRITER_CENTER_X = STAGE.holderX + WORLD.typewriterX + 2;
-const HAND_LEFT_X = TYPEWRITER_CENTER_X - HAND_FRAME_WIDTH - 2;
-const HAND_RIGHT_X = TYPEWRITER_CENTER_X + 2;
-const LEFT_HAND_KEYS = new Set('QWERTASDFGZXCVB');
-const HAND_TAP_DISTANCE = 2.5;
-const HAND_TAP_MS = 55;
 
 export type CharacterAnimationState = 'normal' | 'relaxed' | 'angry' | 'celebrate';
 
@@ -64,17 +51,12 @@ export class CharacterView {
   private readonly character: Phaser.GameObjects.Image;
   private readonly characterBaseX: number;
   private readonly characterBaseY: number;
-  private readonly leftHand: Phaser.GameObjects.Image;
-  private readonly rightHand: Phaser.GameObjects.Image;
-  private readonly handSleeves: Phaser.GameObjects.Graphics;
   private readonly activeKeys: Phaser.GameObjects.Graphics;
   private readonly activeLetters: Phaser.GameObjects.Text[] = [];
 
   private characterState: CharacterAnimationState | null = null;
   private currentPose: CharacterPoseName = 'neutral';
   private motionTween?: Phaser.Tweens.Tween;
-  private leftHandTween?: Phaser.Tweens.Tween;
-  private rightHandTween?: Phaser.Tweens.Tween;
   private blinkTimer?: Phaser.Time.TimerEvent;
   private flashTimer?: Phaser.Time.TimerEvent;
 
@@ -94,25 +76,6 @@ export class CharacterView {
       .setDepth(1);
     this.characterBaseX = this.character.x;
     this.characterBaseY = this.character.y;
-
-    const leftHandTexture = handsTexture('left');
-    this.leftHand = scene.add
-      .image(HAND_LEFT_X, HAND_TOP_Y, leftHandTexture.key, leftHandTexture.frame)
-      .setOrigin(0, 0)
-      .setScale(HANDS_DISPLAY_SCALE)
-      .setDepth(3);
-    const rightHandTexture = handsTexture('right');
-    this.rightHand = scene.add
-      .image(HAND_RIGHT_X, HAND_TOP_Y, rightHandTexture.key, rightHandTexture.frame)
-      .setOrigin(0, 0)
-      .setScale(HANDS_DISPLAY_SCALE)
-      .setDepth(3);
-
-    // Short teal cardigan sleeves bridge the character's sides to the cuffs
-    // behind the typewriter so the hands read as connected to the character.
-    this.handSleeves = scene.add.graphics().setDepth(1.5);
-    this.drawSleeve(256, 387, 282, 392);
-    this.drawSleeve(364, 387, 344, 392);
 
     this.activeKeys = scene.add.graphics().setDepth(20);
     for (let index = 0; index < 13; index += 1) {
@@ -146,7 +109,6 @@ export class CharacterView {
     this.stopMotion();
     this.stopBlink();
     this.setPose(CHARACTER_POSE_BY_STATE[state]);
-    this.setHandsVisible(state !== 'celebrate');
 
     if (isReducedMotion()) {
       return;
@@ -200,21 +162,6 @@ export class CharacterView {
     this.setState(close ? 'angry' : 'normal');
   }
 
-  /** Dips the hand that would type this letter; HALF the keyboard per hand. */
-  tapLetter(letter: string): void {
-    const upper = letter.toUpperCase();
-    this.tapHand(LEFT_HAND_KEYS.has(upper) ? 'left' : 'right');
-  }
-
-  tapSubmit(): void {
-    this.tapHand('left');
-    this.tapHand('right');
-  }
-
-  tapDelete(): void {
-    this.tapHand('right');
-  }
-
   updateActiveDisplay(letters: readonly string[]): void {
     const count = Math.min(letters.length, 13);
     this.activeKeys.clear();
@@ -260,7 +207,6 @@ export class CharacterView {
     this.characterState = null;
     this.stopMotion();
     this.stopBlink();
-    this.setHandsVisible(false);
     this.setPose('neutral');
     if (variant === 0) {
       this.setPose('loseBend');
@@ -292,75 +238,8 @@ export class CharacterView {
   destroy(): void {
     this.stopMotion();
     this.stopBlink();
-    this.stopHandTween('left');
-    this.stopHandTween('right');
     this.flashTimer?.remove(false);
     this.flashTimer = undefined;
-  }
-
-  private setHandsVisible(visible: boolean): void {
-    this.leftHand.setVisible(visible);
-    this.rightHand.setVisible(visible);
-    this.handSleeves.setVisible(visible);
-    if (!visible) {
-      this.stopHandTween('left');
-      this.stopHandTween('right');
-    }
-  }
-
-  private drawSleeve(x0: number, y0: number, x1: number, y1: number): void {
-    this.handSleeves.lineStyle(14, 0x123a3e, 1);
-    this.handSleeves.lineBetween(x0, y0, x1, y1);
-    this.handSleeves.fillStyle(0x123a3e, 1);
-    this.handSleeves.fillCircle(x0, y0, 7);
-    this.handSleeves.fillCircle(x1, y1, 7);
-
-    this.handSleeves.lineStyle(10, 0x307b81, 1);
-    this.handSleeves.lineBetween(x0, y0, x1, y1);
-    this.handSleeves.fillStyle(0x307b81, 1);
-    this.handSleeves.fillCircle(x0, y0, 5);
-    this.handSleeves.fillCircle(x1, y1, 5);
-  }
-
-  private tapHand(side: HandSide): void {
-    const hand = side === 'left' ? this.leftHand : this.rightHand;
-    this.stopHandTween(side);
-    if (isReducedMotion() || !hand.visible) {
-      return;
-    }
-    const tween = this.scene.tweens.add({
-      targets: hand,
-      y: HAND_TOP_Y + HAND_TAP_DISTANCE,
-      duration: HAND_TAP_MS,
-      yoyo: true,
-      ease: 'Quad.easeOut',
-      onComplete: () => {
-        hand.setY(HAND_TOP_Y);
-        if (side === 'left') {
-          this.leftHandTween = undefined;
-        } else {
-          this.rightHandTween = undefined;
-        }
-      },
-    });
-    if (side === 'left') {
-      this.leftHandTween = tween;
-    } else {
-      this.rightHandTween = tween;
-    }
-  }
-
-  private stopHandTween(side: HandSide): void {
-    const hand = side === 'left' ? this.leftHand : this.rightHand;
-    const tween = side === 'left' ? this.leftHandTween : this.rightHandTween;
-    tween?.stop();
-    tween?.remove();
-    if (side === 'left') {
-      this.leftHandTween = undefined;
-    } else {
-      this.rightHandTween = undefined;
-    }
-    hand?.setY(HAND_TOP_Y);
   }
 
   private setPose(name: CharacterPoseName): void {

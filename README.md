@@ -35,7 +35,7 @@ Words fall from the top of the library. Type them before they hit the floor!
 - Crisp **2x internal rendering** (1250x1020 canvas) with a **625x510 logical layout** scaled with `Phaser.Scale.FIT`
 - Original vector library backgrounds for menu and gameplay
 - Glass-and-brass HUD cards, frame, controls, `LIMIT` sign, word cards, vector keycaps, power-book shelf, level-complete summary, and game-over panel
-- Original Gemini-generated character poses, typing hands, and desk/typewriter props with code-driven motion/taps, procedural effects/tower sprites, and synthesized music/SFX
+- Original Gemini-generated character poses and desk/typewriter props, procedural effects/tower sprites, and synthesized music/SFX
 - Persistent best score/level and lifetime stats (games, words, best streak, accuracy), `NEW BEST!` badge and `+X over previous best`
 - Settings panel with music/SFX volume sliders, reduced-motion and high-contrast modes
 - How to Play overlay, manual pause menu, `R` retry, auto-pause on focus loss, fullscreen, and remembered audio settings
@@ -112,7 +112,6 @@ npm run assets
 
 - **Character:** `scripts/process-character-poses.py` chroma-keys the original Gemini-generated pose JPEGs in `scripts/clean-assets/character-poses/` into `public/assets/classic/character/poses.png`.
 - **Scene props:** `scripts/process-scene-props.py` chroma-keys the Gemini-generated desk/typewriter art in `scripts/clean-assets/scene-props/` into `public/assets/classic/props/`.
-- **Hands:** `scripts/process-hands.py` chroma-keys and splits the Gemini-generated hand pair in `scripts/clean-assets/hands/` into `public/assets/classic/character/hands.png`.
 - **Sprites:** `scripts/generate-clean-sprites.py` draws towers, indicators, and effects procedurally from `scripts/clean-assets/sprite-layout.json` into 8 palette-quantized 2x sheets under `public/assets/classic/sprites/sheets/`.
 - **Audio:** `scripts/generate-clean-audio.py` synthesizes seven looping music tracks and thirty sound effects into `public/assets/classic/sounds/` (stdlib-only).
 - **Data:** `scripts/generate-clean-data.py` writes the English UI strings and filters the public-domain `dwyl/english-words` list (Unlicense) into `public/assets/classic/data/dictionary.txt`. It fetches the source list from GitHub unless `--wordlist` is passed.

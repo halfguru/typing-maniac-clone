@@ -11,13 +11,6 @@ import {
   type CharacterPoseSheet,
 } from './generated/characterPoses.generated';
 import {
-  HAND_FRAMES,
-  HANDS_PIXEL_SCALE,
-  HANDS_SHEET,
-  type HandSide,
-  type HandsSheet,
-} from './generated/hands.generated';
-import {
   ORIGINAL_SOUNDS,
   type OriginalSoundAsset,
   type OriginalSoundKind,
@@ -42,9 +35,6 @@ export {
   CHARACTER_POSE_PIXEL_SCALE,
   CHARACTER_POSE_SHEET,
   CHARACTER_POSES,
-  HAND_FRAMES,
-  HANDS_PIXEL_SCALE,
-  HANDS_SHEET,
   ORIGINAL_SOUNDS,
   ORIGINAL_SPRITE_FRAMES,
   ORIGINAL_SPRITE_PIXEL_SCALE,
@@ -52,14 +42,7 @@ export {
   SCENE_PROP_PIXEL_SCALE,
   SCENE_PROPS,
 };
-export type {
-  CharacterPoseName,
-  CharacterPoseSheet,
-  HandSide,
-  HandsSheet,
-  ScenePropAsset,
-  ScenePropName,
-};
+export type { CharacterPoseName, CharacterPoseSheet, ScenePropAsset, ScenePropName };
 
 /** Spritesheets are packed at 2x for the HD backing canvas; draw frames at 0.5 scale. */
 export const ORIGINAL_SPRITE_DISPLAY_SCALE = 1 / ORIGINAL_SPRITE_PIXEL_SCALE;
@@ -131,14 +114,4 @@ export const SCENE_PROP_DISPLAY_SCALE = 1 / SCENE_PROP_PIXEL_SCALE;
 
 export function scenePropKey(name: ScenePropName): string {
   return `classic/prop/${name}`;
-}
-
-export const HANDS_DISPLAY_SCALE = 1 / HANDS_PIXEL_SCALE;
-
-export function handsSheetKey(): string {
-  return 'classic/character/hands';
-}
-
-export function handsTexture(side: HandSide): { key: string; frame: number } {
-  return { key: handsSheetKey(), frame: HAND_FRAMES[side].frame };
 }
