@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates original clean-room sprite sheets for the Typewright remake.
+"""Generates procedural clean-room sprite sheets (hands/effects/towers) for Typewright.
 
 All artwork is drawn procedurally with Pillow from simple vector shapes; no
 frames from the original game are used. Logical frame sizes/offsets match
@@ -176,56 +176,6 @@ class Painter:
     def finish(self) -> Image.Image:
         target = (self.width * PIXEL_SCALE, self.height * PIXEL_SCALE)
         return self.image.resize(target, Image.Resampling.LANCZOS)
-
-
-def draw_desk(key: str, w: int, h: int) -> Image.Image:
-    p = Painter(w, h)
-    # The desk fills its 145x84 frame: top surface first, drawer/legs below.
-    # Shadow under desk.
-    p.rrect(10, 72, 137, 83, 4, fill=rgba(0x120C08))
-    # Desktop slab and rolled front edge.
-    p.rrect(4, 2, 141, 30, 7, fill=rgba(0x8A542E))
-    p.rrect(4, 2, 141, 19, 7, fill=rgba(0xB47743))
-    p.rrect(10, 4, 135, 11, 4, fill=rgba(0xD0985F))
-    p.rrect(4, 24, 141, 35, 6, fill=rgba(0x70401F))
-    # Teal writing mat where the typewriter sits.
-    p.rrect(15, 8, 130, 27, 6, fill=TEAL_DARK)
-    p.rrect(18, 10, 127, 24, 5, fill=TEAL)
-    p.line([(22, 13), (123, 13)], rgba(0x6CC7C9), 1.0)
-    # Drawer front with brass pull.
-    p.rrect(51, 35, 124, 74, 6, fill=rgba(0x70401F))
-    p.rrect(57, 40, 118, 68, 4, fill=rgba(0x8A542E))
-    p.rrect(72, 50, 103, 53, 1.5, fill=BRASS)
-    p.circle(87.5, 57, 2.4, fill=BRASS_LIGHT)
-    # Legs / side panels.
-    p.rrect(8, 35, 25, 80, 3, fill=rgba(0x633A1D))
-    p.rrect(124, 35, 139, 80, 3, fill=rgba(0x633A1D))
-    p.line([(27, 35), (51, 35)], rgba(0x4A2914), 1.2)
-    return p.finish()
-
-
-def draw_typewriter(key: str, w: int, h: int) -> Image.Image:
-    p = Painter(w, h)
-    # Paper roll behind.
-    p.rrect(14, 2, 60, 14, 3, fill=PAPER)
-    p.line([(18, 6), (56, 6)], PAPER_SHADOW, 1.0)
-    p.line([(18, 9), (48, 9)], PAPER_SHADOW, 1.0)
-    # Body.
-    p.rrect(5, 13, 69, 34, 6, fill=TEAL_DARK)
-    p.rrect(7, 14, 67, 25, 5, fill=TEAL)
-    p.rrect(12, 22, 62, 33, 4, fill=rgba(0x123A42))
-    # Key rows (clean circular keys).
-    key_colors = [PAPER, BRASS_LIGHT, PAPER]
-    for row, count in [(0, 6), (1, 5)]:
-        y = 26.5 + row * 4.5
-        start = 20 + row * 3
-        for index in range(count):
-            x = start + index * 6.2
-            p.circle(x, y, 2.2, fill=key_colors[(index + row) % 3], outline=TEAL_DARK, width=0.6)
-    # Carriage bar.
-    p.rrect(11, 16, 63, 19, 2, fill=BRASS)
-    p.line([(12, 20), (62, 20)], rgba(0x0D2B31), 1.0)
-    return p.finish()
 
 
 def draw_tower(key: str, w: int, h: int) -> Image.Image:
@@ -552,10 +502,6 @@ def draw_hands(key: str, w: int, h: int) -> Image.Image:
 
 
 def render_frame(key: str, width: int, height: int) -> Image.Image:
-    if key in {"world.desk"}:
-        return draw_desk(key, width, height)
-    if key in {"world.typewriter"}:
-        return draw_typewriter(key, width, height)
     group = key.split(".")[0]
     if group in {"towerGood", "towerBad"}:
         return draw_tower(key, width, height)

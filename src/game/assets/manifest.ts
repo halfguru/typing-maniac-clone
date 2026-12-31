@@ -24,6 +24,12 @@ import {
   type OriginalSpriteSheet,
   type OriginalSpriteSheetName,
 } from './generated/originalSprites.generated';
+import {
+  SCENE_PROP_PIXEL_SCALE,
+  SCENE_PROPS,
+  type ScenePropAsset,
+  type ScenePropName,
+} from './generated/sceneProps.generated';
 
 export {
   CHARACTER_POSE_PIXEL_SCALE,
@@ -33,8 +39,10 @@ export {
   ORIGINAL_SPRITE_FRAMES,
   ORIGINAL_SPRITE_PIXEL_SCALE,
   ORIGINAL_SPRITE_SHEETS,
+  SCENE_PROP_PIXEL_SCALE,
+  SCENE_PROPS,
 };
-export type { CharacterPoseName, CharacterPoseSheet };
+export type { CharacterPoseName, CharacterPoseSheet, ScenePropAsset, ScenePropName };
 
 /** Spritesheets are packed at 2x for the HD backing canvas; draw frames at 0.5 scale. */
 export const ORIGINAL_SPRITE_DISPLAY_SCALE = 1 / ORIGINAL_SPRITE_PIXEL_SCALE;
@@ -100,4 +108,10 @@ export function characterPoseSheetKey(): string {
 
 export function characterPoseTexture(name: CharacterPoseName): { key: string; frame: number } {
   return { key: characterPoseSheetKey(), frame: CHARACTER_POSES[name].frame };
+}
+
+export const SCENE_PROP_DISPLAY_SCALE = 1 / SCENE_PROP_PIXEL_SCALE;
+
+export function scenePropKey(name: ScenePropName): string {
+  return `classic/prop/${name}`;
 }

@@ -10,8 +10,6 @@ export interface OriginalSpriteSheet {
 }
 
 export const ORIGINAL_SPRITE_SHEETS = {
-  "desk": { file: "sprites/sheets/desk.png", frameWidth: 145, frameHeight: 84, frameCount: 1 },
-  "typewriter": { file: "sprites/sheets/typewriter.png", frameWidth: 74, frameHeight: 36, frameCount: 1 },
   "towerGood": { file: "sprites/sheets/towerGood.png", frameWidth: 86, frameHeight: 170, frameCount: 15 },
   "towerBad": { file: "sprites/sheets/towerBad.png", frameWidth: 241, frameHeight: 157, frameCount: 38 },
   "indicators": { file: "sprites/sheets/indicators.png", frameWidth: 9, frameHeight: 165, frameCount: 100 },
@@ -35,8 +33,6 @@ export interface OriginalSpriteFrame {
 }
 
 export const ORIGINAL_SPRITE_FRAMES = {
-  "world.desk": { sheet: "desk", frame: 0, width: 145, height: 84, offsetX: 0, offsetY: 0 },
-  "world.typewriter": { sheet: "typewriter", frame: 0, width: 74, height: 36, offsetX: -35, offsetY: -18 },
   "towerGood.1": { sheet: "towerGood", frame: 0, width: 86, height: 170, offsetX: -43.45, offsetY: -147.65 },
   "towerGood.2": { sheet: "towerGood", frame: 1, width: 86, height: 170, offsetX: -43.45, offsetY: -147.65 },
   "towerGood.3": { sheet: "towerGood", frame: 2, width: 86, height: 170, offsetX: -43.45, offsetY: -147.65 },

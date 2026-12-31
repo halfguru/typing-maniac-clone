@@ -80,6 +80,7 @@ scripts/
   generate-clean-sprites.py   # Procedural clean-room spritesheets + sprite manifest
   generate-clean-audio.py     # Synthesized clean-room music/SFX + sound manifest
   process-character-poses.py  # Chroma-key/process character pose art into a sprite sheet
+  process-scene-props.py      # Chroma-key/process Gemini desk + typewriter props
   generate-modern-assets.mjs  # Modern HD vector backgrounds
   serve-original.mjs          # Optional dev-only comparison server for local reference SWF
 tests/unit/                   # Vitest pure-logic tests
@@ -112,10 +113,11 @@ pip install pillow       # required by sprite generation
 npm run assets           # data + sprites + audio
 ```
 
-- `scripts/generate-clean-sprites.py` reads `scripts/clean-assets/sprite-layout.json`, draws hands/desk/typewriter/towers/indicators/effects procedurally with Pillow, writes 11 palette-quantized 2x sheets under `public/assets/classic/sprites/sheets/`, and rewrites `src/game/assets/generated/originalSprites.generated.ts`.
+- `scripts/generate-clean-sprites.py` reads `scripts/clean-assets/sprite-layout.json`, draws hands/towers/indicators/effects procedurally with Pillow, writes 9 palette-quantized 2x sheets under `public/assets/classic/sprites/sheets/`, and rewrites `src/game/assets/generated/originalSprites.generated.ts`.
 - `scripts/generate-clean-audio.py` synthesizes 37 WAV cues (7 music loops + 30 SFX) with the Python standard library, writes `public/assets/classic/sounds/`, and rewrites `originalSounds.generated.ts`. Use `--check` to validate output.
 - `scripts/generate-clean-data.py` writes English UI JSON and filters the public-domain `dwyl/english-words` list (Unlicense, 4–10 letter lowercase words) into `public/assets/classic/data/dictionary.txt`. It fetches the list from GitHub unless `--wordlist <path>` is provided.
 - `scripts/process-character-poses.py` chroma-keys the 7 original character pose JPEGs in `scripts/clean-assets/character-poses/` (generated with Google Gemini image generation/editing from original prompts), aligns them to the 235x198 logical frame, writes `public/assets/classic/character/poses.png` + `characterPoses.generated.ts`. `CharacterView` uses these state poses with code-driven blink/bob/shake/bounce/loss motion; the desk/typewriter depth (2) sits in front of the character depth (1).
+- `scripts/process-scene-props.py` chroma-keys the Gemini-generated desk/typewriter source art in `scripts/clean-assets/scene-props/`, fits them into logical frames (desk 145x84; typewriter 80x52), writes `public/assets/classic/props/*.png` + `sceneProps.generated.ts`.
 - `scripts/generate-modern-assets.mjs` writes the modern HD SVG backgrounds.
 - Do not hand-edit generated manifests or curated files; change the generator/spec instead. Never copy original game assets, fonts, sounds, or decompiled text into the repo.
 

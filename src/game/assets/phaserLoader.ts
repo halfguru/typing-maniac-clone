@@ -16,6 +16,9 @@ import {
   originalSoundKey,
   originalSpriteSheetKey,
   type OriginalSpriteSheetName,
+  SCENE_PROPS,
+  scenePropKey,
+  type ScenePropName,
 } from './manifest';
 
 function loadSound(scene: Phaser.Scene, cue: string, asset: { file: string }): void {
@@ -58,6 +61,11 @@ export function needsGameAssetLoad(scene: Phaser.Scene): boolean {
   if (!scene.textures.exists(characterPoseSheetKey())) {
     return true;
   }
+  for (const name of Object.keys(SCENE_PROPS) as ScenePropName[]) {
+    if (!scene.textures.exists(scenePropKey(name))) {
+      return true;
+    }
+  }
   for (const name of Object.keys(ORIGINAL_SPRITE_SHEETS) as OriginalSpriteSheetName[]) {
     if (!scene.textures.exists(originalSpriteSheetKey(name))) {
       return true;
@@ -88,6 +96,13 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
       frameWidth: CHARACTER_POSE_SHEET.frameWidth * CHARACTER_POSE_PIXEL_SCALE,
       frameHeight: CHARACTER_POSE_SHEET.frameHeight * CHARACTER_POSE_PIXEL_SCALE,
     });
+  }
+
+  for (const name of Object.keys(SCENE_PROPS) as ScenePropName[]) {
+    const key = scenePropKey(name);
+    if (!scene.textures.exists(key)) {
+      scene.load.image(key, originalAssetUrl(SCENE_PROPS[name].file));
+    }
   }
 
   for (const name of Object.keys(ORIGINAL_SPRITE_SHEETS) as OriginalSpriteSheetName[]) {

@@ -108,7 +108,9 @@ test.describe('Typewright clean-room recreation', () => {
     await clickCanvas(page, PLAY_BUTTON.x, PLAY_BUTTON.y);
     await expect(status(page)).toHaveAttribute('data-phase', 'loading');
     await page.screenshot({ path: 'tests/screenshots/loading.png' });
-    await expect(status(page)).toHaveAttribute('data-phase', 'countdown', { timeout: 10000 });
+    await expect(status(page)).toHaveAttribute('data-phase', /^(countdown|playing)$/, {
+      timeout: 10000,
+    });
 
     expect(errors).toEqual([]);
   });

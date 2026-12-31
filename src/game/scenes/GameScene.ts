@@ -3,9 +3,9 @@ import Phaser from 'phaser';
 import type { ClassicTexts } from '../assets/data';
 import {
   modernAssetKey,
-  ORIGINAL_SPRITE_DISPLAY_SCALE,
-  ORIGINAL_SPRITE_FRAMES,
-  originalSpriteTexture,
+  SCENE_PROP_DISPLAY_SCALE,
+  SCENE_PROPS,
+  scenePropKey,
 } from '../assets/manifest';
 import { needsGameAssetLoad, preloadGameAssets } from '../assets/phaserLoader';
 import { GameAudio, MUSIC_PRIORITY, musicCueForLevel } from '../audio/GameAudio';
@@ -240,30 +240,26 @@ export class GameScene extends Phaser.Scene {
       .setDisplaySize(STAGE.width, STAGE.height)
       .setDepth(0);
 
-    const desk = ORIGINAL_SPRITE_FRAMES['world.desk'];
-    const deskTexture = originalSpriteTexture('world.desk');
+    const desk = SCENE_PROPS.desk;
     this.add
       .image(
         STAGE.holderX + WORLD.deskX + desk.offsetX,
         STAGE.holderY + WORLD.deskY + desk.offsetY,
-        deskTexture.key,
-        deskTexture.frame,
+        scenePropKey('desk'),
       )
       .setOrigin(0, 0)
-      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
+      .setScale(SCENE_PROP_DISPLAY_SCALE)
       .setDepth(2);
 
-    const typewriter = ORIGINAL_SPRITE_FRAMES['world.typewriter'];
-    const typewriterTexture = originalSpriteTexture('world.typewriter');
+    const typewriter = SCENE_PROPS.typewriter;
     this.add
       .image(
         STAGE.holderX + WORLD.typewriterX + typewriter.offsetX,
         STAGE.holderY + WORLD.typewriterY + typewriter.offsetY,
-        typewriterTexture.key,
-        typewriterTexture.frame,
+        scenePropKey('typewriter'),
       )
       .setOrigin(0, 0)
-      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
+      .setScale(SCENE_PROP_DISPLAY_SCALE)
       .setDepth(2);
 
     this.characterView = new CharacterView(this);

@@ -1,18 +1,6 @@
 {
   "pixelScale": 2,
   "sheets": {
-    "desk": {
-      "file": "sprites/sheets/desk.png",
-      "frameWidth": 145,
-      "frameHeight": 84,
-      "frameCount": 1
-    },
-    "typewriter": {
-      "file": "sprites/sheets/typewriter.png",
-      "frameWidth": 74,
-      "frameHeight": 36,
-      "frameCount": 1
-    },
     "towerGood": {
       "file": "sprites/sheets/towerGood.png",
       "frameWidth": 86,
@@ -69,22 +57,6 @@
     }
   },
   "frames": {
-    "world.desk": {
-      "sheet": "desk",
-      "frame": 0,
-      "width": 145,
-      "height": 84,
-      "offsetX": 0,
-      "offsetY": 0
-    },
-    "world.typewriter": {
-      "sheet": "typewriter",
-      "frame": 0,
-      "width": 74,
-      "height": 36,
-      "offsetX": -35,
-      "offsetY": -18
-    },
     "towerGood.1": {
       "sheet": "towerGood",
       "frame": 0,

@@ -24,7 +24,7 @@ export const WORLD = {
   playerX: -4,
   playerY: 34,
   handsX: -3,
-  handsY: 103,
+  handsY: 124,
   deskX: -74,
   deskY: 119,
   typewriterX: -4,
