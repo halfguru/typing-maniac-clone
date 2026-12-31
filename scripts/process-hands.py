@@ -108,6 +108,9 @@ def fit_hand(keyed: Image.Image, x0: int, x1: int) -> Image.Image:
     if bbox is None:
         raise SystemExit("Empty hand crop")
     crop = crop.crop(bbox)
+    # The source faces the viewer; flip vertically so wrists/cuffs sit at the
+    # top (character side) and fingers reach down onto the typewriter keys.
+    crop = crop.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     max_w = FIT_WIDTH * PIXEL_SCALE
     max_h = FIT_HEIGHT * PIXEL_SCALE
     scale = min(max_w / crop.width, max_h / crop.height)
