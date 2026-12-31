@@ -66,6 +66,7 @@ export class CharacterView {
   private readonly characterBaseY: number;
   private readonly leftHand: Phaser.GameObjects.Image;
   private readonly rightHand: Phaser.GameObjects.Image;
+  private readonly handSleeves: Phaser.GameObjects.Graphics;
   private readonly activeKeys: Phaser.GameObjects.Graphics;
   private readonly activeLetters: Phaser.GameObjects.Text[] = [];
 
@@ -106,6 +107,12 @@ export class CharacterView {
       .setOrigin(0, 0)
       .setScale(HANDS_DISPLAY_SCALE)
       .setDepth(3);
+
+    // Short teal cardigan sleeves bridge the character's sides to the cuffs
+    // behind the typewriter so the hands read as connected to the character.
+    this.handSleeves = scene.add.graphics().setDepth(1.5);
+    this.drawSleeve(256, 387, 282, 392);
+    this.drawSleeve(364, 387, 344, 392);
 
     this.activeKeys = scene.add.graphics().setDepth(20);
     for (let index = 0; index < 13; index += 1) {
@@ -294,10 +301,25 @@ export class CharacterView {
   private setHandsVisible(visible: boolean): void {
     this.leftHand.setVisible(visible);
     this.rightHand.setVisible(visible);
+    this.handSleeves.setVisible(visible);
     if (!visible) {
       this.stopHandTween('left');
       this.stopHandTween('right');
     }
+  }
+
+  private drawSleeve(x0: number, y0: number, x1: number, y1: number): void {
+    this.handSleeves.lineStyle(14, 0x123a3e, 1);
+    this.handSleeves.lineBetween(x0, y0, x1, y1);
+    this.handSleeves.fillStyle(0x123a3e, 1);
+    this.handSleeves.fillCircle(x0, y0, 7);
+    this.handSleeves.fillCircle(x1, y1, 7);
+
+    this.handSleeves.lineStyle(10, 0x307b81, 1);
+    this.handSleeves.lineBetween(x0, y0, x1, y1);
+    this.handSleeves.fillStyle(0x307b81, 1);
+    this.handSleeves.fillCircle(x0, y0, 5);
+    this.handSleeves.fillCircle(x1, y1, 5);
   }
 
   private tapHand(side: HandSide): void {
