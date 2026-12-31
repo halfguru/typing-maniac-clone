@@ -94,9 +94,9 @@ export class MenuScene extends Phaser.Scene {
       .setAlpha(0.92)
       .setDepth(2);
 
-    this.add.text(centerX, 92, 'TYPING', titleStyle).setOrigin(0.5).setDepth(2);
+    this.add.text(centerX, 92, 'TYPE', titleStyle).setOrigin(0.5).setDepth(2);
     this.add
-      .text(centerX, 148, 'MANIAC', { ...titleStyle, fontSize: '68px', color: CSS.brassBright })
+      .text(centerX, 148, 'WRIGHT', { ...titleStyle, fontSize: '68px', color: CSS.brassBright })
       .setOrigin(0.5)
       .setDepth(2);
 
@@ -309,7 +309,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private startMenuMusic(): void {
-    const key = originalSoundKey('musica de interfaz');
+    const key = originalSoundKey('music_menu');
     if (!this.cache.audio.exists(key)) {
       return;
     }

@@ -1,50 +1,40 @@
-# Contributing
+# Contributing to Typewright
 
-Thanks for helping improve the project! This is a hybrid HD recreation of the original Flash Typing Maniac: preserve original gameplay behavior (rules, constants, RNG order, scoring, timings, wording, audio cues), while presentation uses the modern vector/HD layer unless a change is explicitly about parity.
+Thanks for helping improve the project! Typewright is a clean-room modern HD typing game: preserve classic gameplay behavior (rules, constants, RNG order, scoring, timings), while keeping all code, data, comments, and assets English-only and originally licensed.
 
-## Setup
-
-Requires Node.js 24+ (see `.nvmrc`).
+## Getting Started
 
 ```bash
 npm ci
 npm run dev
 ```
 
-No environment variables or backend services are required.
-
-## Before You Commit
-
-```bash
-npm run format:check
-npm run lint
-npm run typecheck
-npm run test:unit
-npm run build
-```
-
-For user-flow changes, also run `npm test` (requires Playwright browsers via `npx playwright install chromium`).
+Run `npm run verify` before opening a PR; for user-flow changes also run `npm test` (requires Playwright browsers via `npx playwright install chromium`).
 
 ## Code Guidelines
 
-- Source of truth: decompiled original in `reference/` and `docs/ORIGINAL_SPEC.md`.
 - Keep pure game logic framework-independent and covered by Vitest unit tests.
 - Scenes/views own Phaser presentation; clean up timers, tweens, and input listeners on shutdown.
-- Preserve 625×510 stage coordinates, deterministic RNG order, and original constants in `src/game/config/`.
-- Use the asset helpers in `src/game/assets/manifest.ts`; do not hardcode asset paths.
+- Preserve 625x510 stage coordinates, deterministic RNG order, and constants in `src/game/config/`.
+- Use asset helpers in `src/game/assets/manifest.ts`; do not hardcode asset paths.
 - Use `npm run format` (Prettier) and keep imports sorted (`npm run lint:fix`).
-- Do not commit `reference/`, `dist/`, `node_modules/`, test artifacts, or secrets.
+- Keep UI strings, data keys, identifiers, and comments in English.
+- Do not commit `reference/`, `dist/`, `node_modules/`, test artifacts, secrets, or any proprietary/original-game assets.
 
 ## Generated Assets
 
-Curated assets in `public/assets/original/` and `src/game/assets/generated/` are produced by:
+Clean-room assets in `public/assets/classic/` and `src/game/assets/generated/` are produced by:
 
 ```bash
-pip install pillow   # required by scripts/pack-original-sprites.py
-node scripts/curate-original-assets.mjs
+pip install pillow   # required by sprite generation
+npm run assets       # data + sprites + audio
 ```
 
-Change the curation script rather than editing generated files by hand. `reference/` is required for regeneration and is intentionally git-ignored. Curated sprite frames are packed into 2x-upscaled spritesheets (14 sheets, 4096px-capped) under `public/assets/original/sprites/sheets/`; runtime images scale them by 0.5.
+- `scripts/generate-clean-data.py` — English UI strings + open-licensed word dictionary (fetches `dwyl/english-words` unless `--wordlist` is passed)
+- `scripts/generate-clean-sprites.py` — procedural 2x spritesheets from `scripts/clean-assets/sprite-layout.json`
+- `scripts/generate-clean-audio.py` — synthesized WAV music/SFX (`--check` validates output)
+
+Change the generators or their specs rather than editing generated files by hand. Runtime sprites are drawn at `ORIGINAL_SPRITE_DISPLAY_SCALE` (0.5) because sheets are packed at 2x.
 
 ## Branching & Commits
 

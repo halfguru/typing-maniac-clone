@@ -1,0 +1,29 @@
+{
+  "tooltips": {
+    "abort": "Quit to menu"
+  },
+  "mainMenu": {
+    "buttons": {
+      "play": "PLAY"
+    }
+  },
+  "requests": {
+    "failure": "FAILED",
+    "retryWithCancel": "RETRY?",
+    "retryWithoutCancel": "PRESS RETRY TO PLAY AGAIN"
+  },
+  "game": {
+    "quit": {
+      "title": "QUIT",
+      "yes": "YES",
+      "no": "NO"
+    }
+  },
+  "controlBar": {
+    "music": "Music",
+    "effects": "Sound effects"
+  },
+  "errors": {
+    "fatal": "Something went wrong.\nPlease reload the page and try again."
+  }
+}

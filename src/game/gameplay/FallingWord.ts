@@ -32,7 +32,7 @@ const NORMAL_PALETTE: CardPalette = {
 
 const CARD_PALETTES: Record<string, CardPalette> = {
   NORMAL: NORMAL_PALETTE,
-  NEGRA: {
+  BLACK: {
     top: 0x474c56,
     bottom: 0x252830,
     border: 0x9aa3b2,
@@ -40,7 +40,7 @@ const CARD_PALETTES: Record<string, CardPalette> = {
     textStroke: '#080a0c',
     textStrokeThickness: 2,
   },
-  FUEGO: {
+  FIRE: {
     top: 0xff9b74,
     bottom: 0xd94f3e,
     border: 0x982f22,
@@ -48,7 +48,7 @@ const CARD_PALETTES: Record<string, CardPalette> = {
     textStroke: '#6e1c12',
     textStrokeThickness: 2,
   },
-  FRIO: {
+  ICE: {
     top: 0x9dd9fc,
     bottom: 0x5ba6d9,
     border: 0x2b6b9e,
@@ -56,13 +56,13 @@ const CARD_PALETTES: Record<string, CardPalette> = {
     textStroke: '#1a4266',
     textStrokeThickness: 2,
   },
-  LENTO: {
+  SLOW: {
     top: 0xfff3a8,
     bottom: 0xeed06a,
     border: 0xb9862b,
     accent: 0x014b26,
   },
-  VIDA: {
+  WIND: {
     top: 0xb6a1ff,
     bottom: 0x7860cf,
     border: 0x4933a0,

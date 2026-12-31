@@ -1,0 +1,26 @@
+{
+  "bonus": {
+    "fire": "FIRE",
+    "ice": "ICE",
+    "slow": "SLOW",
+    "wind": "WIND"
+  },
+  "indicators": {
+    "miss": "MISS",
+    "bad": "BAD!",
+    "good": "GOOD",
+    "great": "GREAT",
+    "perfect": "PERFECT",
+    "fantastic": "FANTASTIC",
+    "inARow": "IN A ROW"
+  },
+  "countdown": {
+    "line1": "START",
+    "line2": "TYPING!"
+  },
+  "loading": "LOADING",
+  "level": "LEVEL",
+  "points": "SCORE",
+  "special": "SPECIAL",
+  "lost": "YOU LOST!"
+}

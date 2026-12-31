@@ -24,7 +24,7 @@ export function startTypingManiac(): Phaser.Game {
 
   const game = new Phaser.Game(config);
   game.canvas.setAttribute('role', 'application');
-  game.canvas.setAttribute('aria-label', 'Typing Maniac game');
+  game.canvas.setAttribute('aria-label', 'Typewright game');
   game.canvas.setAttribute('aria-describedby', 'game-instructions');
   game.canvas.tabIndex = 0;
   return game;

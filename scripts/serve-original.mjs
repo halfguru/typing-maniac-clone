@@ -43,7 +43,7 @@ function originalPage() {
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Original Typing Maniac (Ruffle)</title>
+  <title>Reference Game (Ruffle)</title>
   <style>
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
     body { display: flex; align-items: center; justify-content: center; }
@@ -90,7 +90,7 @@ function comparePage() {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Typing Maniac — Original vs Modern HD</title>
+<title>Typewright — Reference vs Modern HD</title>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; background: #040a0d; color: #fff2d4; font-family: system-ui, sans-serif; }
@@ -105,15 +105,15 @@ function comparePage() {
   </style>
 </head>
 <body>
-  <header><strong>Typing Maniac</strong><span>Original SWF (Ruffle) vs Modern HD build</span></header>
+  <header><strong>Typewright</strong><span>Reference SWF (Ruffle) vs Typewright modern HD</span></header>
   <div class="panes">
     <div class="pane">
       <span>Original (Ruffle)</span>
-      <iframe src="/original" title="Original Typing Maniac in Ruffle"></iframe>
+      <iframe src="/original" title="Reference game in Ruffle"></iframe>
     </div>
     <div class="pane">
       <span>Modern HD recreation</span>
-      <iframe src="/game/" title="Modern Typing Maniac"></iframe>
+      <iframe src="/game/" title="Typewright"></iframe>
     </div>
   </div>
   <p class="note">${
@@ -239,7 +239,7 @@ const server = createServer((req, res) => {
 
 server.listen(PORT, HOST, () => {
   const baseUrl = `http://${HOST}:${PORT}`;
-  console.log('\nTyping Maniac comparison server');
+  console.log('\nTypewright comparison server');
   console.log(`  Side-by-side: ${baseUrl}/`);
   console.log(`  Original only: ${baseUrl}/original`);
   console.log(`  Modern build: ${baseUrl}/game/`);

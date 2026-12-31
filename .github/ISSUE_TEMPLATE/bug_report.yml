@@ -1,5 +1,5 @@
 name: Bug report
-description: Report something that is broken or does not match the original game
+description: Report something that is broken or does not match the expected behavior
 title: 'fix: '
 labels: ['bug']
 body:
@@ -7,7 +7,7 @@ body:
     id: description
     attributes:
       label: What happened?
-      description: Expected behavior vs actual behavior. Mention whether it differs from the original game.
+      description: Expected behavior vs actual behavior, including which game or browser state it differs from.
     validations:
       required: true
   - type: textarea

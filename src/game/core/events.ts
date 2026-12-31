@@ -1,6 +1,6 @@
 /**
  * Lightweight typed signal/event primitives mirroring the original `Evento` usage
- * (`Suscribir` / `Desuscribir` / `Notificar`).
+ * (subscribe / unsubscribe / notify).
  */
 
 export type Listener<T> = (payload: T) => void;

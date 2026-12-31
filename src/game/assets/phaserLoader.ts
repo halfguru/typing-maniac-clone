@@ -6,12 +6,10 @@ import {
   modernAssetKey,
   type ModernAssetName,
   modernAssetUrl,
-  ORIGINAL_FONTS,
   ORIGINAL_SOUNDS,
   ORIGINAL_SPRITE_PIXEL_SCALE,
   ORIGINAL_SPRITE_SHEETS,
   originalAssetUrl,
-  type OriginalFontName,
   originalSoundKey,
   originalSpriteSheetKey,
   type OriginalSpriteSheetName,
@@ -43,7 +41,7 @@ function loadModernAsset(scene: Phaser.Scene, name: ModernAssetName): void {
 export function preloadMenuAssets(scene: Phaser.Scene): void {
   loadModernAsset(scene, 'modern.menuBackground');
   for (const [cue, asset] of Object.entries(ORIGINAL_SOUNDS)) {
-    if (cue === 'musica de interfaz') {
+    if (cue === 'music_menu') {
       loadSound(scene, cue, asset);
     }
   }
@@ -96,36 +94,5 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
 
   for (const [cue, asset] of Object.entries(ORIGINAL_SOUNDS)) {
     loadSound(scene, cue, asset);
-  }
-}
-
-const FONT_FAMILIES: Record<OriginalFontName, string> = {
-  helveticaRoundedBlack: 'Original Helvetica Rounded Black',
-  chaparralProBold: 'Original Chaparral Pro Bold',
-  myriadPro: 'Original Myriad Pro',
-};
-
-const loadedFonts = new Set<OriginalFontName>();
-
-/**
- * Loads the curated original TTF fonts through the FontFace API.
- * Safe to call multiple times; already-loaded fonts are skipped.
- */
-export async function loadOriginalFonts(): Promise<void> {
-  if (typeof document === 'undefined' || typeof FontFace === 'undefined') {
-    return;
-  }
-
-  for (const name of Object.keys(ORIGINAL_FONTS) as OriginalFontName[]) {
-    if (loadedFonts.has(name)) {
-      continue;
-    }
-    const face = new FontFace(
-      FONT_FAMILIES[name],
-      `url(${originalAssetUrl(ORIGINAL_FONTS[name])}) format('truetype')`,
-    );
-    await face.load();
-    document.fonts.add(face);
-    loadedFonts.add(name);
   }
 }

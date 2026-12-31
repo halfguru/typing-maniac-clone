@@ -1,5 +1,5 @@
 /**
- * Minimal finite state machine for the original game's state-driven flow.
+ * Minimal finite state machine for the game flow.
  * States are keyed by name so callers can mirror the original string/state names.
  */
 

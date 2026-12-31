@@ -1,7 +1,5 @@
 /**
- * Original level/difficulty rules.
- * Sources: juego/Nivel/Control/ReglaDeJuego.as and ReglasDeJuego/*.
- * See docs/ORIGINAL_SPEC.md §8.
+ * Level/difficulty parameter rules. See docs/GAME_SPEC.md for the formulas.
  */
 
 import type { RngLike } from '../core/rng';
@@ -36,8 +34,8 @@ type RawConfig = readonly [
 ];
 
 /**
- * The original `ConfiguracionParametroEstandar` constructor takes `int` args,
- * so fractional literals in the source are truncated at runtime.
+ * The reference parameter constructor takes integer args, so fractional
+ * literals in the table are truncated at runtime.
  */
 function config(raw: RawConfig): RuleParameterConfig {
   const [
@@ -142,7 +140,7 @@ export class ParameterRule {
   }
 
   /**
-   * Mirrors `ReglaDeJuego.ValorConDesviacion`:
+   * Mirrors the reference value-with-deviation rule:
    * mean + round(mean * (randomInt(-delta, delta) / 100)), clamped to [meanMin, meanMax].
    * Always consumes RNG from `rng` (even when delta is 0), as the original does.
    */

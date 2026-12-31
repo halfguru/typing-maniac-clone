@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 
-import type { OriginalTexts } from '../assets/data';
+import type { ClassicTexts } from '../assets/data';
 import {
   ORIGINAL_SPRITE_DISPLAY_SCALE,
   ORIGINAL_SPRITE_FRAMES,
@@ -50,7 +50,7 @@ export interface HudCallbacks {
  */
 export class OriginalHud {
   private readonly scene: Phaser.Scene;
-  private readonly texts: OriginalTexts;
+  private readonly texts: ClassicTexts;
   private readonly callbacks: HudCallbacks;
 
   private readonly levelCard: Phaser.GameObjects.Container;
@@ -85,7 +85,7 @@ export class OriginalHud {
   private blinkAccumulatorMs = 0;
   private blinkOn = false;
 
-  constructor(scene: Phaser.Scene, texts: OriginalTexts, callbacks: HudCallbacks) {
+  constructor(scene: Phaser.Scene, texts: ClassicTexts, callbacks: HudCallbacks) {
     this.scene = scene;
     this.texts = texts;
     this.callbacks = callbacks;
@@ -95,7 +95,7 @@ export class OriginalHud {
     // Modern level/score cards in the right rail.
     const levelCard = this.createStatCard(
       LEVEL_CARD_Y,
-      this.texts.game.Level,
+      this.texts.game.level,
       '1',
       COLORS.amber,
       CSS.brassBright,
@@ -105,7 +105,7 @@ export class OriginalHud {
     this.levelText = levelCard.valueText;
     const scoreCard = this.createStatCard(
       SCORE_CARD_Y,
-      this.texts.game.Points,
+      this.texts.game.points,
       '0',
       COLORS.teal,
       CSS.paper,
@@ -456,7 +456,7 @@ export class OriginalHud {
 
   /**
    * Original next-level transition: towers, indicators, and percentage badges
-   * retract to zero over 800ms (paired with the "baja fila libros" sound).
+   * retract to zero over 800ms (paired with the "books_down" sound).
    */
   resetProgressAnimated(durationMs = 800): void {
     this.animateRatiosTo(0, 0, durationMs);
@@ -682,6 +682,6 @@ export class OriginalHud {
   }
 
   get levelLabel(): string {
-    return this.texts.game.Level;
+    return this.texts.game.level;
   }
 }

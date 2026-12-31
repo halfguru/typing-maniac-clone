@@ -16,7 +16,7 @@ export const EMPTY_GAME_RECORDS: GameRecords = {
   bestLevel: 0,
 };
 
-export const GAME_RECORDS_STORAGE_KEY = 'typing-maniac:records:v1';
+export const GAME_RECORDS_STORAGE_KEY = 'typewright:records:v1';
 
 function toNonNegativeInt(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {

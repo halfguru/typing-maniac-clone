@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 
-import type { OriginalTexts } from '../assets/data';
+import type { ClassicTexts } from '../assets/data';
 import { STAGE } from '../config/constants';
 import { isReducedMotion } from '../core/displaySettings';
 import { PressEnterPrompt } from './PressEnterPrompt';
@@ -16,7 +16,7 @@ export interface GameOverRunSummary {
 }
 
 /**
- * Modern equivalent of the original `MCHasPerdidoCartel` game-over sign:
+ * Modern equivalent of the classic game-over sign:
  * the panel drops in from above and bounces to rest, then the continue prompt fades in.
  */
 export class GameOverOverlay {
@@ -31,7 +31,7 @@ export class GameOverOverlay {
 
   constructor(
     scene: Phaser.Scene,
-    texts: OriginalTexts,
+    texts: ClassicTexts,
     level: number,
     score: number,
     newBest = false,
@@ -107,7 +107,7 @@ export class GameOverOverlay {
         .text(
           0,
           panelY + 46,
-          texts.game.HasPerdido,
+          texts.game.lost,
           hdTextStyle({
             fontFamily: FONTS.display,
             fontSize: '36px',
@@ -124,8 +124,8 @@ export class GameOverOverlay {
     const statHeight = 68;
     const statY = panelY + 102;
     const stats: Array<{ label: string; value: string; x: number }> = [
-      { label: texts.game.Level, value: String(level), x: -statWidth - 9 },
-      { label: texts.game.Points, value: String(score), x: 9 },
+      { label: texts.game.level, value: String(level), x: -statWidth - 9 },
+      { label: texts.game.points, value: String(score), x: 9 },
     ];
     for (const stat of stats) {
       const card = scene.add.graphics();

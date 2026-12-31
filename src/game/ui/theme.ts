@@ -15,10 +15,11 @@ export function hdTextStyle(
   return { resolution: STAGE.renderScale, ...style };
 }
 
+// System font stacks keep the build free of bundled third-party font files.
 export const FONTS = {
-  display: '"Original Helvetica Rounded Black", "Arial Black", Arial, sans-serif',
-  serif: '"Original Chaparral Pro Bold", Georgia, serif',
-  ui: '"Original Myriad Pro", "Segoe UI", Arial, sans-serif',
+  display: '"Arial Black", "Segoe UI Black", "Helvetica Neue", Arial, sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+  ui: '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
 } as const;
 
 export const COLORS = {

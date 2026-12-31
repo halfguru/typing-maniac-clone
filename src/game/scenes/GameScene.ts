@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 
-import type { OriginalTexts } from '../assets/data';
+import type { ClassicTexts } from '../assets/data';
 import {
   modernAssetKey,
   ORIGINAL_SPRITE_DISPLAY_SCALE,
@@ -53,7 +53,7 @@ import { REGISTRY_DICTIONARY, REGISTRY_TEXTS } from './BootScene';
 type GameState = 'countdown' | 'playing' | 'paused' | 'levelComplete' | 'gameOver';
 
 export class GameScene extends Phaser.Scene {
-  private texts!: OriginalTexts;
+  private texts!: ClassicTexts;
   private dictionary!: WordDictionary;
   private rng = new ParkMillerRng(-1);
 
@@ -124,7 +124,7 @@ export class GameScene extends Phaser.Scene {
     this.loadingOverlay?.destroy();
     this.loadingOverlay = undefined;
 
-    this.texts = this.registry.get(REGISTRY_TEXTS) as OriginalTexts;
+    this.texts = this.registry.get(REGISTRY_TEXTS) as ClassicTexts;
     this.dictionary = this.registry.get(REGISTRY_DICTIONARY) as WordDictionary;
 
     this.state = 'countdown';
@@ -462,14 +462,14 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(100);
 
-    this.audio.playSfx('a3 2 1 start typing', 0.6);
+    this.audio.playSfx('countdown', 0.6);
     const stepMs = this.debugFast ? 80 : 700;
     const totalMs = this.debugFast ? 480 : 3100;
     const steps = [
       '3',
       '2',
       '1',
-      `${this.texts.game.CuentaRegresiva.texto1} ${this.texts.game.CuentaRegresiva.texto2}`,
+      `${this.texts.game.countdown.line1} ${this.texts.game.countdown.line2}`,
     ];
     steps.forEach((label, index) => {
       this.countdownTimers.push(
@@ -492,7 +492,7 @@ export class GameScene extends Phaser.Scene {
   private beginPlaying(): void {
     this.state = 'playing';
     this.audio.clearRequests();
-    this.audio.requestMusic('typing maniac musica', MUSIC_PRIORITY['typing maniac musica']);
+    this.audio.requestMusic('music_level1', MUSIC_PRIORITY['music_level1']);
     if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEBUG_HOOKS === 'true') {
       const params = new URLSearchParams(window.location.search);
       const debugBooks = params.get('debugBooks');
@@ -674,10 +674,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    let character = event.key.toUpperCase();
-    if (character === ';') {
-      character = 'Ñ';
-    }
+    const character = event.key.toUpperCase();
     if ((ACTIVE_WORD.validLetters as readonly string[]).includes(character)) {
       event.preventDefault();
       this.addLetter(character);
@@ -689,7 +686,7 @@ export class GameScene extends Phaser.Scene {
       this.characterView.flashActiveError();
       return;
     }
-    this.audio.playSfx('tipea letra');
+    this.audio.playSfx('type_letter');
     this.typedLetters.push(letter);
     this.applyPrefix();
     this.characterView.updateActiveDisplay(this.typedLetters);
@@ -706,7 +703,7 @@ export class GameScene extends Phaser.Scene {
     if (this.typedLetters.length === 0) {
       return;
     }
-    this.audio.playSfx('borra letra', 0.25);
+    this.audio.playSfx('delete_letter', 0.25);
     this.typedLetters.pop();
     this.applyPrefix();
     this.characterView.updateActiveDisplay(this.typedLetters);
@@ -722,7 +719,7 @@ export class GameScene extends Phaser.Scene {
     if (typed === '') {
       return;
     }
-    this.audio.playSfx('enter b', 0.75);
+    this.audio.playSfx('submit', 0.75);
     if (this.isPowerRelaxed()) {
       this.characterView.playHandAnimation('singleEnter', 'singleRight');
     } else {
@@ -772,7 +769,7 @@ export class GameScene extends Phaser.Scene {
     const wasFrozen = word.isFrozen;
     const bookKind = word.definition.bookKind;
     if (wasFrozen) {
-      this.audio.playSfx('explota palabra congelada a', 0.5);
+      this.audio.playSfx('ice_shatter', 0.5);
       playFrameEffect(this, {
         group: 'frostBurst',
         from: 1,
@@ -841,7 +838,7 @@ export class GameScene extends Phaser.Scene {
   private handleWrongSubmission(typed: string): void {
     this.wrongSubmitCount += 1;
     this.runWrongSubmits += 1;
-    this.audio.playSfx('erra palabra b');
+    this.audio.playSfx('wrong_submit');
     const streakState = this.streak.notifyWrongSubmission();
 
     const candidates = this.words.filter((word) => word.isAlive && word.word.startsWith(typed));
@@ -880,7 +877,7 @@ export class GameScene extends Phaser.Scene {
     const book = new BookTag(this, kind, label, BOOK_FLY_TARGET_Y);
     this.books.push(book);
     book.dropTo(stackY, () => {
-      this.audio.playSfx('cae libro a biblioteca');
+      this.audio.playSfx('book_drop');
     });
     if (!this.bookHintDismissed) {
       this.powerBookShelf.showHint();
@@ -906,7 +903,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    this.audio.playSfx('destello libro antes de abrirse');
+    this.audio.playSfx('book_flash');
     book.playActivation(() => {
       if (this.state === 'playing') {
         this.activateMagic(book.kind);
@@ -932,17 +929,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   private activateFire(): void {
-    this.audio.playSfx('palabra se quema b');
+    this.audio.playSfx('burn_word');
     this.clearAllWords();
     this.applyPrefix();
-    this.audio.playSfx('activa power up fire b');
+    this.audio.playSfx('power_fire');
     if (this.state === 'playing' && this.freezeActive && this.words.length === 0) {
       this.endFreeze();
     }
   }
 
   private activateIce(): void {
-    this.audio.playSfx('activa power up ice b');
+    this.audio.playSfx('power_ice');
     if (this.freezeActive) {
       this.cancelFreezeTimers();
     }
@@ -954,7 +951,7 @@ export class GameScene extends Phaser.Scene {
     const freeze = freezeWindow();
     this.freezeTimers.push(
       this.time.delayedCall(freeze.warningDelayMs, () => {
-        this.audio.playSfx('se acaba ice');
+        this.audio.playSfx('ice_end');
       }),
     );
     this.freezeTimers.push(this.time.delayedCall(freeze.endDelayMs, () => this.endFreeze()));
@@ -977,7 +974,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private activateSlow(): void {
-    this.audio.playSfx('activa power up slow b');
+    this.audio.playSfx('power_slow');
     this.slowUses += 1;
     for (const word of this.words) {
       word.slowdown();
@@ -985,7 +982,7 @@ export class GameScene extends Phaser.Scene {
     const slow = slowWindow();
     this.slowTimers.push(
       this.time.delayedCall(slow.warningDelayMs, () => {
-        this.audio.playSfx('se acaba slow');
+        this.audio.playSfx('slow_end');
       }),
     );
     this.slowTimers.push(this.time.delayedCall(slow.endDelayMs, () => this.endSlowUse()));
@@ -1004,7 +1001,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private activateWind(): void {
-    this.audio.playSfx('activa power up wind b');
+    this.audio.playSfx('power_wind');
     playFrameEffect(this, {
       group: 'paperFly',
       from: 1,
@@ -1019,7 +1016,7 @@ export class GameScene extends Phaser.Scene {
 
   private updatePowerState(): void {
     const relaxed = this.isPowerRelaxed();
-    const slowCue = 'typing maniac musica ice_slow';
+    const slowCue = 'music_calm';
     if (relaxed) {
       if (this.state === 'playing') {
         this.audio.requestMusic(slowCue, MUSIC_PRIORITY[slowCue]);
@@ -1157,7 +1154,7 @@ export class GameScene extends Phaser.Scene {
     this.characterView.setState('celebrate');
     this.characterView.hideHands();
     this.audio.clearRequests();
-    this.audio.playSfx('pasa de nivel', 0.4);
+    this.audio.playSfx('level_up', 0.4);
 
     const goodTarget = Rules.wordsToLevelUp.valueWithoutDeviation(this.level);
     const badTarget = Rules.wordsToLose.valueWithoutDeviation(this.level);
@@ -1212,8 +1209,8 @@ export class GameScene extends Phaser.Scene {
       onReady: () => {
         this.levelCompleteReady = true;
       },
-      onTick: () => this.audio.playSfx('suma puntos a', 0.4),
-      onFace: (happy) => this.audio.playSfx(happy ? 'carita feliz' : 'carita triste b', 0.4),
+      onTick: () => this.audio.playSfx('score_tick', 0.4),
+      onFace: (happy) => this.audio.playSfx(happy ? 'face_happy' : 'face_sad', 0.4),
     });
   }
 
@@ -1237,7 +1234,7 @@ export class GameScene extends Phaser.Scene {
     this.hud.announceLevel(this.level);
     this.hud.animateScoreTo(this.score, 334);
     this.hud.resetProgressAnimated(800);
-    this.audio.playSfx('baja fila libros', 0.3);
+    this.audio.playSfx('books_down', 0.3);
     this.characterView.setState('normal');
     this.characterView.setIdleHand('left');
 
@@ -1267,8 +1264,8 @@ export class GameScene extends Phaser.Scene {
     this.hud.stopBlinking();
 
     this.audio.clearRequests();
-    this.audio.requestMusic('musica perdes', MUSIC_PRIORITY['musica perdes']);
-    this.audio.playSfx('cae cartel perdes');
+    this.audio.requestMusic('music_gameover', MUSIC_PRIORITY['music_gameover']);
+    this.audio.playSfx('gameover_sign');
 
     const previousRecords = loadGameRecords();
     const updated = updateGameRecords(previousRecords, this.score, this.level);
@@ -1316,7 +1313,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleBadAlarmChange(active: boolean): void {
-    const cue = 'typing maniac musica estas por perder';
+    const cue = 'music_danger';
     if (active) {
       if (this.state === 'playing') {
         this.audio.requestMusic(cue, MUSIC_PRIORITY[cue]);

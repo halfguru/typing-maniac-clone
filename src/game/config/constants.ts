@@ -1,7 +1,5 @@
 /**
- * Original Typing Maniac constants.
- * Sources: juego/Configuracion/ConfiguracionDelJuego.as, ConfiguracionDeNivel.as,
- * and framework/modos/MindJolt.as. See docs/ORIGINAL_SPEC.md.
+ * Core gameplay constants. Values mirror the reference game rules; see docs/GAME_SPEC.md.
  */
 
 export const STAGE = {
@@ -10,7 +8,7 @@ export const STAGE = {
   fps: 30,
   /** Internal HD render multiplier; logical coordinates stay at 625x510. */
   renderScale: 2,
-  /** Position of the `holderDelAreaSuperior` container in stage pixels. */
+  /** Position of the centered gameplay holder container in stage pixels. */
   holderX: 314,
   holderY: 260,
 } as const;
@@ -66,34 +64,9 @@ export const ACTIVE_WORD = {
     'X',
     'Y',
     'Z',
-    'Ñ',
-    'Ä',
-    'Ö',
-    'Ü',
-    'Å',
   ],
-  leftHandKeys: ['Y', 'U', 'I', 'O', 'P', 'H', 'J', 'K', 'L', 'Ñ', 'N', 'M', '7', '8', '9', '0'],
-  rightHandKeys: [
-    'Q',
-    'W',
-    'E',
-    'R',
-    'T',
-    'A',
-    'S',
-    'D',
-    'F',
-    'G',
-    'Z',
-    'X',
-    'C',
-    'V',
-    'B',
-    'Ä',
-    'Ö',
-    'Ü',
-    'Å',
-  ],
+  leftHandKeys: ['Y', 'U', 'I', 'O', 'P', 'H', 'J', 'K', 'L', 'N', 'M', '7', '8', '9', '0'],
+  rightHandKeys: ['Q', 'W', 'E', 'R', 'T', 'A', 'S', 'D', 'F', 'G', 'Z', 'X', 'C', 'V', 'B'],
 } as const;
 
 export const GAME_CONFIG = {
@@ -116,14 +89,14 @@ export const GAME_CONFIG = {
   greenTintThresholdPercent: 75,
 } as const;
 
-/** Word-type gates and weighted spawn percentages (ConfiguracionDeNivel). */
+/** Word-type unlock levels and weighted spawn percentages. */
 export const WORD_TYPE_WEIGHTS = {
   NORMAL: { unlockLevel: 1, weight: 80 },
-  NEGRA: { unlockLevel: 2, weight: 10 },
-  FUEGO: { unlockLevel: 3, weight: 2 },
-  FRIO: { unlockLevel: 4, weight: 3 },
-  LENTO: { unlockLevel: 5, weight: 3 },
-  VIDA: { unlockLevel: 6, weight: 3 },
+  BLACK: { unlockLevel: 2, weight: 10 },
+  FIRE: { unlockLevel: 3, weight: 2 },
+  ICE: { unlockLevel: 4, weight: 3 },
+  SLOW: { unlockLevel: 5, weight: 3 },
+  WIND: { unlockLevel: 6, weight: 3 },
 } as const;
 
 /** Stack values that switch the streak indicator to IN A ROW. */

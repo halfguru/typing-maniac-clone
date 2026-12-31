@@ -3,8 +3,8 @@ import type { RngLike } from '../core/rng';
 import { magicWordKindForLevel, WORD_KIND_ORDER, WORD_TYPES, type WordKind } from './wordTypes';
 
 /**
- * Mirrors `ConjuntoAleatorio.DameUno()` over the weighted word constructors.
- * The pool order is [NORMAL, FUEGO, FRIO, NEGRA, LENTO, VIDA] as in the original.
+ * Weighted random pick over the word-type constructors.
+ * The pool order is [NORMAL, FIRE, ICE, BLACK, SLOW, WIND] as in the original.
  */
 export function pickWeightedWordKind(level: number, rng: RngLike): WordKind {
   const available = WORD_KIND_ORDER.filter((kind) => WORD_TYPES[kind].unlockLevel <= level);

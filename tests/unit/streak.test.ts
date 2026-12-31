@@ -51,7 +51,7 @@ describe('StreakModel', () => {
       expect(tenth.count).toBe(10);
       expect(tenth.label).toBe('10 IN A ROW');
       expect(tenth.extraPoints).toBe(2); // normal state is GREAT
-      expect(tenth.sound).toBe('in a row c');
+      expect(tenth.sound).toBe('streak');
     }
 
     for (let index = 11; index < 30; index += 1) {
@@ -86,7 +86,7 @@ describe('StreakModel', () => {
     }
 
     const ground = model.notifyWordHitGround();
-    expect(ground).toEqual({ kind: 'miss', label: 'MISS', sound: 'sonido miss', extraPoints: 0 });
+    expect(ground).toEqual({ kind: 'miss', label: 'MISS', sound: 'miss', extraPoints: 0 });
     expect(model.streak).toBe(0);
   });
 });

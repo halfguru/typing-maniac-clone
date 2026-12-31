@@ -18,7 +18,7 @@ export interface GameRunStats {
   readonly accuracy: number;
 }
 
-export const GAME_STATS_STORAGE_KEY = 'typing-maniac:stats:v1';
+export const GAME_STATS_STORAGE_KEY = 'typewright:stats:v1';
 
 export const EMPTY_GAME_STATS: GameStats = {
   gamesPlayed: 0,

@@ -6,7 +6,7 @@ export interface GameRect {
 }
 
 /**
- * `ConfiguracionDelJuego.ObtenerRectanguloSegun`: collision box width for a word,
+ * Collision box width for a word,
  * used for spawn-overlap rejection. Height is fixed at 19.
  */
 export function wordCollisionWidth(wordLength: number): number {

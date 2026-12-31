@@ -231,7 +231,7 @@ export class CharacterView {
 
   /**
    * Plays one of the original loss animations and returns its duration in ms.
-   * Variant 0 = `pierde` bend-down; variant 1 = `pierde2` paper-throw.
+   * Variant 0 = bend-down loss; variant 1 = paper-throw loss.
    */
   playLossAnimation(variant: number, onSound: (cue: string) => void): number {
     if (variant === 0) {
@@ -240,7 +240,7 @@ export class CharacterView {
           group: 'characterLoseBend',
           from: 20,
           to: 50,
-          onStart: () => onSound('perdes animacion1 el tipo se agacha'),
+          onStart: () => onSound('loss_bend'),
         },
       ]);
       return (50 - 20) * ANIMATION_FRAME_MS;
@@ -251,7 +251,7 @@ export class CharacterView {
         group: 'characterLoseThrowPapers',
         from: 297,
         to: 322,
-        onStart: () => onSound('perdes animacion2 el tipo tira papeles'),
+        onStart: () => onSound('loss_throw'),
       },
     ]);
     return (296 - 272 + (322 - 297)) * ANIMATION_FRAME_MS;

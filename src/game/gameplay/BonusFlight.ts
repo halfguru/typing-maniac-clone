@@ -24,9 +24,8 @@ const FRAME_MS = 1000 / 30;
 const BOOK_TARGET_WORLD_X = 258;
 
 /**
- * Original bonus-word conversion visual:
- * `estadoB` paper scroll → paper plane (frames 1–24) → Bezier flight to library
- * → `avion_a_libro` (94–122) or `avion_estrellado` (123–168).
+ * Bonus-word conversion visual: paper scroll to paper plane (frames 1-24),
+ * Bezier flight to the library, then plane-to-book (94-122) or crash (123-168).
  */
 export class BonusFlight {
   private readonly scene: Phaser.Scene;
@@ -132,7 +131,7 @@ export class BonusFlight {
   }
 
   private playPowerUpSound(): void {
-    const key = originalSoundKey('acertas power up');
+    const key = originalSoundKey('power_hit');
     if (this.scene.cache.audio.exists(key)) {
       this.scene.sound.play(key);
     }

@@ -5,7 +5,7 @@ import { readLocalStorage, writeLocalStorage } from '../core/storage';
  * Persisted in localStorage so toggles and volume sliders survive reloads.
  */
 
-export const AUDIO_SETTINGS_STORAGE_KEY = 'typing-maniac:audio:v1';
+export const AUDIO_SETTINGS_STORAGE_KEY = 'typewright:audio:v1';
 
 export interface AudioSettings {
   readonly music: boolean;

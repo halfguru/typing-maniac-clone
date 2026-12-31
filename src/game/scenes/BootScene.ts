@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
-import { loadOriginalDictionary, loadOriginalTexts } from '../assets/data';
-import { loadOriginalFonts, preloadMenuAssets } from '../assets/phaserLoader';
+import { loadClassicDictionary, loadClassicTexts } from '../assets/data';
+import { preloadMenuAssets } from '../assets/phaserLoader';
 import { STAGE } from '../config/constants';
 import { configureStageCamera } from '../ui/stage';
 import { publishGameStatus } from '../ui/status';
@@ -44,17 +44,13 @@ export class BootScene extends Phaser.Scene {
 
   private async loadGameData(loadingText: Phaser.GameObjects.Text): Promise<void> {
     try {
-      const [texts, dictionary] = await Promise.all([
-        loadOriginalTexts(),
-        loadOriginalDictionary(),
-        loadOriginalFonts(),
-      ]);
+      const [texts, dictionary] = await Promise.all([loadClassicTexts(), loadClassicDictionary()]);
       this.registry.set(REGISTRY_TEXTS, texts);
       this.registry.set(REGISTRY_DICTIONARY, dictionary);
       loadingText.destroy();
       this.scene.start('MenuScene');
     } catch (error) {
-      console.error('Failed to load original game data', error);
+      console.error('Failed to load game data', error);
       loadingText.setText('FAILED TO LOAD');
     }
   }

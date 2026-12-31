@@ -31,18 +31,18 @@ describe('WordDictionary', () => {
     expect(dictionary.pickWordForLength(99, new ParkMillerRng(1))).toHaveLength(4);
   });
 
-  it('loads the curated original dictionary (27,963 words)', () => {
+  it('loads the clean-room open word dictionary (245,880 words)', () => {
     const text = readFileSync(
-      new URL('../../public/assets/original/data/dictionary.txt', import.meta.url),
+      new URL('../../public/assets/classic/data/dictionary.txt', import.meta.url),
       'utf8',
     );
     const dictionary = WordDictionary.fromText(text);
-    expect(dictionary.totalWords).toBe(27963);
-    expect(dictionary.minWordLength).toBeGreaterThan(0);
-    expect(dictionary.maxWordLength).toBeLessThanOrEqual(40);
+    expect(dictionary.totalWords).toBe(245880);
+    expect(dictionary.minWordLength).toBe(4);
+    expect(dictionary.maxWordLength).toBe(10);
     expect(dictionary.hasWord('which')).toBe(true);
     expect(dictionary.hasWord('their')).toBe(true);
-    expect(dictionary.wordsOfLength(4).length).toBeGreaterThan(0);
+    expect(dictionary.wordsOfLength(4).length).toBe(7186);
   });
 
   it('skips empty words and words longer than 40 letters', () => {
@@ -69,35 +69,35 @@ describe('WordDictionary', () => {
 describe('word types', () => {
   it('unlocks types at the original levels and weights', () => {
     expect(wordTypesAvailableAtLevel(1).map((t) => t.kind)).toEqual(['NORMAL']);
-    expect(wordTypesAvailableAtLevel(2).map((t) => t.kind)).toEqual(['NORMAL', 'NEGRA']);
+    expect(wordTypesAvailableAtLevel(2).map((t) => t.kind)).toEqual(['NORMAL', 'BLACK']);
     expect(wordTypesAvailableAtLevel(6).map((t) => t.kind)).toEqual([
       'NORMAL',
-      'NEGRA',
-      'FUEGO',
-      'FRIO',
-      'LENTO',
-      'VIDA',
+      'BLACK',
+      'FIRE',
+      'ICE',
+      'SLOW',
+      'WIND',
     ]);
-    expect(WORD_KIND_ORDER).toEqual(['NORMAL', 'FUEGO', 'FRIO', 'NEGRA', 'LENTO', 'VIDA']);
+    expect(WORD_KIND_ORDER).toEqual(['NORMAL', 'FIRE', 'ICE', 'BLACK', 'SLOW', 'WIND']);
   });
 
   it('forces the level-specific magic word at levels 2–6', () => {
     expect(magicWordKindForLevel(1)).toBe('NORMAL');
-    expect(magicWordKindForLevel(2)).toBe('NEGRA');
-    expect(magicWordKindForLevel(3)).toBe('FUEGO');
-    expect(magicWordKindForLevel(4)).toBe('FRIO');
-    expect(magicWordKindForLevel(5)).toBe('LENTO');
-    expect(magicWordKindForLevel(6)).toBe('VIDA');
+    expect(magicWordKindForLevel(2)).toBe('BLACK');
+    expect(magicWordKindForLevel(3)).toBe('FIRE');
+    expect(magicWordKindForLevel(4)).toBe('ICE');
+    expect(magicWordKindForLevel(5)).toBe('SLOW');
+    expect(magicWordKindForLevel(6)).toBe('WIND');
     expect(magicWordKindForLevel(7)).toBe('NORMAL');
   });
 
   it('turns every 5th generated word of levels 2–6 into the magic word', () => {
     const rng = new ParkMillerRng(1);
     expect(chooseWordKind(2, 4, rng)).toBeTypeOf('string');
-    expect(chooseWordKind(2, 5, new ParkMillerRng(1))).toBe('NEGRA');
-    expect(chooseWordKind(3, 5, new ParkMillerRng(1))).toBe('FUEGO');
-    expect(chooseWordKind(4, 10, new ParkMillerRng(1))).toBe('FRIO');
-    expect(chooseWordKind(5, 15, new ParkMillerRng(1))).toBe('LENTO');
-    expect(chooseWordKind(6, 20, new ParkMillerRng(1))).toBe('VIDA');
+    expect(chooseWordKind(2, 5, new ParkMillerRng(1))).toBe('BLACK');
+    expect(chooseWordKind(3, 5, new ParkMillerRng(1))).toBe('FIRE');
+    expect(chooseWordKind(4, 10, new ParkMillerRng(1))).toBe('ICE');
+    expect(chooseWordKind(5, 15, new ParkMillerRng(1))).toBe('SLOW');
+    expect(chooseWordKind(6, 20, new ParkMillerRng(1))).toBe('WIND');
   });
 });

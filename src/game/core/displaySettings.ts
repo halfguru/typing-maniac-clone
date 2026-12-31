@@ -8,7 +8,7 @@ export interface DisplaySettings {
   readonly highContrast: boolean;
 }
 
-export const DISPLAY_SETTINGS_STORAGE_KEY = 'typing-maniac:display:v1';
+export const DISPLAY_SETTINGS_STORAGE_KEY = 'typewright:display:v1';
 
 export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   reducedMotion: false,

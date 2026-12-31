@@ -9,24 +9,24 @@ import {
 } from './audioSettings';
 
 export const MUSIC_PRIORITY = {
-  'typing maniac musica': 1,
-  'typing maniac musica nivel 2': 1,
-  'typing maniac musica nivel 3': 1,
-  'typing maniac musica ice_slow': 2,
-  'typing maniac musica estas por perder': 3,
-  'musica pasa nivel': 4,
-  'musica perdes': 5,
+  music_level1: 1,
+  music_level2: 1,
+  music_level3: 1,
+  music_calm: 2,
+  music_danger: 3,
+  music_level_up: 4,
+  music_gameover: 5,
 } as const;
 
 export function musicCueForLevel(level: number): string {
   const cycle = level % 7;
   if (cycle < 3) {
-    return 'typing maniac musica';
+    return 'music_level1';
   }
   if (cycle < 5) {
-    return 'typing maniac musica nivel 2';
+    return 'music_level2';
   }
-  return 'typing maniac musica nivel 3';
+  return 'music_level3';
 }
 
 /**

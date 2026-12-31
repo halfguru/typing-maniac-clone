@@ -1,6 +1,6 @@
 /**
- * Original streak/accuracy-state model (`ModeloEstadoAcertado` + `EstadoAcertado`).
- * See docs/ORIGINAL_SPEC.md §9.
+ * Streak and accuracy-state model.
+ * See docs/GAME_SPEC.md.
  */
 
 import { GAME_CONFIG, IN_A_ROW_VALUES } from '../config/constants';
@@ -28,18 +28,18 @@ interface StreakStateDefinition {
 }
 
 const STREAK_STATES: readonly StreakStateDefinition[] = [
-  { name: 'GOOD', label: 'GOOD', sound: 'acierta palabra b', max: 8 },
-  { name: 'GREAT', label: 'GREAT', sound: 'acierta palabra b great', max: 8 },
-  { name: 'PERFECT', label: 'PERFECT', sound: 'acierta palabra b perfect', max: 8 },
-  { name: 'FANTASTIC', label: 'FANTASTIC', sound: 'acierta palabra b fantastic', max: 10 },
-  { name: 'FANTASTIC2', label: 'FANTASTIC', sound: 'acierta palabra b fantastic', max: 10 },
-  { name: 'FANTASTIC3', label: 'FANTASTIC', sound: 'acierta palabra b fantastic', max: 10 },
-  { name: 'FANTASTIC4', label: 'FANTASTIC', sound: 'acierta palabra b fantastic', max: 10 },
-  { name: 'FANTASTIC5', label: 'FANTASTIC', sound: 'acierta palabra b fantastic', max: 10 },
-  { name: 'FANTASTIC6', label: 'FANTASTIC', sound: 'acierta palabra b fantastic', max: 10 },
-  { name: 'FANTASTIC7', label: 'FANTASTIC', sound: 'acierta palabra b fantastic', max: 10 },
-  { name: 'FANTASTIC8', label: 'FANTASTIC', sound: 'acierta palabra b fantastic', max: 10 },
-  { name: 'FANTASTIC9', label: 'FANTASTIC', sound: 'acierta palabra b fantastic', max: 5000 },
+  { name: 'GOOD', label: 'GOOD', sound: 'correct', max: 8 },
+  { name: 'GREAT', label: 'GREAT', sound: 'correct_great', max: 8 },
+  { name: 'PERFECT', label: 'PERFECT', sound: 'correct_perfect', max: 8 },
+  { name: 'FANTASTIC', label: 'FANTASTIC', sound: 'correct_fantastic', max: 10 },
+  { name: 'FANTASTIC2', label: 'FANTASTIC', sound: 'correct_fantastic', max: 10 },
+  { name: 'FANTASTIC3', label: 'FANTASTIC', sound: 'correct_fantastic', max: 10 },
+  { name: 'FANTASTIC4', label: 'FANTASTIC', sound: 'correct_fantastic', max: 10 },
+  { name: 'FANTASTIC5', label: 'FANTASTIC', sound: 'correct_fantastic', max: 10 },
+  { name: 'FANTASTIC6', label: 'FANTASTIC', sound: 'correct_fantastic', max: 10 },
+  { name: 'FANTASTIC7', label: 'FANTASTIC', sound: 'correct_fantastic', max: 10 },
+  { name: 'FANTASTIC8', label: 'FANTASTIC', sound: 'correct_fantastic', max: 10 },
+  { name: 'FANTASTIC9', label: 'FANTASTIC', sound: 'correct_fantastic', max: 5000 },
 ];
 
 export type StreakDisplay =
@@ -62,7 +62,7 @@ export type StreakDisplay =
   | {
       readonly kind: 'miss';
       readonly label: 'MISS';
-      readonly sound: 'sonido miss';
+      readonly sound: 'miss';
       readonly extraPoints: 0;
     };
 
@@ -95,7 +95,7 @@ export class StreakModel {
     return this.normalIndex * GAME_CONFIG.extraScorePerLetterInStreak;
   }
 
-  /** Mirrors `NotificarPlabraBien`: increments streak, updates state, returns display state. */
+  /** Records a correct word: increments streak, updates state, returns display state. */
   notifyCorrectWord(): StreakDisplay {
     this.consecutive += 1;
     this.advanceNormalState();
@@ -106,7 +106,7 @@ export class StreakModel {
         kind: 'inRow',
         count: this.consecutive,
         label: `${this.consecutive} IN A ROW`,
-        sound: 'in a row c',
+        sound: 'streak',
         extraPoints,
       };
     } else {
@@ -122,17 +122,17 @@ export class StreakModel {
     return this.currentDisplay;
   }
 
-  /** Mirrors `NotificarPalabraErrada`: resets streak and shows BAD. */
+  /** Records a wrong submission: resets streak and shows BAD. */
   notifyWrongSubmission(): StreakDisplay {
     this.resetStreak();
     this.currentDisplay = { kind: 'bad', label: 'BAD!', sound: '', extraPoints: 0 };
     return this.currentDisplay;
   }
 
-  /** Mirrors `NotificarPalabraAlSuelo`: resets streak and shows MISS. */
+  /** Records a word hitting the floor: resets streak and shows MISS. */
   notifyWordHitGround(): StreakDisplay {
     this.resetStreak();
-    this.currentDisplay = { kind: 'miss', label: 'MISS', sound: 'sonido miss', extraPoints: 0 };
+    this.currentDisplay = { kind: 'miss', label: 'MISS', sound: 'miss', extraPoints: 0 };
     return this.currentDisplay;
   }
 

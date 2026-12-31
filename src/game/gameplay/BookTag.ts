@@ -33,8 +33,8 @@ export const BOOK_SELECTED_HEIGHT = 21;
 
 /**
  * Visual tag for a library book (FIRE / ICE / SLOW / WIND).
- * Original view swaps between `libro` and `libro_seleccionado` frames; this
- * recreates the same colored label with English text.
+ * The reference view swaps between normal and selected book frames; this
+ * renders a colored English label instead.
  */
 export class BookTag {
   readonly kind: BookKind;

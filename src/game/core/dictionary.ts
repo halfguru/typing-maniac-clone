@@ -1,8 +1,8 @@
 /**
- * Word dictionary matching the original `Lexico` behavior:
+ * Word dictionary matching the reference lexicon behavior:
  * words are bucketed by exact length and a word of a requested length is picked
  * uniformly at random from that bucket.
- * See docs/ORIGINAL_SPEC.md §12.
+ * See docs/GAME_SPEC.md.
  */
 
 import type { RngLike } from './rng';
@@ -63,7 +63,7 @@ export class WordDictionary {
   }
 
   /**
-   * Mirrors `Lexico.ObtenerAlgunaPalabra(length)`:
+   * Mirrors the reference lexicon lookup:
    * clamp the requested length to the dictionary range, then pick
    * `bucket[rng.nextInt() % bucket.length]`.
    */

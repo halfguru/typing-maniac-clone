@@ -27,7 +27,7 @@ function padValue(value: number, target: number): string {
 }
 
 /**
- * Modern glass-panel equivalent of the original `VistaPasarNivel` animation:
+ * Modern glass-panel equivalent of the classic level-complete animation:
  * the panel grows in over 2 seconds while the counters run in sequence; Enter
  * during the animation skips to the final values, then a second Enter continues.
  */

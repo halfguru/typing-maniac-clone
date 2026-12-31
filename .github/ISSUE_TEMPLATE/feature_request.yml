@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement or missing original behavior
+description: Suggest an improvement or missing behavior
 title: 'feat: '
 labels: ['enhancement']
 body:
@@ -13,7 +13,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: Include original game references (decompiled class/spec section) when relevant.
+      description: Include gameplay rules or spec references (e.g. docs/GAME_SPEC.md) when relevant.
     validations:
       required: true
   - type: textarea

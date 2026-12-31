@@ -1,8 +1,8 @@
 {
-  "name": "typing-maniac-clone",
+  "name": "typewright",
   "version": "2.0.0",
   "private": true,
-  "description": "Faithful modern recreation of the original Typing Maniac Flash game.",
+  "description": "Typewright - a clean-room modern HD typing game with classic arcade mechanics.",
   "license": "CC-BY-NC-4.0",
   "type": "module",
   "engines": {
@@ -26,6 +26,7 @@
     "test:all": "npm run test:unit && npm run test",
     "test:ui": "playwright test --ui",
     "clean": "node scripts/clean.mjs",
+    "assets": "python scripts/generate-clean-data.py && python scripts/generate-clean-sprites.py && python scripts/generate-clean-audio.py",
     "verify": "npm run lint && npm run typecheck && npm run test:unit && npm run build"
   },
   "devDependencies": {

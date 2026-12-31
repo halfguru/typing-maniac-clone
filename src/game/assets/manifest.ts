@@ -1,6 +1,6 @@
 /**
  * Asset manifest for the faithful original recreation.
- * Curated files live in `public/assets/original/` (see scripts/curate-original-assets.mjs).
+ * Clean-room generated classic assets live in `public/assets/classic/` (see scripts/generate-clean-*.py).
  */
 
 import {
@@ -36,7 +36,7 @@ export type {
   OriginalSpriteSheetName,
 };
 
-export const ORIGINAL_ASSET_ROOT = 'assets/original';
+export const ORIGINAL_ASSET_ROOT = 'assets/classic';
 
 export const ORIGINAL_DATA = {
   dictionary: 'data/dictionary.txt',
@@ -51,14 +51,6 @@ export const MODERN_ASSETS = {
 } as const;
 
 export type ModernAssetName = keyof typeof MODERN_ASSETS;
-
-export const ORIGINAL_FONTS = {
-  helveticaRoundedBlack: 'fonts/helvetica-rounded-black.ttf',
-  chaparralProBold: 'fonts/chaparral-pro-bold.ttf',
-  myriadPro: 'fonts/myriad-pro.ttf',
-} as const;
-
-export type OriginalFontName = keyof typeof ORIGINAL_FONTS;
 
 export function originalAssetUrl(relativePath: string): string {
   const base = import.meta.env.BASE_URL || './';

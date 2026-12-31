@@ -1,6 +1,5 @@
 /**
- * Deterministic RNG matching the original game's GeneradorDeNumerosAleatorios
- * (Park–Miller LCG). See docs/ORIGINAL_SPEC.md §13.
+ * Deterministic Park-Miller linear congruential generator. See docs/GAME_SPEC.md.
  */
 
 const MULTIPLIER = 16807;
@@ -18,19 +17,19 @@ export class ParkMillerRng implements RngLike {
 
   constructor(seed: number = -1) {
     if (seed === 0) {
-      throw new Error('La semilla no puede ser 0');
+      throw new Error('Seed cannot be 0');
     }
     this.state = seed === -1 ? 1 + (Date.now() % 65534) : seed >>> 0;
   }
 
-  /** Current raw seed value (mirrors `semilla` in the original). */
+  /** Current raw seed value. */
   get seed(): number {
     return this.state;
   }
 
   set seed(value: number) {
     if (value === 0) {
-      throw new Error('La semilla no puede ser 0');
+      throw new Error('Seed cannot be 0');
     }
     this.state = value >>> 0;
   }
@@ -45,7 +44,7 @@ export class ParkMillerRng implements RngLike {
   }
 
   /**
-   * Mirrors the original's quirky rounding range:
+   * Quirky rounding range:
    * min -= 0.4999; max += 0.4999; round(min + (max - min) * nextDouble()).
    */
   nextIntRange(min: number, max: number): number {
