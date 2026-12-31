@@ -95,7 +95,7 @@ Bonus words convert into library books (max 6 concurrent, including flights stil
 
 ## Presentation & QoL
 
-- Modern vector backgrounds, glass/brass frame, HUD cards, LIMIT sign, word cards, keycaps, overlays, and generated classic-style sprite/audio assets.
+- Modern vector backgrounds, glass/brass frame, HUD cards, LIMIT sign, word cards, keycaps, overlays, Gemini-generated state-based character poses with code-driven motion, procedural gameplay sprites, and synthesized audio.
 - QoL: local best score/level and lifetime stats, volume sliders, reduced motion, high contrast, How to Play overlay, pause menu, retry, auto-pause, fullscreen.
 - `#game-status` exposes phase/overlay/score/streak/books/active words and related attributes for accessibility and end-to-end tests.
 
@@ -103,7 +103,8 @@ Bonus words convert into library books (max 6 concurrent, including flights stil
 
 All runtime assets are generated from original code in this repository:
 
-- Sprites: `scripts/generate-clean-sprites.py` → `public/assets/classic/sprites/sheets/` (2× supersampled, palette-quantized sheets, max 4096px).
+- Character art: `scripts/process-character-poses.py` → `public/assets/classic/character/poses.png` (7 state poses from original Gemini-generated source JPEGs in `scripts/clean-assets/character-poses/`, chroma-keyed and aligned to a 235×198 logical frame).
+- Sprites: `scripts/generate-clean-sprites.py` → `public/assets/classic/sprites/sheets/` (11 sheets for hands/desk/typewriter/towers/indicators/effects; 2× supersampled, palette-quantized, max 4096px).
 - Audio: `scripts/generate-clean-audio.py` → `public/assets/classic/sounds/` (37 synthesized WAV cues: 7 music loops + 30 sound effects).
 - Texts/dictionary: `scripts/generate-clean-data.py` → `public/assets/classic/data/` (English UI strings + open-licensed word list).
 - Modern backgrounds: `scripts/generate-modern-assets.mjs` → `public/assets/modern/`.

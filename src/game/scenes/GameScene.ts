@@ -251,7 +251,7 @@ export class GameScene extends Phaser.Scene {
       )
       .setOrigin(0, 0)
       .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
-      .setDepth(1);
+      .setDepth(2);
 
     const typewriter = ORIGINAL_SPRITE_FRAMES['world.typewriter'];
     const typewriterTexture = originalSpriteTexture('world.typewriter');
@@ -264,7 +264,7 @@ export class GameScene extends Phaser.Scene {
       )
       .setOrigin(0, 0)
       .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
-      .setDepth(1);
+      .setDepth(2);
 
     this.characterView = new CharacterView(this);
   }

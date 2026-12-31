@@ -2,6 +2,9 @@ import type Phaser from 'phaser';
 
 import { STAGE } from '../config/constants';
 import {
+  CHARACTER_POSE_PIXEL_SCALE,
+  CHARACTER_POSE_SHEET,
+  characterPoseSheetKey,
   MODERN_ASSETS,
   modernAssetKey,
   type ModernAssetName,
@@ -52,6 +55,9 @@ export function preloadMenuAssets(scene: Phaser.Scene): void {
  * yet (i.e. the first Play click after boot). Used to show a loading card.
  */
 export function needsGameAssetLoad(scene: Phaser.Scene): boolean {
+  if (!scene.textures.exists(characterPoseSheetKey())) {
+    return true;
+  }
   for (const name of Object.keys(ORIGINAL_SPRITE_SHEETS) as OriginalSpriteSheetName[]) {
     if (!scene.textures.exists(originalSpriteSheetKey(name))) {
       return true;
@@ -76,6 +82,14 @@ export function needsGameAssetLoad(scene: Phaser.Scene): boolean {
  * loaded on GameScene entry; already-cached items are skipped on scene restarts.
  */
 export function preloadGameAssets(scene: Phaser.Scene): void {
+  const poseKey = characterPoseSheetKey();
+  if (!scene.textures.exists(poseKey)) {
+    scene.load.spritesheet(poseKey, originalAssetUrl(CHARACTER_POSE_SHEET.file), {
+      frameWidth: CHARACTER_POSE_SHEET.frameWidth * CHARACTER_POSE_PIXEL_SCALE,
+      frameHeight: CHARACTER_POSE_SHEET.frameHeight * CHARACTER_POSE_PIXEL_SCALE,
+    });
+  }
+
   for (const name of Object.keys(ORIGINAL_SPRITE_SHEETS) as OriginalSpriteSheetName[]) {
     const key = originalSpriteSheetKey(name);
     if (scene.textures.exists(key)) {

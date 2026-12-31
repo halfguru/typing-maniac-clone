@@ -1,12 +1,16 @@
 import type Phaser from 'phaser';
 
 import {
+  CHARACTER_POSE_DISPLAY_SCALE,
+  type CharacterPoseName,
+  characterPoseTexture,
   ORIGINAL_SPRITE_DISPLAY_SCALE,
   ORIGINAL_SPRITE_FRAMES,
   type OriginalSpriteName,
   originalSpriteTexture,
 } from '../assets/manifest';
 import { STAGE, WORLD } from '../config/constants';
+import { isReducedMotion } from '../core/displaySettings';
 import { COLORS, FONTS, hdTextStyle } from './theme';
 
 const ANIMATION_FRAME_MS = 1000 / 30;
@@ -17,18 +21,16 @@ const TYPEWRITER_KEY_SPACING = 27;
 const TYPEWRITER_KEY_SIZE = 24;
 const ACTIVE_LETTER_COLOR = '#fff2d4';
 
+// Logical placement of the 235x198 character frame in stage coordinates.
+const CHARACTER_ANCHOR_X = -119.14;
+const CHARACTER_ANCHOR_Y = -77;
+const BLINK_INTERVAL_MS = 3400;
+const BLINK_DURATION_MS = 150;
+const LOSS_BEND_DURATION_MS = 1000;
+const LOSS_THROW_DURATION_MS = 1600;
+
 export type CharacterAnimationState = 'normal' | 'relaxed' | 'angry' | 'celebrate';
 export type HandIdleMode = 'left' | 'right' | 'singleRight' | 'singleLeft';
-
-const CHARACTER_ANIMS: Record<
-  CharacterAnimationState,
-  { group: string; from: number; to: number }
-> = {
-  normal: { group: 'characterNormal', from: 1, to: 19 },
-  relaxed: { group: 'characterRelaxed', from: 214, to: 255 },
-  angry: { group: 'characterAngry', from: 256, to: 271 },
-  celebrate: { group: 'characterCelebrate', from: 162, to: 212 },
-};
 
 const HAND_ANIMS: Record<
   HandIdleMode | 'enter' | 'singleEnter',
@@ -42,26 +44,40 @@ const HAND_ANIMS: Record<
   singleEnter: { group: 'handSingleEnter', from: 40, to: 53 },
 };
 
-interface CharacterFrameStep {
-  readonly group: string;
-  readonly from: number;
-  readonly to: number;
-  readonly onStart?: () => void;
+const CHARACTER_POSE_BY_STATE: Record<CharacterAnimationState, CharacterPoseName> = {
+  normal: 'neutral',
+  relaxed: 'relaxed',
+  angry: 'angry',
+  celebrate: 'celebrate',
+};
+
+interface MotionConfig {
+  readonly x?: number;
+  readonly y?: number;
+  readonly duration: number;
+  readonly yoyo?: boolean;
+  readonly repeat?: number;
+  readonly ease: string;
 }
 
 /**
- * Phaser view for the character, hands, active-word keycaps/letters, and
- * character/hand/loss animations. Keeps GameScene focused on game flow.
+ * Phaser view for the character poses, hands, active-word keycaps/letters, and
+ * code-driven motion/blink/loss animations. Keeps GameScene focused on flow.
  */
 export class CharacterView {
   private readonly scene: Phaser.Scene;
   private readonly character: Phaser.GameObjects.Image;
+  private readonly characterBaseX: number;
+  private readonly characterBaseY: number;
   private readonly hands: Phaser.GameObjects.Image;
   private readonly activeKeys: Phaser.GameObjects.Graphics;
   private readonly activeLetters: Phaser.GameObjects.Text[] = [];
 
   private characterState: CharacterAnimationState | null = null;
-  private characterTimer?: Phaser.Time.TimerEvent;
+  private currentPose: CharacterPoseName = 'neutral';
+  private motionTween?: Phaser.Tweens.Tween;
+  private blinkTimer?: Phaser.Time.TimerEvent;
+
   private handIdle: HandIdleMode = 'left';
   private handTimer?: Phaser.Time.TimerEvent;
   private flashTimer?: Phaser.Time.TimerEvent;
@@ -69,18 +85,19 @@ export class CharacterView {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
 
-    const character = ORIGINAL_SPRITE_FRAMES['characterNormal.1'];
-    const characterTexture = originalSpriteTexture('characterNormal.1');
+    const poseTexture = characterPoseTexture('neutral');
     this.character = scene.add
       .image(
-        STAGE.holderX + WORLD.playerX + character.offsetX,
-        STAGE.holderY + WORLD.playerY + character.offsetY,
-        characterTexture.key,
-        characterTexture.frame,
+        STAGE.holderX + WORLD.playerX + CHARACTER_ANCHOR_X,
+        STAGE.holderY + WORLD.playerY + CHARACTER_ANCHOR_Y,
+        poseTexture.key,
+        poseTexture.frame,
       )
       .setOrigin(0, 0)
-      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
-      .setDepth(2);
+      .setScale(CHARACTER_POSE_DISPLAY_SCALE)
+      .setDepth(1);
+    this.characterBaseX = this.character.x;
+    this.characterBaseY = this.character.y;
 
     const hands = ORIGINAL_SPRITE_FRAMES['handLeft.1'];
     const handsTexture = originalSpriteTexture('handLeft.1');
@@ -125,26 +142,52 @@ export class CharacterView {
       return;
     }
     this.characterState = state;
-    this.characterTimer?.remove(false);
-    this.characterTimer = undefined;
+    this.stopMotion();
+    this.stopBlink();
+    this.setPose(CHARACTER_POSE_BY_STATE[state]);
 
-    const anim = CHARACTER_ANIMS[state];
-    let frame = anim.from;
-    this.setCharacterFrame(anim.group, frame);
-    this.characterTimer = this.scene.time.addEvent({
-      delay: ANIMATION_FRAME_MS,
-      loop: true,
-      callback: () => {
-        if (!this.character.active) {
-          return;
-        }
-        frame += 1;
-        if (frame > anim.to) {
-          frame = anim.from;
-        }
-        this.setCharacterFrame(anim.group, frame);
-      },
-    });
+    if (isReducedMotion()) {
+      return;
+    }
+    switch (state) {
+      case 'normal':
+        this.startMotion({
+          y: this.characterBaseY - 1.5,
+          duration: 1200,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+        this.scheduleBlink();
+        break;
+      case 'relaxed':
+        this.startMotion({
+          y: this.characterBaseY - 1,
+          duration: 1800,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+        break;
+      case 'angry':
+        this.startMotion({
+          x: this.characterBaseX + 1.5,
+          duration: 70,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+        break;
+      case 'celebrate':
+        this.startMotion({
+          y: this.characterBaseY - 9,
+          duration: 300,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Quad.easeOut',
+        });
+        break;
+    }
   }
 
   setIdleHand(mode: HandIdleMode): void {
@@ -230,90 +273,105 @@ export class CharacterView {
   }
 
   /**
-   * Plays one of the original loss animations and returns its duration in ms.
-   * Variant 0 = bend-down loss; variant 1 = paper-throw loss.
+   * Plays a loss pose with simple motion and returns its duration in ms.
+   * Variant 0 = bend-down/sad pose; variant 1 = paper-throw pose.
    */
   playLossAnimation(variant: number, onSound: (cue: string) => void): number {
+    this.characterState = null;
+    this.stopMotion();
+    this.stopBlink();
+    this.setPose('neutral');
     if (variant === 0) {
-      this.playFrameSequence([
-        {
-          group: 'characterLoseBend',
-          from: 20,
-          to: 50,
-          onStart: () => onSound('loss_bend'),
-        },
-      ]);
-      return (50 - 20) * ANIMATION_FRAME_MS;
+      this.setPose('loseBend');
+      onSound('loss_bend');
+      if (!isReducedMotion()) {
+        this.motionTween = this.scene.tweens.add({
+          targets: this.character,
+          y: this.characterBaseY + 10,
+          duration: 700,
+          ease: 'Quad.easeIn',
+        });
+      }
+      return LOSS_BEND_DURATION_MS;
     }
-    this.playFrameSequence([
-      { group: 'characterLoseThrow', from: 272, to: 296 },
-      {
-        group: 'characterLoseThrowPapers',
-        from: 297,
-        to: 322,
-        onStart: () => onSound('loss_throw'),
-      },
-    ]);
-    return (296 - 272 + (322 - 297)) * ANIMATION_FRAME_MS;
+    this.setPose('loseThrow');
+    onSound('loss_throw');
+    if (!isReducedMotion()) {
+      this.motionTween = this.scene.tweens.add({
+        targets: this.character,
+        y: this.characterBaseY + 4,
+        duration: 420,
+        yoyo: true,
+        ease: 'Quad.easeOut',
+      });
+    }
+    return LOSS_THROW_DURATION_MS;
   }
 
   destroy(): void {
-    this.characterTimer?.remove(false);
-    this.characterTimer = undefined;
+    this.stopMotion();
+    this.stopBlink();
     this.stopHandTimer();
     this.flashTimer?.remove(false);
     this.flashTimer = undefined;
   }
 
-  private playFrameSequence(steps: readonly CharacterFrameStep[]): void {
-    this.characterTimer?.remove(false);
-    this.characterTimer = undefined;
-    let stepIndex = 0;
-
-    const runStep = (): void => {
-      if (!this.character.active) {
-        return;
-      }
-      const step = steps[stepIndex];
-      if (!step) {
-        return;
-      }
-      step.onStart?.();
-      let frame = step.from;
-      this.setCharacterFrame(step.group, frame);
-      if (step.to <= step.from) {
-        stepIndex += 1;
-        runStep();
-        return;
-      }
-      const ticks = step.to - step.from;
-      this.characterTimer = this.scene.time.addEvent({
-        delay: ANIMATION_FRAME_MS,
-        repeat: ticks - 1,
-        callback: () => {
-          if (!this.character.active) {
-            return;
-          }
-          frame += 1;
-          this.setCharacterFrame(step.group, frame);
-          if (frame >= step.to) {
-            stepIndex += 1;
-            if (stepIndex < steps.length) {
-              runStep();
-            }
-          }
-        },
-      });
-    };
-    runStep();
-  }
-
-  private setCharacterFrame(group: string, frame: number): void {
-    const key = `${group}.${frame}` as OriginalSpriteName;
-    const texture = originalSpriteTexture(key);
+  private setPose(name: CharacterPoseName): void {
+    if (this.currentPose === name) {
+      return;
+    }
+    this.currentPose = name;
+    const texture = characterPoseTexture(name);
     if (this.scene.textures.exists(texture.key)) {
       this.character.setTexture(texture.key, texture.frame);
     }
+  }
+
+  private startMotion(config: MotionConfig): void {
+    const targets: Partial<Record<'x' | 'y', number>> = {};
+    if (config.x !== undefined) {
+      targets.x = config.x;
+    }
+    if (config.y !== undefined) {
+      targets.y = config.y;
+    }
+    this.motionTween = this.scene.tweens.add({
+      targets: this.character,
+      ...targets,
+      duration: config.duration,
+      yoyo: config.yoyo ?? false,
+      repeat: config.repeat ?? 0,
+      ease: config.ease,
+    });
+  }
+
+  private stopMotion(): void {
+    this.motionTween?.stop();
+    this.motionTween?.remove();
+    this.motionTween = undefined;
+    this.character.setPosition(this.characterBaseX, this.characterBaseY).setAngle(0);
+  }
+
+  private scheduleBlink(): void {
+    this.blinkTimer?.remove(false);
+    this.blinkTimer = this.scene.time.delayedCall(BLINK_INTERVAL_MS, () => {
+      if (this.characterState !== 'normal' || !this.character.active) {
+        return;
+      }
+      this.setPose('blink');
+      this.blinkTimer = this.scene.time.delayedCall(BLINK_DURATION_MS, () => {
+        if (this.characterState !== 'normal' || !this.character.active) {
+          return;
+        }
+        this.setPose('neutral');
+        this.scheduleBlink();
+      });
+    });
+  }
+
+  private stopBlink(): void {
+    this.blinkTimer?.remove(false);
+    this.blinkTimer = undefined;
   }
 
   private stopHandTimer(): void {

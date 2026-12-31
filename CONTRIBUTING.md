@@ -32,6 +32,7 @@ npm run assets       # data + sprites + audio
 
 - `scripts/generate-clean-data.py` — English UI strings + open-licensed word dictionary (fetches `dwyl/english-words` unless `--wordlist` is passed)
 - `scripts/generate-clean-sprites.py` — procedural 2x spritesheets from `scripts/clean-assets/sprite-layout.json`
+- `scripts/process-character-poses.py` — chroma-keys/aligns the 7 character pose source JPEGs in `scripts/clean-assets/character-poses/`
 - `scripts/generate-clean-audio.py` — synthesized WAV music/SFX (`--check` validates output)
 
 Change the generators or their specs rather than editing generated files by hand. Runtime sprites are drawn at `ORIGINAL_SPRITE_DISPLAY_SCALE` (0.5) because sheets are packed at 2x.

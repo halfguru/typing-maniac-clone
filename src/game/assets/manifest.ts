@@ -4,6 +4,13 @@
  */
 
 import {
+  CHARACTER_POSE_PIXEL_SCALE,
+  CHARACTER_POSE_SHEET,
+  CHARACTER_POSES,
+  type CharacterPoseName,
+  type CharacterPoseSheet,
+} from './generated/characterPoses.generated';
+import {
   ORIGINAL_SOUNDS,
   type OriginalSoundAsset,
   type OriginalSoundKind,
@@ -19,11 +26,15 @@ import {
 } from './generated/originalSprites.generated';
 
 export {
+  CHARACTER_POSE_PIXEL_SCALE,
+  CHARACTER_POSE_SHEET,
+  CHARACTER_POSES,
   ORIGINAL_SOUNDS,
   ORIGINAL_SPRITE_FRAMES,
   ORIGINAL_SPRITE_PIXEL_SCALE,
   ORIGINAL_SPRITE_SHEETS,
 };
+export type { CharacterPoseName, CharacterPoseSheet };
 
 /** Spritesheets are packed at 2x for the HD backing canvas; draw frames at 0.5 scale. */
 export const ORIGINAL_SPRITE_DISPLAY_SCALE = 1 / ORIGINAL_SPRITE_PIXEL_SCALE;
@@ -79,4 +90,14 @@ export function originalSpriteSheetKey(sheet: OriginalSpriteSheetName): string {
 export function originalSpriteTexture(name: OriginalSpriteName): { key: string; frame: number } {
   const meta = ORIGINAL_SPRITE_FRAMES[name];
   return { key: originalSpriteSheetKey(meta.sheet), frame: meta.frame };
+}
+
+export const CHARACTER_POSE_DISPLAY_SCALE = 1 / CHARACTER_POSE_PIXEL_SCALE;
+
+export function characterPoseSheetKey(): string {
+  return 'classic/character/poses';
+}
+
+export function characterPoseTexture(name: CharacterPoseName): { key: string; frame: number } {
+  return { key: characterPoseSheetKey(), frame: CHARACTER_POSES[name].frame };
 }

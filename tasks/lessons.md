@@ -27,3 +27,4 @@
 - In a typing game, never bind a letter key as a global gameplay shortcut: binding `P` to pause broke typing words like `PITS`. Use `Esc` plus a chrome button for pause; letters stay reserved for input even when paused overlays exist.
 - Clickable Phaser sliders need pointer world coordinates via `cameras.main.getWorldPoint(pointer.x, pointer.y)` because the camera is zoomed 2x; pair pointermove with pointerup/pointercancel cleanup and remove scene input listeners in `destroy()`.
 - Reduced-motion/high-contrast settings should refresh live objects (`Hud`, `BookTag`, `FallingWord`) and be honored by overlays (`LevelCompleteOverlay.skip()`, `GameOverOverlay` no-bounce, `PressEnterPrompt` no pulse).
+- AI-generated character art works best as a few consistently-framed key poses animated in code (blink/bob/shake/bounce) rather than frame-by-frame sprites; keep a shared framing contract and chroma-key flat magenta with despill.
