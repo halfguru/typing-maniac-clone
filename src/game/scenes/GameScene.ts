@@ -686,6 +686,7 @@ export class GameScene extends Phaser.Scene {
     this.typedLetters.push(letter);
     this.applyPrefix();
     this.characterView.updateActiveDisplay(this.typedLetters);
+    this.characterView.tapLetter(letter);
   }
 
   private deleteLetter(): void {
@@ -696,6 +697,7 @@ export class GameScene extends Phaser.Scene {
     this.typedLetters.pop();
     this.applyPrefix();
     this.characterView.updateActiveDisplay(this.typedLetters);
+    this.characterView.tapDelete();
   }
 
   private submitTypedWord(): void {
@@ -704,6 +706,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.audio.playSfx('submit', 0.75);
+    this.characterView.tapSubmit();
 
     const book = this.books.find((candidate) => candidate.word === typed);
     if (book) {

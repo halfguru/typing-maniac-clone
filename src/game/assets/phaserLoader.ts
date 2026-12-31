@@ -5,6 +5,9 @@ import {
   CHARACTER_POSE_PIXEL_SCALE,
   CHARACTER_POSE_SHEET,
   characterPoseSheetKey,
+  HANDS_PIXEL_SCALE,
+  HANDS_SHEET,
+  handsSheetKey,
   MODERN_ASSETS,
   modernAssetKey,
   type ModernAssetName,
@@ -61,6 +64,9 @@ export function needsGameAssetLoad(scene: Phaser.Scene): boolean {
   if (!scene.textures.exists(characterPoseSheetKey())) {
     return true;
   }
+  if (!scene.textures.exists(handsSheetKey())) {
+    return true;
+  }
   for (const name of Object.keys(SCENE_PROPS) as ScenePropName[]) {
     if (!scene.textures.exists(scenePropKey(name))) {
       return true;
@@ -95,6 +101,13 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
     scene.load.spritesheet(poseKey, originalAssetUrl(CHARACTER_POSE_SHEET.file), {
       frameWidth: CHARACTER_POSE_SHEET.frameWidth * CHARACTER_POSE_PIXEL_SCALE,
       frameHeight: CHARACTER_POSE_SHEET.frameHeight * CHARACTER_POSE_PIXEL_SCALE,
+    });
+  }
+  const handKey = handsSheetKey();
+  if (!scene.textures.exists(handKey)) {
+    scene.load.spritesheet(handKey, originalAssetUrl(HANDS_SHEET.file), {
+      frameWidth: HANDS_SHEET.frameWidth * HANDS_PIXEL_SCALE,
+      frameHeight: HANDS_SHEET.frameHeight * HANDS_PIXEL_SCALE,
     });
   }
 

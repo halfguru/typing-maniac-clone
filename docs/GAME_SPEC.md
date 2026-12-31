@@ -105,6 +105,7 @@ All runtime assets are generated from original code in this repository:
 
 - Character art: `scripts/process-character-poses.py` → `public/assets/classic/character/poses.png` (7 state poses from original Gemini-generated source JPEGs in `scripts/clean-assets/character-poses/`, chroma-keyed and aligned to a 235×198 logical frame).
 - Scene props: `scripts/process-scene-props.py` → `public/assets/classic/props/` (desk 145×84, typewriter 80×52 logical from Gemini-generated source art in `scripts/clean-assets/scene-props/`).
+- Hands: `scripts/process-hands.py` → `public/assets/classic/character/hands.png` (left/right 30×32 logical frames from Gemini-generated source art in `scripts/clean-assets/hands/`).
 - Sprites: `scripts/generate-clean-sprites.py` → `public/assets/classic/sprites/sheets/` (8 sheets for towers/indicators/effects; 2× supersampled, palette-quantized, max 4096px).
 - Audio: `scripts/generate-clean-audio.py` → `public/assets/classic/sounds/` (37 synthesized WAV cues: 7 music loops + 30 sound effects).
 - Texts/dictionary: `scripts/generate-clean-data.py` → `public/assets/classic/data/` (English UI strings + open-licensed word list).

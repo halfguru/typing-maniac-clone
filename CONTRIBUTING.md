@@ -34,6 +34,7 @@ npm run assets       # data + sprites + audio
 - `scripts/generate-clean-sprites.py` — procedural tower/indicator/effect 2x spritesheets from `scripts/clean-assets/sprite-layout.json`
 - `scripts/process-character-poses.py` — chroma-keys/aligns the 7 character pose source JPEGs in `scripts/clean-assets/character-poses/`
 - `scripts/process-scene-props.py` — chroma-keys/aligns the desk/typewriter source art in `scripts/clean-assets/scene-props/`
+- `scripts/process-hands.py` — chroma-keys/splits the left/right typing hand source in `scripts/clean-assets/hands/`
 - `scripts/generate-clean-audio.py` — synthesized WAV music/SFX (`--check` validates output)
 
 Change the generators or their specs rather than editing generated files by hand. Runtime sprites are drawn at `ORIGINAL_SPRITE_DISPLAY_SCALE` (0.5) because sheets are packed at 2x.

@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added original Gemini-generated character pose art (neutral, blink, relaxed, angry, celebrate, loss poses) processed into a chroma-keyed 2x pose sheet; `CharacterView` now uses state poses with code-driven blink/bob/shake/bounce/loss motion, while hands/desk/typewriter/effects stay procedural
 - Replaced the procedural desk/typewriter with original Gemini-generated prop art processed into chroma-keyed 2x PNGs (`scripts/process-scene-props.py`, `sceneProps.generated.ts`); adjusted prop frames/offsets and hand position to fit the new typewriter
 - Removed the old procedural desk/typewriter/character frames from the sprite layout (now 9 sheets, 399 frames)
-- Removed the crude procedural hand sprites and 48-frame hand animations from the scene (keycap display and character motion still give typing feedback); sprite layout is now 8 sheets, 351 frames
+- Replaced the crude procedural hand sprites and 48-frame hand animations with an original Gemini-generated left/right hand pair (`scripts/process-hands.py`, `hands.generated.ts`) and code-driven tap dips keyed to letter/submit/delete; sprite layout is now 8 sheets, 351 frames
 - Removed bundled commercial fonts; switched to system font stacks (no font files shipped)
 - Removed reference asset-extraction scripts; clean assets are reproducible with `npm run assets` (Python 3 + Pillow) without local reference files
 - Translated all runtime data keys, word-type identifiers, comments, docs, and UI wording to English; removed Spanish accented input mappings
