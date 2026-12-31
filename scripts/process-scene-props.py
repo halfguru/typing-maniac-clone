@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Processes the original Gemini-generated desk and typewriter art.
+
+Source images live in scripts/clean-assets/scene-props/ (original artwork
+generated for this project with Google Gemini image generation/editing from
+text prompts; no third-party or reference-game art was used). This script:
+
+  1. Chroma-keys the flat magenta background (#FF00FF) with soft edges and
+     edge despill against the key color.
+  2. Scales/crops each prop into its logical gameplay frame (2x output):
+       desk       145x84 logical, offset (0, 0)
+       typewriter  96x64 logical, offset (-46, -40)
+  3. Writes the transparent PNGs under public/assets/classic/props/ and the
+     typed manifest src/game/assets/generated/sceneProps.generated.ts.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageFilter
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE_DIR = ROOT / "scripts" / "clean-assets" / "scene-props"
+OUT_DIR = ROOT / "public" / "assets" / "classic" / "props"
+MANIFEST = ROOT / "src" / "game" / "assets" / "generated" / "sceneProps.generated.ts"
+
+PIXEL_SCALE = 2
+KEY_COLOR = (252, 2, 252)
+ALPHA_LOW = 50
+ALPHA_HIGH = 175
+
+# name, source, logical frame size, fit target inside frame (logical), paste position (logical), offsets
+PROPS = [
+    {
+        "name": "desk",
+        "source": "desk.webp",
+        "frame_width": 145,
+        "frame_height": 84,
+        "fit_width": 142,
+        "fit_height": 84,
+        "place_x": 1.5,
+        "place_y": 8,
+        "offset_x": 0,
+        "offset_y": 0,
+    },
+    {
+        "name": "typewriter",
+        "source": "typewriter.jpeg",
+        "frame_width": 80,
+        "frame_height": 52,
+        "fit_width": 68,
+        "fit_height": 51,
+        "place_x": 6,
+        "place_y": 1,
+        "offset_x": -38,
+        "offset_y": 5,
+    },
+]
+
+
+def alpha_lut() -> list[int]:
+    table = []
+    for value in range(256):
+        if value <= ALPHA_LOW:
+            table.append(255)
+        elif value >= ALPHA_HIGH:
+            table.append(0)
+        else:
+            span = ALPHA_HIGH - ALPHA_LOW
+            table.append(int(round(255 * (ALPHA_HIGH - value) / span)))
+    return table
+
+
+def chroma_key(image: Image.Image) -> Image.Image:
+    rgb = image.convert("RGB")
+    red, green, blue = rgb.split()
+    magentaness = ImageChops.subtract(ImageChops.darker(red, blue), green)
+    alpha = magentaness.point(alpha_lut())
+    alpha = alpha.filter(ImageFilter.MedianFilter(3))
+
+    out = rgb.convert("RGBA")
+    pixels = out.load()
+    alpha_pixels = alpha.load()
+    width, height = out.size
+    kr, kg, kb = KEY_COLOR
+    for y in range(height):
+        for x in range(width):
+            a = alpha_pixels[x, y]
+            if a == 0:
+                pixels[x, y] = (0, 0, 0, 0)
+                continue
+            r, g, b, _ = pixels[x, y]
+            if a < 255:
+                opacity = a / 255.0
+                if opacity < 0.08:
+                    pixels[x, y] = (0, 0, 0, 0)
+                    continue
+                r = int(max(0, min(255, (r - (1.0 - opacity) * kr) / opacity)))
+                g = int(max(0, min(255, (g - (1.0 - opacity) * kg) / opacity)))
+                b = int(max(0, min(255, (b - (1.0 - opacity) * kb) / opacity)))
+            pixels[x, y] = (r, g, b, a)
+    return out
+
+
+def render_prop(spec: dict) -> Image.Image:
+    keyed = chroma_key(Image.open(SOURCE_DIR / spec["source"]))
+    bbox = keyed.getbbox()
+    if bbox is None:
+        raise SystemExit(f"No foreground found in {spec['source']}")
+    cropped = keyed.crop(bbox)
+
+    frame_w = spec["frame_width"] * PIXEL_SCALE
+    frame_h = spec["frame_height"] * PIXEL_SCALE
+    max_w = spec["fit_width"] * PIXEL_SCALE
+    max_h = spec["fit_height"] * PIXEL_SCALE
+    scale = min(max_w / cropped.width, max_h / cropped.height)
+    target_w = max(1, int(round(cropped.width * scale)))
+    target_h = max(1, int(round(cropped.height * scale)))
+    resized = cropped.resize((target_w, target_h), Image.Resampling.LANCZOS)
+
+    frame = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
+    pos_x = int(round(spec["place_x"] * PIXEL_SCALE + (max_w - target_w) / 2))
+    pos_y = int(round(spec["place_y"] * PIXEL_SCALE + (max_h - target_h) / 2))
+    frame.alpha_composite(resized, (pos_x, pos_y))
+    return frame
+
+
+def main() -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for existing in OUT_DIR.iterdir():
+        if existing.is_file():
+            existing.unlink()
+
+    for spec in PROPS:
+        output = render_prop(spec)
+        path = OUT_DIR / f"{spec['name']}.png"
+        output.save(path, optimize=True)
+        print(
+            f"Processed {spec['name']} from {spec['source']} -> "
+            f"{path.relative_to(ROOT)} ({output.width}x{output.height}, "
+            f"{path.stat().st_size / 1024:.1f} KiB)"
+        )
+
+    lines = [
+        "// Auto-generated by scripts/process-scene-props.py. Do not edit manually.",
+        "",
+        f"export const SCENE_PROP_PIXEL_SCALE = {PIXEL_SCALE};",
+        "",
+        "export interface ScenePropAsset {",
+        "  readonly file: string;",
+        "  readonly width: number;",
+        "  readonly height: number;",
+        "  readonly offsetX: number;",
+        "  readonly offsetY: number;",
+        "}",
+        "",
+        "export const SCENE_PROPS = {",
+    ]
+    for spec in PROPS:
+        lines.append(
+            f'  {spec["name"]}: {{ file: "props/{spec["name"]}.png", width: {spec["frame_width"]}, height: {spec["frame_height"]}, offsetX: {spec["offset_x"]}, offsetY: {spec["offset_y"]} }},'
+        )
+    lines.extend(
+        [
+            "} as const satisfies Record<string, ScenePropAsset>;",
+            "",
+            "export type ScenePropName = keyof typeof SCENE_PROPS;",
+            "",
+        ]
+    )
+    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+    MANIFEST.write_text("\n".join(lines), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

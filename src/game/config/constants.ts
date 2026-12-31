@@ -1,0 +1,102 @@
+/**
+ * Core gameplay constants. Values mirror the reference game rules; see docs/GAME_SPEC.md.
+ */
+
+export const STAGE = {
+  width: 625,
+  height: 510,
+  fps: 30,
+  /** Internal HD render multiplier; logical coordinates stay at 625x510. */
+  renderScale: 2,
+  /** Position of the centered gameplay holder container in stage pixels. */
+  holderX: 314,
+  holderY: 260,
+} as const;
+
+/** Gameplay world coordinates are relative to the holder origin. */
+export const WORLD = {
+  spawnXMin: -145,
+  spawnXMax: 175,
+  spawnY: -250,
+  floorY: 200,
+  activeWordX: -2,
+  activeWordY: 220,
+  playerX: -4,
+  playerY: 34,
+  deskX: -74,
+  deskY: 119,
+  typewriterX: -4,
+  typewriterY: 104,
+  limitSignX: 152,
+  redFaceThresholdY: 120,
+  countdownX: 0,
+  countdownY: -100,
+} as const;
+
+export const ACTIVE_WORD = {
+  maxLetters: 10,
+  validLetters: [
+    'A',
+    'B',
+    'C',
+    'D',
+    'E',
+    'F',
+    'G',
+    'H',
+    'I',
+    'J',
+    'K',
+    'L',
+    'M',
+    'N',
+    'O',
+    'P',
+    'Q',
+    'R',
+    'S',
+    'T',
+    'U',
+    'V',
+    'W',
+    'X',
+    'Y',
+    'Z',
+  ],
+} as const;
+
+export const GAME_CONFIG = {
+  scorePerLetter: 10,
+  extraScorePerLetterInStreak: 2,
+  extraScorePerWordPerLevel: 2,
+  maxBonusBooks: 6,
+  freezeDurationMs: 8000,
+  slowDurationMs: 12000,
+  slowFactor: 2,
+  errorMinRemainingSeconds: 0.133,
+  firstBonusLevel: 2,
+  lastBonusLevel: 6,
+  magicWordEvery: 5,
+  defaultErrorSpeedFactor: 2,
+  blackWordErrorSpeedFactor: 12,
+  freezeWarningFactor: 0.7,
+  slowWarningFactor: 0.7,
+  redTintThresholdPercent: 50,
+  greenTintThresholdPercent: 75,
+} as const;
+
+/** Word-type unlock levels and weighted spawn percentages. */
+export const WORD_TYPE_WEIGHTS = {
+  NORMAL: { unlockLevel: 1, weight: 80 },
+  BLACK: { unlockLevel: 2, weight: 10 },
+  FIRE: { unlockLevel: 3, weight: 2 },
+  ICE: { unlockLevel: 4, weight: 3 },
+  SLOW: { unlockLevel: 5, weight: 3 },
+  WIND: { unlockLevel: 6, weight: 3 },
+} as const;
+
+/** Stack values that switch the streak indicator to IN A ROW. */
+export const IN_A_ROW_VALUES = [
+  10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650,
+  700, 750, 800, 850,
+] as const;

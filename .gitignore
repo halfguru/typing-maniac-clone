@@ -3,6 +3,9 @@ node_modules/
 
 # Build output
 dist/
+.vite/
+.cache/
+*.tsbuildinfo
 
 # IDE
 .idea/
@@ -21,9 +24,15 @@ npm-debug.log*
 
 # Environment
 .env
+.env.*
 .env.local
 
 # Test
 test-results/
 playwright-report/
+coverage/
+playwright/.cache/
 tests/screenshots/
+
+# Original game reference (SWF, decompiled source, extracted assets)
+reference/

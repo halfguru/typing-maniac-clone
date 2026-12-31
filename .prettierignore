@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+reference
+public/assets
+src/game/assets/generated
+package-lock.json
