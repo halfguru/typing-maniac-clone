@@ -31,7 +31,7 @@ npm run assets       # data + sprites + audio
 ```
 
 - `scripts/generate-clean-data.py` — English UI strings + open-licensed word dictionary (fetches `dwyl/english-words` unless `--wordlist` is passed)
-- `scripts/generate-clean-sprites.py` — procedural 2x spritesheets from `scripts/clean-assets/sprite-layout.json`
+- `scripts/generate-clean-sprites.py` — procedural tower/indicator/effect 2x spritesheets from `scripts/clean-assets/sprite-layout.json`
 - `scripts/process-character-poses.py` — chroma-keys/aligns the 7 character pose source JPEGs in `scripts/clean-assets/character-poses/`
 - `scripts/process-scene-props.py` — chroma-keys/aligns the desk/typewriter source art in `scripts/clean-assets/scene-props/`
 - `scripts/generate-clean-audio.py` — synthesized WAV music/SFX (`--check` validates output)

@@ -102,7 +102,7 @@ docs/GAME_SPEC.md             # English mechanics/constants/asset spec
 - Letter/typing keys stay reserved for gameplay: `Esc` and the chrome pause button pause; never bind a letter key (e.g. `P`) as a gameplay shortcut.
 - `PauseOverlay` actions (Resume/Restart/Settings/How to Play/Quit) are wired from `GameScene`; `SettingsPanel` and `HelpOverlay` are shared modal overlays used by both `MenuScene` and the paused `GameScene`. Reduced-motion skips big intros/pulses/wiggles; high contrast refreshes live via `Hud.refreshTheme()`, `BookTag.refreshTheme()`, and `FallingWord.refreshTheme()`.
 - Use system font stacks in `theme.ts`; do not bundle third-party font files.
-- Character art is state-based (7 poses: neutral, blink, relaxed, angry, celebrate, loseBend, loseThrow), not per-frame sheets; keep the shared source framing contract when regenerating character poses.
+- Character art is state-based (7 poses: neutral, blink, relaxed, angry, celebrate, loseBend, loseThrow), not per-frame sheets; keep the shared source framing contract when regenerating character poses. Hand sprites/animation were removed from the scene pending a clean hand illustration + code-driven tap motion.
 
 ## Assets & Clean-Room Generation
 
@@ -113,7 +113,7 @@ pip install pillow       # required by sprite generation
 npm run assets           # data + sprites + audio
 ```
 
-- `scripts/generate-clean-sprites.py` reads `scripts/clean-assets/sprite-layout.json`, draws hands/towers/indicators/effects procedurally with Pillow, writes 9 palette-quantized 2x sheets under `public/assets/classic/sprites/sheets/`, and rewrites `src/game/assets/generated/originalSprites.generated.ts`.
+- `scripts/generate-clean-sprites.py` reads `scripts/clean-assets/sprite-layout.json`, draws towers/indicators/effects procedurally with Pillow, writes 8 palette-quantized 2x sheets under `public/assets/classic/sprites/sheets/`, and rewrites `src/game/assets/generated/originalSprites.generated.ts`.
 - `scripts/generate-clean-audio.py` synthesizes 37 WAV cues (7 music loops + 30 SFX) with the Python standard library, writes `public/assets/classic/sounds/`, and rewrites `originalSounds.generated.ts`. Use `--check` to validate output.
 - `scripts/generate-clean-data.py` writes English UI JSON and filters the public-domain `dwyl/english-words` list (Unlicense, 4–10 letter lowercase words) into `public/assets/classic/data/dictionary.txt`. It fetches the list from GitHub unless `--wordlist <path>` is provided.
 - `scripts/process-character-poses.py` chroma-keys the 7 original character pose JPEGs in `scripts/clean-assets/character-poses/` (generated with Google Gemini image generation/editing from original prompts), aligns them to the 235x198 logical frame, writes `public/assets/classic/character/poses.png` + `characterPoses.generated.ts`. `CharacterView` uses these state poses with code-driven blink/bob/shake/bounce/loss motion; the desk/typewriter depth (2) sits in front of the character depth (1).

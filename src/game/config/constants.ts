@@ -23,8 +23,6 @@ export const WORLD = {
   activeWordY: 220,
   playerX: -4,
   playerY: 34,
-  handsX: -3,
-  handsY: 136,
   deskX: -74,
   deskY: 119,
   typewriterX: -4,
@@ -65,8 +63,6 @@ export const ACTIVE_WORD = {
     'Y',
     'Z',
   ],
-  leftHandKeys: ['Y', 'U', 'I', 'O', 'P', 'H', 'J', 'K', 'L', 'N', 'M', '7', '8', '9', '0'],
-  rightHandKeys: ['Q', 'W', 'E', 'R', 'T', 'A', 'S', 'D', 'F', 'G', 'Z', 'X', 'C', 'V', 'B'],
 } as const;
 
 export const GAME_CONFIG = {

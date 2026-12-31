@@ -459,48 +459,6 @@ def draw_paper_fly(key: str, w: int, h: int) -> Image.Image:
     return with_alpha(result, 1.0 - max(0.0, progress - 0.78) * 3.5)
 
 
-def draw_hands(key: str, w: int, h: int) -> Image.Image:
-    group = key.split(".")[0]
-    frame = int(key.split(".")[-1])
-    p = Painter(w, h)
-
-    def hand(cx: float, cy: float, tilt: float, sleeve_color: tuple[int, int, int, int], press: float = 0.0) -> None:
-        # Sleeve/cuff from below.
-        p.rrect(cx - 11, 4 + press, cx + 9, 23, 5, fill=sleeve_color, outline=INK, width=0.7)
-        p.rrect(cx - 9, 3 + press, cx + 7, 14, 4, fill=PAPER)
-        # Palm + tapping finger.
-        p.ellipse(cx - 1, 11 + press, 11, 7.5, fill=SKIN, outline=SKIN_SHADE, width=0.7)
-        p.rrect(cx - 9 + tilt, 2 + press, cx - 3 + tilt, 17 + press, 3.0, fill=SKIN, outline=SKIN_SHADE, width=0.6)
-        p.rrect(cx - 8 + tilt, 2 + press + press * 2, cx - 4 + tilt, 9 + press + press * 2, 1.5, fill=(252, 220, 190, 255))
-
-    if group == "handLeft":
-        t = (frame - 1) / 5.0
-        hand(34, 10 + math.sin(t * math.pi * 2) * 0.8, -2, CORAL)
-    elif group == "handRight":
-        t = (frame - 8) / 5.0
-        hand(69, 10 + math.sin(t * math.pi * 2) * 0.8, 1, CORAL)
-    elif group == "handEnter":
-        t = (frame - 15) / 9.0
-        press = max(0.0, math.sin(t * math.pi)) * 2.5
-        hand(34, 10, -2, CORAL, press * 0.2)
-        hand(69, 10, 1, CORAL, press * 0.2)
-        p.rrect(49, 12 + press, 57, 22 + press, 3, fill=BRASS_LIGHT, outline=BRASS, width=0.6)
-    elif group == "handSingleRight":
-        t = (frame - 26) / 5.0
-        press = max(0.0, math.sin(t * math.pi)) * 2.8
-        hand(63, 9, 1, TEAL, press)
-    elif group == "handSingleLeft":
-        t = (frame - 33) / 5.0
-        press = max(0.0, math.sin(t * math.pi)) * 2.8
-        hand(40, 9, -2, TEAL, press)
-    else:  # handSingleEnter
-        t = (frame - 40) / 13.0
-        press = max(0.0, math.sin(t * math.pi * 2)) * 3.0
-        hand(52, 8, 0, TEAL, press)
-        p.rrect(46, 13 + press, 58, 22 + press, 3, fill=BRASS_LIGHT, outline=BRASS, width=0.6)
-    return p.finish()
-
-
 def render_frame(key: str, width: int, height: int) -> Image.Image:
     group = key.split(".")[0]
     if group in {"towerGood", "towerBad"}:
@@ -517,8 +475,6 @@ def render_frame(key: str, width: int, height: int) -> Image.Image:
         return draw_thaw_effect(key, width, height)
     if group == "paperFly":
         return draw_paper_fly(key, width, height)
-    if group in {"handLeft", "handRight", "handEnter", "handSingleRight", "handSingleLeft", "handSingleEnter"}:
-        return draw_hands(key, width, height)
     raise ValueError(f"Unknown sprite group for {key}")
 
 

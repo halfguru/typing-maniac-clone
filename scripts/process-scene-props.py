@@ -54,7 +54,7 @@ PROPS = [
         "place_x": 6,
         "place_y": 1,
         "offset_x": -38,
-        "offset_y": -16,
+        "offset_y": 5,
     },
 ]
 

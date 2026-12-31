@@ -4,16 +4,11 @@ import {
   CHARACTER_POSE_DISPLAY_SCALE,
   type CharacterPoseName,
   characterPoseTexture,
-  ORIGINAL_SPRITE_DISPLAY_SCALE,
-  ORIGINAL_SPRITE_FRAMES,
-  type OriginalSpriteName,
-  originalSpriteTexture,
 } from '../assets/manifest';
 import { STAGE, WORLD } from '../config/constants';
 import { isReducedMotion } from '../core/displaySettings';
 import { COLORS, FONTS, hdTextStyle } from './theme';
 
-const ANIMATION_FRAME_MS = 1000 / 30;
 const TYPEWRITER_KEY_CENTER_X = STAGE.holderX + WORLD.activeWordX - 0.5;
 const TYPEWRITER_KEY_BASE_Y = STAGE.holderY + WORLD.activeWordY - 1.3;
 const TYPEWRITER_KEY_RAISED_Y = TYPEWRITER_KEY_BASE_Y - 7;
@@ -30,19 +25,6 @@ const LOSS_BEND_DURATION_MS = 1000;
 const LOSS_THROW_DURATION_MS = 1600;
 
 export type CharacterAnimationState = 'normal' | 'relaxed' | 'angry' | 'celebrate';
-export type HandIdleMode = 'left' | 'right' | 'singleRight' | 'singleLeft';
-
-const HAND_ANIMS: Record<
-  HandIdleMode | 'enter' | 'singleEnter',
-  { group: string; from: number; to: number }
-> = {
-  left: { group: 'handLeft', from: 1, to: 6 },
-  right: { group: 'handRight', from: 8, to: 13 },
-  singleRight: { group: 'handSingleRight', from: 26, to: 31 },
-  singleLeft: { group: 'handSingleLeft', from: 33, to: 38 },
-  enter: { group: 'handEnter', from: 15, to: 24 },
-  singleEnter: { group: 'handSingleEnter', from: 40, to: 53 },
-};
 
 const CHARACTER_POSE_BY_STATE: Record<CharacterAnimationState, CharacterPoseName> = {
   normal: 'neutral',
@@ -61,7 +43,7 @@ interface MotionConfig {
 }
 
 /**
- * Phaser view for the character poses, hands, active-word keycaps/letters, and
+ * Phaser view for the character poses, active-word keycaps/letters, and
  * code-driven motion/blink/loss animations. Keeps GameScene focused on flow.
  */
 export class CharacterView {
@@ -69,7 +51,6 @@ export class CharacterView {
   private readonly character: Phaser.GameObjects.Image;
   private readonly characterBaseX: number;
   private readonly characterBaseY: number;
-  private readonly hands: Phaser.GameObjects.Image;
   private readonly activeKeys: Phaser.GameObjects.Graphics;
   private readonly activeLetters: Phaser.GameObjects.Text[] = [];
 
@@ -77,9 +58,6 @@ export class CharacterView {
   private currentPose: CharacterPoseName = 'neutral';
   private motionTween?: Phaser.Tweens.Tween;
   private blinkTimer?: Phaser.Time.TimerEvent;
-
-  private handIdle: HandIdleMode = 'left';
-  private handTimer?: Phaser.Time.TimerEvent;
   private flashTimer?: Phaser.Time.TimerEvent;
 
   constructor(scene: Phaser.Scene) {
@@ -98,19 +76,6 @@ export class CharacterView {
       .setDepth(1);
     this.characterBaseX = this.character.x;
     this.characterBaseY = this.character.y;
-
-    const hands = ORIGINAL_SPRITE_FRAMES['handLeft.1'];
-    const handsTexture = originalSpriteTexture('handLeft.1');
-    this.hands = scene.add
-      .image(
-        STAGE.holderX + WORLD.handsX + hands.offsetX,
-        STAGE.holderY + WORLD.handsY + hands.offsetY,
-        handsTexture.key,
-        handsTexture.frame,
-      )
-      .setOrigin(0, 0)
-      .setScale(ORIGINAL_SPRITE_DISPLAY_SCALE)
-      .setDepth(3);
 
     this.activeKeys = scene.add.graphics().setDepth(20);
     for (let index = 0; index < 13; index += 1) {
@@ -134,7 +99,6 @@ export class CharacterView {
     }
 
     this.setState('normal');
-    this.setIdleHand('left');
   }
 
   setState(state: CharacterAnimationState): void {
@@ -188,43 +152,6 @@ export class CharacterView {
         });
         break;
     }
-  }
-
-  setIdleHand(mode: HandIdleMode): void {
-    this.stopHandTimer();
-    this.handIdle = mode;
-    const anim = HAND_ANIMS[mode];
-    this.setHandFrame(anim.group, anim.from);
-  }
-
-  hideHands(): void {
-    this.stopHandTimer();
-    this.hands.setVisible(false);
-  }
-
-  playHandAnimation(mode: keyof typeof HAND_ANIMS, idleAfter: HandIdleMode): void {
-    this.stopHandTimer();
-    this.handIdle = idleAfter;
-    const anim = HAND_ANIMS[mode];
-    let frame = anim.from;
-    this.setHandFrame(anim.group, frame);
-    this.handTimer = this.scene.time.addEvent({
-      delay: ANIMATION_FRAME_MS,
-      repeat: Math.max(0, anim.to - anim.from),
-      callback: () => {
-        if (!this.hands.active) {
-          return;
-        }
-        frame += 1;
-        if (frame > anim.to) {
-          const rest = HAND_ANIMS[this.handIdle];
-          this.setHandFrame(rest.group, rest.from);
-          this.stopHandTimer();
-          return;
-        }
-        this.setHandFrame(anim.group, frame);
-      },
-    });
   }
 
   updateMood(relaxed: boolean, close: boolean): void {
@@ -311,7 +238,6 @@ export class CharacterView {
   destroy(): void {
     this.stopMotion();
     this.stopBlink();
-    this.stopHandTimer();
     this.flashTimer?.remove(false);
     this.flashTimer = undefined;
   }
@@ -372,20 +298,6 @@ export class CharacterView {
   private stopBlink(): void {
     this.blinkTimer?.remove(false);
     this.blinkTimer = undefined;
-  }
-
-  private stopHandTimer(): void {
-    this.handTimer?.remove(false);
-    this.handTimer = undefined;
-  }
-
-  private setHandFrame(group: string, frame: number): void {
-    const key = `${group}.${frame}` as OriginalSpriteName;
-    const texture = originalSpriteTexture(key);
-    if (this.scene.textures.exists(texture.key)) {
-      this.hands.setVisible(true);
-      this.hands.setTexture(texture.key, texture.frame);
-    }
   }
 
   private drawActiveKey(centerX: number, centerY: number, raised: boolean): void {

@@ -12,7 +12,7 @@ export interface ScenePropAsset {
 
 export const SCENE_PROPS = {
   desk: { file: "props/desk.png", width: 145, height: 84, offsetX: 0, offsetY: 0 },
-  typewriter: { file: "props/typewriter.png", width: 80, height: 52, offsetX: -38, offsetY: -16 },
+  typewriter: { file: "props/typewriter.png", width: 80, height: 52, offsetX: -38, offsetY: 5 },
 } as const satisfies Record<string, ScenePropAsset>;
 
 export type ScenePropName = keyof typeof SCENE_PROPS;

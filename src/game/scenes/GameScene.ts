@@ -686,13 +686,6 @@ export class GameScene extends Phaser.Scene {
     this.typedLetters.push(letter);
     this.applyPrefix();
     this.characterView.updateActiveDisplay(this.typedLetters);
-    if (this.isPowerRelaxed()) {
-      this.characterView.playHandAnimation('singleRight', 'singleRight');
-    } else if ((ACTIVE_WORD.leftHandKeys as readonly string[]).includes(letter)) {
-      this.characterView.playHandAnimation('left', 'left');
-    } else {
-      this.characterView.playHandAnimation('right', 'right');
-    }
   }
 
   private deleteLetter(): void {
@@ -703,11 +696,6 @@ export class GameScene extends Phaser.Scene {
     this.typedLetters.pop();
     this.applyPrefix();
     this.characterView.updateActiveDisplay(this.typedLetters);
-    if (this.isPowerRelaxed()) {
-      this.characterView.playHandAnimation('singleRight', 'singleRight');
-    } else {
-      this.characterView.playHandAnimation('right', 'right');
-    }
   }
 
   private submitTypedWord(): void {
@@ -716,11 +704,6 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.audio.playSfx('submit', 0.75);
-    if (this.isPowerRelaxed()) {
-      this.characterView.playHandAnimation('singleEnter', 'singleRight');
-    } else {
-      this.characterView.playHandAnimation('enter', 'right');
-    }
 
     const book = this.books.find((candidate) => candidate.word === typed);
     if (book) {
@@ -1024,9 +1007,7 @@ export class GameScene extends Phaser.Scene {
     if (this.state === 'playing') {
       if (relaxed) {
         this.characterView.setState('relaxed');
-        this.characterView.setIdleHand('singleRight');
       } else {
-        this.characterView.setIdleHand('left');
         this.updateCharacterMood();
       }
     }
@@ -1148,7 +1129,6 @@ export class GameScene extends Phaser.Scene {
     this.clearAllWords();
     this.clearActiveInput();
     this.characterView.setState('celebrate');
-    this.characterView.hideHands();
     this.audio.clearRequests();
     this.audio.playSfx('level_up', 0.4);
 
@@ -1232,7 +1212,6 @@ export class GameScene extends Phaser.Scene {
     this.hud.resetProgressAnimated(800);
     this.audio.playSfx('books_down', 0.3);
     this.characterView.setState('normal');
-    this.characterView.setIdleHand('left');
 
     this.state = 'playing';
     const track = musicCueForLevel(this.level);
@@ -1252,7 +1231,6 @@ export class GameScene extends Phaser.Scene {
       : this.characterView.playLossAnimation(this.rng.nextIntRange(0, 1), (cue) =>
           this.audio.playSfx(cue),
         );
-    this.characterView.hideHands();
 
     const goodTarget = Rules.wordsToLevelUp.valueWithoutDeviation(this.level);
     const badTarget = Rules.wordsToLose.valueWithoutDeviation(this.level);
